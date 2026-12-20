@@ -1,7 +1,7 @@
 extends RefCounted
 # Keys, volume and window size. Saved apart from progress so a new game keeps them.
 
-const ACTIONS = [["left","왼쪽 이동"],["right","오른쪽 이동"],["down","아래"],["jump","점프"],["dodge","회피"],["parry","패링"],["light","약공격"],["heavy","강공격"],["skill","무기 스킬"],["element1","속성 1"],["element2","속성 2"],["map","지도"],["tree","스킬 트리"],["potion","물약 / 다시 도전"],["interact","시설 사용 / 허브로"]]
+const ACTIONS = [["left","왼쪽 이동"],["right","오른쪽 이동"],["down","아래"],["jump","점프"],["dodge","회피"],["parry","패링"],["light","약공격"],["heavy","강공격"],["skill","무기 스킬"],["element1","속성 1"],["element2","속성 2"],["potion","물약 / 다시 도전"],["interact","시설 사용 / 허브로"]]
 const RESERVED = [KEY_ESCAPE,KEY_F1]
 const SIZES = ["960 x 540","1440 x 810","1920 x 1080","전체 화면"]
 static var path := ""
@@ -89,7 +89,7 @@ static func restore():
 	var saved = raw.get("keys")
 	keys = defaults.duplicate()
 	apply_keys()
-	if saved is Dictionary and saved.has("tree"):
+	if saved is Dictionary and saved.has("element1"):
 		var fixed = keys.duplicate()
 		var unique = {}
 		for action in fixed:

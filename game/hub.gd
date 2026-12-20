@@ -32,8 +32,8 @@ func fresh_fight():
 	f.b = Vector2(52,f.cfg.floor)
 	f.boss.face = 1
 	L.suit_up(f)
-	# Two practice casts are local to the dummy and never enter a stage.
-	var practice = preload("res://run.gd").new()
+	# Two practice casts are local to the dummy.
+	var practice = preload("res://build.gd").new()
 	practice.slot = L.slot
 	practice.ranks[0] = 1
 	practice.active = 0

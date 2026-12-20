@@ -26,10 +26,10 @@ func show(f,index):
 
 func factor(f):
 	if id==10 and f.boss==marked: stacks += 1
-	var r = f.run
-	var gain = f.run.ranks[4]*K.attack
-	if f.run.active>=0 and (f.weapon.hit_kind in f.SKILLS or f.weapon.hit_kind=="art"):
-		gain += (f.run.ranks[f.run.active]-1)*K.power
+	var r = f.build
+	var gain = f.build.ranks[4]*K.attack
+	if f.build.active>=0 and (f.weapon.hit_kind in f.SKILLS or f.weapon.hit_kind=="art"):
+		gain += (f.build.ranks[f.build.active]-1)*K.power
 	if r.has(0,0): f.boss.burn = f.time+int(E.duration)
 	if r.has(1,0): f.boss.slow_until = maxi(f.boss.slow_until,f.time+int(E.slow*r.scale_of(1,true)))
 	if r.slot==3 and f.time<f.boss.slow_until: gain += K.focus_slow*r.ranks[7]
@@ -46,10 +46,10 @@ func factor(f):
 	return minf(K.cap,1+gain)
 
 func start(f):
-	if id>=0 or f.time<f.weapon.ready_at or (f.run.slot==0 and f.run.active==2 and f.grounded): return
-	id = f.run.slot*4+f.run.active
+	if id>=0 or f.time<f.weapon.ready_at or (f.build.slot==0 and f.build.active==2 and f.grounded): return
+	id = f.build.slot*4+f.build.active
 	f.weapon.ready_at = f.time+int(K.delay)
-	f.announce(K.names[f.run.slot][f.run.active])
+	f.announce(K.names[f.build.slot][f.build.active])
 	f.locked = f.time+int(K.travel)
 	show(f,id)
 	since = f.time
@@ -145,10 +145,7 @@ func pulse(f,e,amount):
 		g.hp = maxf(0,g.hp-amount*f.gear.attack)
 
 func elements(f,keys):
-	var r = f.run
-	if r.chain:
-		pulse(f,0,r.chain)
-		r.chain = 0
+	var r = f.build
 	for g in f.targets():
 		if g.hp<=0 or f.time%60: continue
 		if g.burn>f.time: g.hp = maxf(0,g.hp-E.burn*r.scale_of(0,true)*f.gear.attack)

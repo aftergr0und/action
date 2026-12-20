@@ -120,7 +120,7 @@ func advance_frame(held := {}):
 	pending.merge(held)
 	var old_p = f.p
 	var old_b = f.b
-	var health = f.targets().map(func(g): return g.hp)
+	var health = f.boss.hp
 	var energy = f.weapon.energy
 	guarding = maxi(0,guarding-1)
 	pulse = maxi(0,pulse-1)
@@ -142,24 +142,20 @@ func advance_frame(held := {}):
 	marching = old_b.x != f.b.x
 	if f.weapon.energy > energy:
 		pulse = 10
-	var enemies = f.targets()
-	for i in enemies.size():
-		var g = enemies[i]
-		if g.hp>=health[i]: continue
-		g.hurt_at = f.time
-		var damage = health[i] - g.hp
+	if f.boss.hp < health:
+		var damage = health - f.boss.hp
 		total += damage
 		if training:
-			g.hp = health[i]
+			f.boss.hp = health
 		recent += damage
 		log_hits.append(Vector2(elapsed,damage))
-		if not f.group and f.weapon.config.has("id") and effects and log_hits.size()>1 and elapsed-log_hits[-2].x<=12:
+		if f.weapon.config.has("id") and effects and log_hits.size()>1 and elapsed-log_hits[-2].x<=12:
 			for fx in effects.duplicate():
 				if fx.kind=="damage":
 					damage += fx.amount
 					effects.erase(fx)
 		var side = log_hits.size()%3*9-9
-		effects.append({"at":g.pos-Vector2(35*g.face if f.weapon.move=="counter" else 6-side,g.cfg.height+18),"life":34,"duration":34,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter" or g.stun>0})
+		effects.append({"at":f.b-Vector2(35*f.boss.face if f.weapon.move=="counter" else 6-side,f.boss.cfg.height+18),"life":34,"duration":34,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter" or f.boss.stun>0})
 	if f.time - f.roll_at < f.cfg.roll:
 		ghosts.push_front(old_p)
 		if ghosts.size()>8:
@@ -182,7 +178,7 @@ func advance_frame(held := {}):
 			invert = 3
 	pending.clear()
 	for event in f.events:
-		if not f.group and f.boss.cfg.beats.has(event) and event==f.boss.id:
+		if f.boss.cfg.beats.has(event) and event==f.boss.id:
 			boss_swing(event)
 		match event:
 			"strike": connect_hit(f.impacts.pop_front())
@@ -293,8 +289,7 @@ func concluded():
 # Every weapon reports its hits here; timing and shake strength come from feel.json.
 func connect_hit(impact):
 	var w = f.weapon
-	var target = impact[0]
-	var id = impact[1]
+	var id = impact[0]
 	var light = id in feel.light
 	var finisher = id in feel.finisher
 	var skill = id in feel.skill
@@ -306,7 +301,7 @@ func connect_hit(impact):
 	blink = true
 	struck = id
 	hit_age = 0
-	var dir = Vector2(1 if target.pos.x>=f.p.x else -1,0)
+	var dir = Vector2(1 if f.b.x>=f.p.x else -1,0)
 	nudge = dir.x*(1 if light else 2)
 	if finisher:
 		jolt("weak",dir)
@@ -314,8 +309,8 @@ func connect_hit(impact):
 		jolt("strong" if id in ["smash3","collapse"] else "medium",dir)
 	if skill:
 		punch = int(feel.zoom_ticks)
-	var contact = impact[2].intersection(f.body(target.pos,target.cfg))
-	var at = contact.get_center().round() if contact.has_area() else target.pos-Vector2(0,35)
+	var contact = impact[1].intersection(f.body(f.b,f.boss.cfg))
+	var at = contact.get_center().round() if contact.has_area() else f.b-Vector2(0,35)
 	if w.config.has("id") and id in w.config.moves:
 		burst(id,at)
 	else:
@@ -416,25 +411,24 @@ func _draw():
 		hero.white_hot = w.move=="collapse"
 	settle()
 	hero.bake(blend("hero",Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),[w.move,w.charging,f.guard>=0,guarding>0,hurt>0,f.grounded,f.time-f.roll_at<f.cfg.roll,f.drink_until>0,f.miss_until>f.time,w.stance_until>f.time,walking],0.3 if hurt else 0.52),f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),reach)
-	if not f.group:
-		knight.bare = g.get("unarmed")==true
-		var striking = g.id!="" and not g.warn
-		var body = g.pose(f,marching,stage if result=="승리" else 0)
-		if body is Dictionary:
-			# Loose parts trail behind: robe and hair, or the tail.
-			if body.has("sway"):
-				body.sway += boss_sway.x*0.9
-			elif body.has("tail"):
-				body.tail += boss_sway.y*1.6
-		knight.bake(blend("boss",body,[g.id,g.index,body is Dictionary and g.warn>0,g.stun>0,g.reel>0,g.roar>0,g.intro>0,g.get("panting"),marching],0.4 if striking else 0.76),f.time-g.intro,0,false,false)
+	knight.bare = g.get("unarmed")==true
+	var striking = g.id!="" and not g.warn
+	var body = g.pose(f,marching,stage if result=="승리" else 0)
+	if body is Dictionary:
+		# Loose parts trail behind: robe and hair, or the tail.
+		if body.has("sway"):
+			body.sway += boss_sway.x*0.9
+		elif body.has("tail"):
+			body.tail += boss_sway.y*1.6
+	knight.bake(blend("boss",body,[g.id,g.index,body is Dictionary and g.warn>0,g.stun>0,g.reel>0,g.roar>0,g.intro>0,g.get("panting"),marching],0.4 if striking else 0.76),f.time-g.intro,0,false,false)
 	fx.back(self)
 	var jitter = Vector2(nudge+(shake%2 if not freeze else freeze%2)*signf(nudge),0)
 	if training:
 		draw_dummy()
-	elif f.group:
-		for enemy in f.group: knight.draw_enemy(self,enemy)
 	else:
 		knight.paint(self,f.b+jitter,g.face,Color(10,10,10) if blink else lit(f.b))
+		for spot in g.get("decoys") if g.get("decoys")!=null else []:
+			knight.paint(self,spot,1 if f.p.x>=spot.x else -1,lit(spot))
 	if ghosts and not dead:
 		var n = 4 if slow else 2
 		for i in range(n,0,-1):
@@ -656,15 +650,11 @@ func feedback():
 				preload("res://weapon_motion.gd").impact(self,fx.kind,at,age)
 
 func foreground():
-	for g in f.targets():
-		if result or g.hp<=0: continue
-		var tip = g.pos-Vector2(0,g.cfg.height/2) if f.group else knight.world(g.pos,g.face,knight.tip)
-		if f.group:
-			var at = (g.pos-Vector2(13,g.cfg.height+10)).round()
-			bar(at.x,at.y,26,3,g.hp/g.cfg.hp,RUST)
-			if g.kind==8: bar(at.x,at.y+4,26,2,g.meter/g.limit,GOLD)
+	var g = f.boss
+	if result=="":
+		var tip = knight.world(f.b,g.face,knight.tip)
 		if g.warn and g.area.has_area():
-			T.paint(overlay,g.beat.color,g.area,g.warn,tip,f.time,1-float(g.warn)/g.duration,g.pos.x)
+			T.paint(overlay,g.beat.color,g.area,g.warn,tip,f.time,1-float(g.warn)/g.duration,f.b.x)
 			if g.id=="slam":
 				T.paint(overlay,g.beat.color,g.wave,g.warn,tip,f.time)
 		g.omen(overlay,f)
@@ -724,16 +714,13 @@ func hud():
 		if paused:
 			pause_panel()
 		return
-	if not f.group or boss.kind%5>=3:
-		if f.group: drain_boss = boss.hp
-		label(279,12,boss.cfg.name,12)
-		label(444,11,str(ceili(boss.hp)))
-		bar(280,15,194,6,boss.hp/boss.cfg.hp,RUST,drain_boss/boss.cfg.hp)
-		for mark in boss.phases:
-			overlay.draw_rect(Rect2(280+roundf(194*mark),15,1,6),INK)
-		if boss.get('kind')==null or boss.kind%5>=3:
-			bar(280,25,194,5,boss.meter/boss.limit,Color.WHITE if boss.stun and f.time%10 < 5 else GOLD)
-	if not f.run and not w.config.has("id") and w.ready_at > f.time:
+	label(279,12,boss.cfg.name,12)
+	label(444,11,str(ceili(boss.hp)))
+	bar(280,15,194,6,boss.hp/boss.cfg.hp,RUST,drain_boss/boss.cfg.hp)
+	for mark in boss.phases:
+		overlay.draw_rect(Rect2(280+roundf(194*mark),15,1,6),INK)
+	bar(280,25,194,5,boss.meter/boss.limit,Color.WHITE if boss.stun and f.time%10 < 5 else GOLD)
+	if not f.build and not w.config.has("id") and w.ready_at > f.time:
 		label(134,31,"KQ %.1f" % ((w.ready_at-f.time)/60.0))
 
 	if paused:

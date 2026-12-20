@@ -15,7 +15,7 @@
 ```powershell
 $g = "$env:USERPROFILE\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe"
 & $g --headless --path . --import
-foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4") { & $g --headless --path . --script "$t.gd" }  # 검사 5종, 실패 시 종료 코드 1
+foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth") { & $g --headless --path . --script "$t.gd" }  # 검사 6종, 실패 시 종료 코드 1
 & $g --headless --path . --script sweep.gd -- 20     # 무기4×보스3×난이도3 밸런스 (실수 모델: -- 10 -1 -1 0.3)
 & $g --headless --path . --script growth.gd          # 성장 속도
 & $g --path . --script capture_v3.gd                 # 캡처 (환경변수 BOSS=0|1|2, BRANCH=1)
@@ -30,6 +30,7 @@ foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4") { & $g --hea
 | 장면 흐름 | `title.gd` / `hub.gd`(캠프) / `menus.gd`(시설 메뉴) / `entry.gd`(전투 시작·보상) / `arena.gd`(전투 장면·HUD) / `training.gd` |
 | 전투 핵심 | `fight.gd`(한 틱: 이동·회피·패링·피격·장비 효과), `telegraph.gd`(경고) |
 | 무기 | `weapon.gd` → `action_weapon.gd` → `katana/hammer/dual/bow.gd`, `weapon_motion.gd`, `loadout.gd` |
+| 스킬·속성 | `build.gd`(트리·장착 상태), `cast.gd`(발동), `data/skills.json`·`elements.json` |
 | 보스 | `boss.gd`(공통 흐름) → `patterns.gd`(가론) / `iella.gd` / `volkar.gd` |
 | 그림·연출 | `rig.gd`·`poses.gd`·`iella_rig.gd`·`volkar_rig.gd`(리그), `equipment.gd`, `fx.gd`(이펙트), `scenery.gd`(배경), `pixels.gd`, `mono.gdshader` |
 | 성장·저장 | `profile.gd`(소지품·저장), `settings.gd` |

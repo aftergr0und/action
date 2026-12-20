@@ -13,13 +13,7 @@ func _init(sample,error=0.05):
 	slip = error
 
 func threats(f):
-	var all = []
-	for g in f.targets():
-		if g.hp>0: all.append_array(dangers(f,g))
-	all.sort_custom(func(x,y): return x.eta<y.eta)
-	return all
-
-func dangers(f,g):
+	var g = f.boss
 	var body = f.body(f.p,f.cfg)
 	var out = []
 	if g.warn and g.area.has_area():
@@ -62,6 +56,7 @@ func dangers(f,g):
 	for item in g.zones:
 		if item.data.color!="green" and not item.has("drop") and item.rect.grow_individual(3,0,3,0).intersects(body) and item.warn<=(18 if item.data.color=="purple" else 6):
 			out.append({"key":"zone%d" % item.get_or_add("tag",rng.randi()),"eta":item.warn,"color":"jump" if item.data.color=="purple" else "blue","id":"zone"})
+	out.sort_custom(func(x,y): return x.eta<y.eta)
 	return out
 
 # Nearest x that no ground hazard covers; also pulls out of the vortex.
@@ -139,7 +134,7 @@ func drive(a,slot):
 		held[toward] = true
 	elif slot==3 and distance<42 and not g.stun and g.gap<8:
 		held[away] = true
-	if (not f.run or distance<90) and safe==null and f.boss.shots and not w.move and not g.stun and not a.pending.has("dodge"):
+	if safe==null and f.boss.shots and not w.move and not g.stun and not a.pending.has("dodge"):
 		var best = walk_time(f,0)
 		if best<22:
 			var go = 0
@@ -174,7 +169,7 @@ func drive(a,slot):
 	var windup = [8,14,5,5][slot]
 	if not danger.is_empty() and danger[0].eta<=windup+7:
 		return held
-	var unlocked = not f.run or f.run.active>=0
+	var unlocked = not f.build or f.build.active>=0
 	var level = not above and f.p.y>body_top
 	match slot:
 		0:

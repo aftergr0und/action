@@ -71,8 +71,6 @@ func shoot(at,velocity,id):
 func attack(f):
 	var origin = f.p-Vector2(0,config.origin)
 	var velocity = Vector2(facing*config.speed,0)
-	if f.group and move not in ["rain","retreat"]:
-		velocity = origin.direction_to(f.b-Vector2(0,f.boss.cfg.height/2))*config.speed
 	match move:
 		"retreat":
 			for angle in [-config.spread,0,config.spread]:

@@ -5,8 +5,7 @@ var boss:
 	set(value):
 		if boss and value.pos==Vector2.ZERO: value.pos = boss.pos
 		boss = value
-var group = []
-var run
+var build
 var cast = preload("res://cast.gd").new()
 # Equipment totals; profile.gd fills these from the saved loadout.
 var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
@@ -126,25 +125,14 @@ func announce(title):
 	call_at = time
 
 func targets():
-	return group if group else [boss]
-
-func nearest():
-	for g in group:
-		if g.hp>0 and (boss.hp<=0 or p.distance_squared_to(g.pos)<p.distance_squared_to(b)):
-			boss = g
+	return [boss]
 
 func strike_box(box,amount,power,already=[],ground=false):
-	var main = boss
-	var count = 0
-	for g in targets():
-		if g.hp<=0 or g in already or g.roar or g.intro or (ground and g.pos.y<cfg.floor): continue
-		if not box.intersects(body(g.pos,g.cfg)): continue
-		boss = g
-		strike(amount,power)
-		already.append(g)
-		count += 1
-	boss = main
-	return count
+	if boss.hp<=0 or boss in already or boss.roar or boss.intro or (ground and b.y<cfg.floor) or not box.intersects(body(b,boss.cfg)):
+		return false
+	strike(amount,power)
+	already.append(boss)
+	return true
 
 func strike(amount, buildup):
 	if boss.intro or boss.roar or boss.hp <= 0:
@@ -157,7 +145,7 @@ func strike(amount, buildup):
 	best_combo = maxi(best_combo, combo)
 	if combo_tier() > tier:
 		events.append("milestone")
-	if run:
+	if build:
 		amount *= cast.factor(self)
 	amount *= gear.attack * (1 + conditional())
 	if gear.crit and randf() < gear.crit:
@@ -167,8 +155,8 @@ func strike(amount, buildup):
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
 	events.append("strike")
-	impacts.append([boss,weapon.hit_kind,weapon.box])
-	if run and run.has(1,0) and time<boss.slow_until: buildup *= 1+run.E.breaks
+	impacts.append([weapon.hit_kind,weapon.box])
+	if build and build.has(1,0) and time<boss.slow_until: buildup *= 1+build.E.breaks
 	boss.buildup(self, buildup)
 	if gear.storm and not grounded and time >= storm_at:
 		storm_at = time + 120
@@ -323,7 +311,6 @@ func buffer(keys):
 func step(keys := {}):
 	events.clear()
 	impacts.clear()
-	nearest()
 	if boss.intro:
 		boss.tick(self)
 		return
@@ -339,9 +326,9 @@ func step(keys := {}):
 		hp = minf(max_hp, hp + cfg.heal)
 		drink_until = 0
 	keys = buffer(keys)
-	if run and run.active!=0 and keys.has("skill"):
+	if build and build.active!=0 and keys.has("skill"):
 		keys = keys.duplicate()
-		if run.active>0 and time>=locked and guard<0 and not drink_until and not weapon.move and not weapon.charging and time-roll_at>=cfg.roll:
+		if build.active>0 and time>=locked and guard<0 and not drink_until and not weapon.move and not weapon.charging and time-roll_at>=cfg.roll:
 			cast.start(self)
 		keys.erase("skill")
 	if time - roll_at < cfg.roll and (keys.has("light") or keys.has("heavy")):
@@ -377,16 +364,9 @@ func step(keys := {}):
 		weapon.ready_at = time + roundi((weapon.ready_at - time) * gear.cooldown)
 	if gear.skill_lanterns and weapon.move != before and weapon.move in SKILLS:
 		lanterns(gear.skill_lanterns, 10)
-	if run: cast.tick(self,keys)
-	for g in targets():
-		boss = g
-		if g.hp>0 and (time>=g.slow_until or g.warn or time%2==0):
-			g.tick(self)
-		if g.hp<=0 and g.died<0:
-			g.died = time
-			if run and g.burn>time and run.has(0,3): run.chain += run.E.explode
-	nearest()
-	if run:
-		if hp<=0 and run.has(4,3) and not run.saved:
-			hp = 1
-			run.saved = true
+	if build: cast.tick(self,keys)
+	if boss.hp>0 and (time>=boss.slow_until or boss.warn or time%2==0):
+		boss.tick(self)
+	if build and hp<=0 and build.has(4,3) and not build.saved:
+		hp = 1
+		build.saved = true

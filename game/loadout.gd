@@ -30,6 +30,15 @@ const Profile = preload("res://profile.gd")
 # Read the saved equipment into the next fight.
 static func suit_up(f):
 	f.outfit(Profile.totals())
+	basic_build().apply(f)
+
+# The weapon with its first skill open.
+static func basic_build():
+	var build = preload("res://build.gd").new()
+	build.slot = slot
+	build.ranks[0] = 1
+	build.active = 0
+	return build
 
 static func sync():
 	slot = Profile.G.weapons.keys().find(Profile.info(Profile.data.equipped.weapon).type)

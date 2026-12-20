@@ -260,6 +260,8 @@ func settings():
 	S.apply_keys()
 	S.restore()
 	check(S.keys.light==KEY_F and S.keys.parry==KEY_Z,"keys are remembered")
+	S.restore()
+	check(S.keys.light==KEY_F,"and stay after another start")
 	S.keys = S.defaults.duplicate()
 	S.apply_keys()
 	DirAccess.remove_absolute(S.path)
@@ -340,7 +342,7 @@ func journey():
 	press(KEY_E)
 	await settle()
 	check(current_scene.scene_file_path=="res://arena.tscn" and current_scene.f.boss.level=="easy" and current_scene.f.weapon.config.id=="hammer","into the arena")
-	await slay(true)
+	await slay()
 	check(current_scene.prize.first and P.amount("garon1")>=8 and P.open("iella"),"loot and unlock")
 	Input.action_press("interact")
 	current_scene._physics_process(0)
@@ -413,7 +415,7 @@ func journey():
 	change_scene_to_file("res://arena.tscn")
 	await scene_changed
 	await settle()
-	check(current_scene.f.boss.level=="hard" and current_scene.f.boss.cfg.patterns.any(func(x): return x.name=="맹세의 칼날"),"hard Garon")
+	check(current_scene.f.boss.phases.size()==2 and current_scene.f.boss.cfg.patterns.any(func(x): return x.name=="맹세의 칼날"),"hard Garon")
 	await slay()
 	check(P.amount("garon3")>=2,"cores drop")
 
@@ -507,58 +509,17 @@ func keyboard():
 	check(current_scene.scene_file_path=="res://arena.tscn" and current_scene.result=="" and not current_scene.paused,"E enters the fight")
 	await tap(KEY_ESCAPE)
 	check(current_scene.paused,"Esc pauses")
-	await tap(KEY_E,65)
-	check(current_scene.result=="포기","abandon result")
 	await tap(KEY_E,8)
 	check(current_scene.scene_file_path=="res://hub.tscn" and current_scene.menu==null and P.data.records.is_empty(),"E gives up without loot")
 	DirAccess.remove_absolute(P.path)
 	DirAccess.remove_absolute(S.path)
 
-func fight_wave(a):
-	var pilot = preload("res://pilot.gd").new(1)
-	for frame in 14400:
-		a.advance_frame(pilot.drive(a,L.slot))
-		if a.result or a.panel: break
-	check(a.f.boss.hp<=0 and a.f.hp>0,"pilot cleared "+a.f.boss.cfg.name)
-
-func slay(play=false):
+func slay():
 	var a = current_scene
 	a.set_physics_process(false)
-	while a.f.boss.get("kind")!=null:
-		if a.panel=="":
-			if play:
-				fight_wave(a)
-				if a.result or not a.panel: return
-			else:
-				for enemy in a.f.targets(): enemy.hp = 0
-				a.advance_frame()
-		while a.transition: a._physics_process(0)
-		if a.panel=="chest": a.choose_offer("포기")
-		if a.panel in ["map","room","shop"]:
-			a.panel = "map"
-			var path = a.run.route
-			var target = path.filter(func(i): return i not in a.run.cleared).front()
-			if play:
-				a.run.learn(0)
-				a.run.learn(4)
-				a.cursor = a.options().find(target)
-				Input.action_press("ui_accept")
-				a.navigate()
-				Input.action_release("ui_accept")
-			else:
-				var click = InputEventMouseButton.new()
-				click.pressed = true
-				click.button_index = MOUSE_BUTTON_LEFT
-				click.position = a.pin(target)
-				a._unhandled_input(click)
-				check(a.run.here==target,"map click")
-			while a.transition: a._physics_process(0)
-	if play:
-		fight_wave(a)
-	else:
-		a.f.boss.intro = 0
-		a.f.boss.hp = 0
-		a.advance_frame()
+	a.f.boss.intro = 0
+	a.f.boss.hp = 0
+	a.advance_frame()
 	check(a.result=="승리" and not a.prize.is_empty(),"victory")
 	for i in 120:
 		a._physics_process(0)
