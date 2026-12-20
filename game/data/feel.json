@@ -114,7 +114,27 @@
   "dragon": 7,
   "stomp": 10,
   "release": 10,
-  "ascend": 14
+  "ascend": 14,
+  "t1": 3,
+  "t2": 3,
+  "t3": 4,
+  "t4": 7,
+  "halo": 2,
+  "v1": 7,
+  "v2": 7,
+  "v3": 12,
+  "vault": 0,
+  "alight": 8,
+  "perch": 0,
+  "heel": 9,
+  "spring": 6,
+  "trip": 9,
+  "fell": 13,
+  "ward": 1,
+  "gyre": 3,
+  "meteor": 10,
+  "extend": 4,
+  "carousel": 3
  },
  "flurry_end": 10,
  "parry": 10,
@@ -167,7 +187,14 @@
   "flip",
   "downpour",
   "pinwheel",
-  "tap"
+  "tap",
+  "t1",
+  "t2",
+  "halo",
+  "ward",
+  "gyre",
+  "extend",
+  "carousel"
  ],
  "finisher": [
   "j3",
@@ -179,7 +206,9 @@
   "yank",
   "p4",
   "gust",
-  "dart"
+  "dart",
+  "t4",
+  "spring"
  ],
  "skill": [
   "art",
@@ -206,7 +235,12 @@
   "dragon",
   "stomp",
   "release",
-  "detonate"
+  "detonate",
+  "fell",
+  "gyre",
+  "meteor",
+  "extend",
+  "carousel"
  ],
  "climax": 12,
  "shake_scale": 1,
@@ -253,7 +287,10 @@
   "ascend",
   "release",
   "stomp",
-  "detonate"
+  "detonate",
+  "v3",
+  "fell",
+  "meteor"
  ],
  "inverts": [
   "smash3",
@@ -269,7 +306,9 @@
   "iron",
   "cblow",
   "ascend",
-  "detonate"
+  "detonate",
+  "v3",
+  "fell"
  ],
  "slams": [
   "slash1",
@@ -284,6 +323,11 @@
   "plummet",
   "dunk",
   "stomp",
-  "release"
+  "release",
+  "t4",
+  "fell",
+  "heel",
+  "alight",
+  "meteor"
  ]
 }

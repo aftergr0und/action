@@ -10,6 +10,7 @@ const MAP = {
 "rift":["...##...","...##...","...##...","########",".+#..#..","..+#..#.","+..#+..#","..+..#.."],
 "sickle":[".####...","#++.##..","#....##.",".....##.","....##..","...#+...","+#+#....","#+......"],
 "fist":[".######.","##+##+##","##+##+##","########","#++#####",".######.","..++++..","..####.."],
+"staff":["......##","......##",".....+..","....+...","...+....","..+.....","##......","##......"],
 "helm":["..####..",".######.","########","##....##","#+####+#","##+##+##",".##..##.",".++..++."],
 "armor":["##....##","###++###","########","+######+",".######.",".##++##.",".######.",".++..++."],
 "charm":[".++++++.",".+....+.","..+..+..","...##...","..####..",".##++##.","..####..","...##..."],
@@ -45,12 +46,12 @@ const MAP = {
 "lock":["..####..",".#....#.",".#....#.","########","###++###","###++###","########","########"],
 "empty":["........","........","........","...++...","...++...","........","........","........"]
 }
-const WEAPON = {"katana":"sword","hammer":"hammer","dual":"dual","bow":"bow","great":"great","sickle":"sickle","knuckle":"fist"}
+const WEAPON = {"katana":"sword","hammer":"hammer","dual":"dual","bow":"bow","great":"great","sickle":"sickle","knuckle":"fist","staff":"staff"}
 const RUNE = {"counter":"counter","wall":"shield","ember":"flame","mana":"drop","gale":"gale","thunder":"bolt","crush":"smash","fang":"fang","thread":"thread","moon":"crescent","power":"sword","life":"heart"}
 const ELEMENT = {"fire":"flame","water":"drop","poison":"venom","wind":"gale","bolt":"bolt","ice":"frost","holy":"sun"}
-const SKILL = [["dash","crescent","fall","slashes"],["quake","whirl","smash","throw"],["slashes","storm","mark","dash"],["rain","mark","whirl","dash"],["rift","whirl","fall","burst"],["storm","fall","lock","throw"],["slashes","counter","quake","fist"]]
+const SKILL = [["dash","crescent","fall","slashes"],["quake","whirl","smash","throw"],["slashes","storm","mark","dash"],["rain","mark","whirl","dash"],["rift","whirl","fall","burst"],["storm","fall","lock","throw"],["slashes","counter","quake","fist"],["whirl","fall","triple","storm"]]
 const NODE = ["sword","reach","haste"]
-const STYLE = ["shield","burst","flame","focus","haste","whirl","counter"]
+const STYLE = ["shield","burst","flame","focus","haste","whirl","counter","gale"]
 
 static func paint(o,name,at,color,k=1):
 	var rows = MAP[name]

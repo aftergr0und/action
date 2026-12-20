@@ -1,5 +1,5 @@
 extends SceneTree
-# Frame cost of the busiest scenes: a phase-three pattern while the dual blades keep hitting. -- [boss] [pattern]
+# Frame cost of the busiest scenes: a phase-three pattern while the dual blades keep hitting. -- [boss] [pattern] [weapon]
 
 const Loadout = preload("res://loadout.gd")
 
@@ -10,7 +10,7 @@ func measure():
 	var args = OS.get_cmdline_user_args()
 	Loadout.boss = int(args[0]) if args else 1
 	Loadout.level = 2
-	Loadout.slot = 2
+	Loadout.slot = int(args[2]) if args.size()>2 else 2
 	seed(3)
 	var a = load("res://arena.tscn").instantiate()
 	a.f = a.Fight.new(Loadout.equipped(),Loadout.enemy())

@@ -130,7 +130,7 @@ static func facing(turn):
 	return signf(c)*maxf(0.45,absf(c)) if c else 0.45
 
 # The blade leaves its own shape in the air: everything between the last pose and this one, measured off the real arm.
-const EDGE = {"katana":ICE,"hammer":FIRE,"dual":Color("65efd9"),"great":Color("c9ced9"),"sickle":Color("f59ac1"),"knuckle":Color("8fb8ff")}
+const EDGE = {"katana":ICE,"hammer":FIRE,"dual":Color("65efd9"),"great":Color("c9ced9"),"sickle":Color("f59ac1"),"knuckle":Color("8fb8ff"),"staff":Color("f0cf9a")}
 var ribbon := []
 var last_pose := []
 var last_go := []
@@ -158,9 +158,9 @@ func follow(a,pose,go,spin):
 	var to = go[2] if go[2]>=was[2] else 1.0
 	if turn<3 and absf(to-was[2])<0.02 and id!="knuckle": return
 	var n = clampi(ceili(turn/9.0+absf(to-was[2])*24),2,26)
-	var inner = 0.3 if id=="katana" else 0.55 if id=="great" else 0.5 if id=="dual" else 0.6 if id=="sickle" else 0.0
+	var inner = 0.3 if id=="katana" else 0.55 if id=="great" else 0.5 if id=="dual" else 0.6 if id in ["sickle","staff"] else 0.0
 	var life = 7+int(minf(5,turn/40.0))
-	for side in 2 if id=="dual" else 1:
+	for side in 2 if id in ["dual","staff"] else 1:
 		var strip = []
 		for i in n+1:
 			var t = float(i)/n

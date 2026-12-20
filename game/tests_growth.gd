@@ -315,6 +315,7 @@ func chains():
 	great()
 	sickle()
 	knuckle()
+	staff()
 	for slot in L.TYPES.size(): check(L.controls(slot).size()>=9,"the lists name them")
 
 # Holds K for n ticks, then lets go.
@@ -431,7 +432,7 @@ func great():
 	check(back.items.has("great") and back.mastery.has("great") and back.mastery.katana.level==7,"old saves gain the greatsword")
 	# A save from before the three weapons and two bosses, with things in it.
 	old = P.fresh()
-	for id in ["great","sickle","knuckle"]:
+	for id in ["great","sickle","knuckle","staff"]:
 		old.items.erase(id)
 		old.mastery.erase(id)
 	for id in old.materials.keys():
@@ -444,7 +445,7 @@ func great():
 	old.worn = ["bolt",""]
 	back = P.checked(JSON.parse_string(JSON.stringify(old)))
 	check(back.materials.steel==41 and back.materials.volkar3==2 and back.mastery.bow.level==9 and back.items.katana.level==5 and back.elements=={"bolt":3} and back.worn==["bolt",""],"an older save keeps all it had")
-	check(["great","sickle","knuckle"].all(func(id): return back.items.has(id) and back.mastery.has(id)) and back.materials.get("serin3",0)==0,"and gains the new weapons")
+	check(["great","sickle","knuckle","staff"].all(func(id): return back.items.has(id) and back.mastery.has(id)) and back.materials.get("serin3",0)==0,"and gains the new weapons")
 	var mine = P.data
 	old.records = {"volkar":{"normal":{"clears":1,"grade":"B","time":90.0}}}
 	P.data = P.checked(JSON.parse_string(JSON.stringify(old)))
@@ -679,6 +680,114 @@ func knuckle():
 	wait(f,600)
 	check(not f.weapon.frenzied and f.weapon.energy==0,"for ten seconds")
 
+func staff():
+	var m = arena(7,50).weapon.config.moves
+	var f = arena(7,50)
+	for i in 4:
+		f.step({"light":true})
+		lands(f,"t"+str(i+1),m["t"+str(i+1)].damage,f.boss.hp) if i==3 else idle(f)
+	check(f.weapon.energy==36,"four different blows fill the flow (%d)" % f.weapon.energy)
+	f = arena(7,50)
+	for i in 3:
+		f.step({"heavy":true})
+		idle(f)
+	check(f.weapon.energy==11,"the same blow again fills next to nothing (%d)" % f.weapon.energy)
+	# Kicks round the planted staff.
+	f = arena(7,50)
+	var hp = f.boss.hp
+	for id in ["v1","v2","v3"]:
+		f.step({"heavy":true})
+		for i in 30:
+			if f.weapon.move==id: break
+			f.step()
+		check(f.weapon.move==id and f.weapon.planted()==1,"kick "+id)
+	idle(f)
+	check(hp-f.boss.hp>=m.v1.damage+m.v2.damage+m.v3.damage,"all three land")
+	f = arena(7,50)
+	for i in 2:
+		f.step({"light":true})
+		idle(f)
+	f.step({"heavy":true})
+	lands(f,"v3",m.v3.damage,f.boss.hp)
+	# Over the boss.
+	f = arena(7,70)
+	var x = f.b.x
+	f.step({"heavy":true,"right":true})
+	check(f.weapon.move=="vault","a step and K vault")
+	var high = 0.0
+	for i in 90:
+		if f.weapon.move!="vault": break
+		f.step({"right":true})
+		high = maxf(high,f.cfg.floor-f.p.y)
+	check(high>70 and f.p.x>x and f.face==-1,"over the boss, facing it again")
+	lands(f,"alight",m.alight.damage,f.boss.hp)
+	f = arena(7,90)
+	f.step({"heavy":true,"right":true})
+	wait(f,16)
+	f.step({"light":true})
+	check(is_equal_approx(f.weapon.stats.damage,m.halo.damage*1.3),"the spin out of a vault is stronger")
+	lands(f,"halo",m.halo.damage,f.boss.hp)
+	# On top of the staff: a low blow passes underneath.
+	f = arena(7,50)
+	f.step({"heavy":true})
+	wait(f,9)
+	f.step({"jump":true})
+	check(f.weapon.move=="perch","jump climbs the staff")
+	wait(f,10)
+	check(f.cfg.floor-f.p.y==46 and not Rect2(0,f.cfg.floor-30,480,30).intersects(f.body(f.p,f.cfg)),"above low blows")
+	hp = f.boss.hp
+	f.step({"light":true})
+	check(f.weapon.move=="heel","heel drop")
+	while f.weapon.move=="heel": f.step()
+	check(hp-f.boss.hp>=m.heel.damage,"which lands")
+	f.step({"light":true})
+	lands(f,"spring",m.spring.damage,f.boss.hp)
+	f = arena(7,50)
+	f.step({"heavy":true})
+	wait(f,9)
+	f.step({"jump":true})
+	wait(f,120)
+	check(f.grounded and f.weapon.move=="","never stuck up there")
+	# Parry, sweep, slam.
+	f = arena(7,45)
+	parried(f)
+	var meter = f.boss.meter
+	f.step({"light":true})
+	check(f.weapon.move=="trip","a perfect parry sweeps the legs")
+	while f.weapon.move=="trip": f.step()
+	check(f.boss.stun or f.boss.meter>=meter+m.trip.breaks,"and staggers hard")
+	f.step({"light":true})
+	lands(f,"fell",m.fell.damage,f.boss.hp)
+	# Held: shots come back, purple ones do not.
+	f = arena(7,200)
+	f.step({"light":true,"repeat_light":true})
+	wait(f,30,{"repeat_light":true})
+	check(f.weapon.move=="ward","holding spins the staff")
+	var shot = f.boss.cfg.beats.cut.duplicate()
+	for color in ["blue","purple"]:
+		shot = shot.duplicate()
+		shot.size = 8
+		shot.color = color
+		shot.damage = 1
+		f.boss.shoot(f.p+Vector2(30,-30),Vector2(-1,0),shot)
+	f.step({"repeat_light":true})
+	check(f.boss.shots.filter(func(s): return s.get("mine",false)).size()==1 and f.boss.shots.size()==2,"bats the blue one back only")
+	x = f.p.x
+	f.step({"repeat_light":true,"left":true})
+	check(absf(x-f.p.x-f.cfg.speed/60.0*0.5)<0.01,"walks at half speed")
+	wait(f,12)
+	check(f.weapon.move=="","let go and it stops")
+	# Flow.
+	f = arena(7,50)
+	f.weapon.energy = 95
+	f.step({"light":true})
+	wait(f,9)
+	check(f.weapon.flowing() and f.weapon.move=="t1","full flow opens")
+	f.step({"heavy":true})
+	check(f.weapon.move=="v1" and is_equal_approx(f.weapon.stats.damage,m.v1.damage*1.3),"cuts any move short, kicks hit harder")
+	wait(f,600)
+	check(not f.weapon.flowing() and f.weapon.energy<100,"for ten seconds")
+
 func click(at,button=MOUSE_BUTTON_LEFT):
 	var e = InputEventMouseButton.new()
 	e.position = at
@@ -801,8 +910,8 @@ func runes_move():
 	m.tab = 0
 	m.key(KEY_Q)
 	check(m.rows()==["katana"],"one kind of weapon")
-	for i in 7: m.key(KEY_Q)
-	check(m.rows().size()==7,"all weapons again")
+	for i in L.TYPES.size(): m.key(KEY_Q)
+	check(m.rows().size()==L.TYPES.size(),"all weapons again")
 	P.data = kept
 
 func _init():

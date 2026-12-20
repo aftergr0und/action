@@ -126,9 +126,9 @@ static func swept(slot,id,level=0):
 	return rad_to_deg(most)
 
 func arcs():
-	var combos = [["j1","j2","j3"],["h1","h2"],["d1","d2","d3","d5"],[],["g1","g2"],["s1","s2","w1","w2","w3"],["p3"]]
-	var great = [["scale",0],["smash3",3],["d5",0],[],["slash3",3],["w3",0],[]]
-	for slot in 7:
+	var combos = [["j1","j2","j3"],["h1","h2"],["d1","d2","d3","d5"],[],["g1","g2"],["s1","s2","w1","w2","w3"],["p3"],["t1","t2","t3"]]
+	var great = [["scale",0],["smash3",3],["d5",0],[],["slash3",3],["w3",0],[],["t4",0]]
+	for slot in combos.size():
 		for id in combos[slot]:
 			var deg = swept(slot,id)
 			print("arc %s %d" % [id,deg])

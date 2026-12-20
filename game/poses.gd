@@ -78,7 +78,8 @@ const BODY = {
 	"bow":{"shot1":[-6,0,0],"shot2":[-7,3,0],"pierce":[-12,5,0],"snap":[-10,5,1],"scatter":[-13,9,0],"boom":[-14,10,0],"shot3":[-9,4,0],"brand":[-12,5,1],"gust":[0,0,0],"tap":[-6,0,0],"focus":[-4,0,0]},
 	"great":{"g1":[11,0,-1],"g2":[10,4,0],"tap":[9,0,0],"slash1":[10,0,0],"slash2":[12,5,0],"slash3":[14,10,0],"apex":[14,14,1],"awake":[14,16,1],"quick":[12,0,0],"backcut":[12,0,1],"rift":[14,8,0]},
 	"sickle":{"w1":[8,0,0],"w2":[8,0,1],"w3":[10,8,1],"s1":[8,0,0],"s2":[10,0,1],"a1":[5,0,0],"a2":[5,0,1],"a3":[6,0,1],"throw":[10,0,0],"reap":[12,0,1],"recoil":[-12,6,1]},
-	"knuckle":{"p1":[7,0,0],"p2":[9,0,0],"p3":[10,0,0],"p4":[12,9,0],"blow":[12,0,0],"iron":[14,0,0],"finish":[14,6,1],"cjab":[12,0,0],"cblow":[10,8,0],"ascend":[8,0,1],"stomp":[6,10,0],"release":[14,0,0]}
+	"knuckle":{"p1":[7,0,0],"p2":[9,0,0],"p3":[10,0,0],"p4":[12,9,0],"blow":[12,0,0],"iron":[14,0,0],"finish":[14,6,1],"cjab":[12,0,0],"cblow":[10,8,0],"ascend":[8,0,1],"stomp":[6,10,0],"release":[14,0,0]},
+	"staff":{"t1":[9,0,0],"t2":[9,0,0],"t3":[10,0,1],"t4":[12,6,0],"v1":[10,0,0],"v2":[10,0,1],"v3":[14,0,0],"trip":[8,0,1],"fell":[14,12,0],"extend":[6,0,0]}
 }
 
 # Where the body stands against its own box, and how far it has turned (one is a full turn).
@@ -94,6 +95,7 @@ static func carry(w):
 	var load_ = smoothstep(0,1,float(w.age)/maxf(1,s.wind-1))
 	var drive = smoothstep(-minf(2,s.wind),1.0,float(k))
 	var back = smoothstep(0.12,1,(k-s.active)/maxf(1,s.end))
+	if s.has("spins") and k>0 and k<=s.active: return [0.0,0.0,fposmod(s.spins*k/s.active,1.0)]
 	var distance = own[0]
 	if id=="bow":
 		drive = smoothstep(0,2,float(k))
@@ -197,7 +199,8 @@ const GAIT = {
 	"dual":[22.0,0.44,8.5,20,2.4,7,0],
 	"bow":[24.0,0.5,6.0,19,1.0,-1,2],
 	"sickle":[26.0,0.48,8.0,19,1.4,5,0],
-	"knuckle":[16.0,0.48,4.5,18,2.6,5,0]
+	"knuckle":[16.0,0.48,4.5,18,2.6,5,0],
+	"staff":[26.0,0.46,7.5,19,2.0,6,0]
 }
 const PACE = 2.27
 
@@ -277,6 +280,13 @@ static func stride(t,base,id):
 			p[3] = 28-beat
 			p[5] = 19-step*2
 			p[6] = 24-late*1.6
+		"staff":
+			# Carried level at the hip, seesawing with the steps.
+			p[2] = 9-2*step
+			p[3] = 21-late*0.8
+			p[4] = -14+7*sin(a)
+			p[5] = -2-2*step
+			p[6] = 18-late*0.8
 	return p
 
 static func walk(t, moving, base, id=""):

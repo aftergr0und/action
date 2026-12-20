@@ -2,6 +2,8 @@ extends "res://rig.gd"
 
 var id: String
 var white_hot := false
+# How the staff stands: 0 in the hands, 1 planted on the floor, 2 under the feet.
+var pole := 0
 const SILVER = Color("dce0e5")
 const JADE = Color("65efd9")
 const LIME = Color("b5df75")
@@ -14,6 +16,8 @@ func _init(kind):
 	id = kind
 
 func support(edge,drink,_sheathed):
+	if id=="staff" and not drink and pole!=2:
+		return grip+edge*(12 if pole else -13)
 	if id in ["hammer","great"] and not drink:
 		return grip+edge*8
 	return off
@@ -93,8 +97,44 @@ func gauntlet(hand,elbow,front):
 		bone(at-d,at+d,1,plate)
 		stroke(at+n-d,at+n+d,0,shine)
 
+func attack_motion(w,go):
+	super(w,go)
+	pole = w.planted() if id=="staff" else 0
+
+# The hands slide along the staff, so it never has to bend away from the ground.
+func edge_of(p,hand):
+	return Vector2.RIGHT.rotated(deg_to_rad(p[4])+spin) if id=="staff" else super(p,hand)
+
+func staff(edge):
+	var a = grip-edge*30
+	var b = grip+edge*34
+	var low = maxf(a.y,b.y)-(ORIGIN.y-2)
+	if absf(edge.y)>0.1 and (low>0 or pole==1):
+		var slide = edge*clampf(low/edge.y,-26,26)
+		a -= slide
+		b -= slide
+		a.y = minf(a.y,ORIGIN.y-2)
+		b.y = minf(b.y,ORIGIN.y-2)
+	tip = b.round()
+	if pole==2:
+		a = ORIGIN+Vector2(1,-2)
+		b = ORIGIN+Vector2(1,48)
+	a = a.round()
+	b = b.round()
+	var d = (b-a).normalized()
+	var n = d.orthogonal()
+	if n.y>0: n = -n
+	bone(a,b,1,Color("8a5a3c"))
+	stroke((a+n).round(),(b+n).round(),0,Color("d9a56c"))
+	for k in [0.42,0.5,0.58]: stroke((a.lerp(b,k)-n).round(),(a.lerp(b,k)+n).round(),0,Color("5a3a34"))
+	for end in [[a,d],[b,-d]]:
+		bone(end[0],(end[0]+end[1]*8).round(),1,Color("7b8593"))
+		stroke((end[0]+n).round(),(end[0]+end[1]*8+n).round(),0,SILVER)
+		stroke((end[0]+end[1]*11-n).round(),(end[0]+end[1]*11+n).round(),0,Color("fbb954"))
+
 func sword(edge):
 	match id:
+		"staff": staff(edge)
 		"knuckle":
 			tip = (grip+(grip-joints[-1].j).normalized()*6).round()
 			gauntlet(grip,joints[-1].j,true)

@@ -19,29 +19,29 @@
   "garon":{"time":90,"hit":6},"iella":{"time":125,"hit":4},"volkar":{"time":150,"hit":4},"orgon":{"time":160,"hit":4},"karsha":{"time":165,"hit":4},"marionetta":{"time":165,"hit":4},"serin":{"time":170,"hit":4},
   "ranks":[["S",85],["A",70],["B",50],["C",0]]
  },
- "weapons":{"katana":"카타나","hammer":"대형 망치","dual":"쌍검","bow":"장궁","great":"대검","sickle":"사슬낫","knuckle":"너클"},
+ "weapons":{"katana":"카타나","hammer":"대형 망치","dual":"쌍검","bow":"장궁","great":"대검","sickle":"사슬낫","knuckle":"너클","staff":"곤봉"},
  "families":{
   "garon":{"prefix":"가론의","attack":1.03,"gear":{
-   "katana":{"guard_energy":1},"hammer":{"guard_energy":25},"dual":{"guard_energy":20},"bow":{"guard_energy":15},"great":{"guard_energy":25},"sickle":{"guard_energy":20},"knuckle":{"guard_energy":12}},
-   "text":{"katana":"완벽 패링 시 기 +1 추가","hammer":"완벽 패링 시 열기 +25","dual":"완벽 패링 시 열기 +20","bow":"완벽 패링 시 바람 +15","great":"완벽 패링 시 투지 +25","sickle":"완벽 패링 시 회전 +20","knuckle":"완벽 패링 시 투기 +12"}},
+   "katana":{"guard_energy":1},"hammer":{"guard_energy":25},"dual":{"guard_energy":20},"bow":{"guard_energy":15},"great":{"guard_energy":25},"sickle":{"guard_energy":20},"knuckle":{"guard_energy":12},"staff":{"guard_energy":20}},
+   "text":{"katana":"완벽 패링 시 기 +1 추가","hammer":"완벽 패링 시 열기 +25","dual":"완벽 패링 시 열기 +20","bow":"완벽 패링 시 바람 +15","great":"완벽 패링 시 투지 +25","sickle":"완벽 패링 시 회전 +20","knuckle":"완벽 패링 시 투기 +12","staff":"완벽 패링 시 흐름 +20"}},
   "iella":{"prefix":"이엘라의","attack":1.05,"gear":{
-   "katana":{"skill_lanterns":2},"hammer":{"skill_lanterns":4},"dual":{"skill_lanterns":3},"bow":{"skill_lanterns":4},"great":{"skill_lanterns":4},"sickle":{"skill_lanterns":4},"knuckle":{"skill_lanterns":4}},
-   "text":{"katana":"일섬 사용 시 유도 등불 2발","hammer":"지진 강타 시 유도 등불 4발","dual":"잔상 난무 시 유도 등불 3발","bow":"무기 스킬 사용 시 유도 등불 4발","great":"무기 스킬 사용 시 유도 등불 4발","sickle":"무기 스킬 사용 시 유도 등불 4발","knuckle":"무기 스킬 사용 시 유도 등불 4발"}},
+   "katana":{"skill_lanterns":2},"hammer":{"skill_lanterns":4},"dual":{"skill_lanterns":3},"bow":{"skill_lanterns":4},"great":{"skill_lanterns":4},"sickle":{"skill_lanterns":4},"knuckle":{"skill_lanterns":4},"staff":{"skill_lanterns":4}},
+   "text":{"katana":"일섬 사용 시 유도 등불 2발","hammer":"지진 강타 시 유도 등불 4발","dual":"잔상 난무 시 유도 등불 3발","bow":"무기 스킬 사용 시 유도 등불 4발","great":"무기 스킬 사용 시 유도 등불 4발","sickle":"무기 스킬 사용 시 유도 등불 4발","knuckle":"무기 스킬 사용 시 유도 등불 4발","staff":"무기 스킬 사용 시 유도 등불 4발"}},
   "volkar":{"prefix":"볼카르의","attack":1.07,"gear":{
-   "katana":{"air":0.2,"speed":0.06},"hammer":{"air":0.2,"speed":0.08},"dual":{"air":0.1,"speed":0.05},"bow":{"air":0.12,"speed":0.06},"great":{"air":0.2,"speed":0.08},"sickle":{"air":0.15,"speed":0.06},"knuckle":{"air":0.12,"speed":0.1}},
-   "text":{"katana":"공중 공격 피해 +20%, 이동 속도 +6%","hammer":"공중 공격 피해 +20%, 이동 속도 +8%","dual":"공중 공격 피해 +10%, 이동 속도 +5%","bow":"공중 공격 피해 +12%, 이동 속도 +6%","great":"공중 공격 피해 +20%, 이동 속도 +8%","sickle":"공중 공격 피해 +15%, 이동 속도 +6%","knuckle":"공중 공격 피해 +12%, 이동 속도 +10%"}},
+   "katana":{"air":0.2,"speed":0.06},"hammer":{"air":0.2,"speed":0.08},"dual":{"air":0.1,"speed":0.05},"bow":{"air":0.12,"speed":0.06},"great":{"air":0.2,"speed":0.08},"sickle":{"air":0.15,"speed":0.06},"knuckle":{"air":0.12,"speed":0.1},"staff":{"air":0.18,"speed":0.07}},
+   "text":{"katana":"공중 공격 피해 +20%, 이동 속도 +6%","hammer":"공중 공격 피해 +20%, 이동 속도 +8%","dual":"공중 공격 피해 +10%, 이동 속도 +5%","bow":"공중 공격 피해 +12%, 이동 속도 +6%","great":"공중 공격 피해 +20%, 이동 속도 +8%","sickle":"공중 공격 피해 +15%, 이동 속도 +6%","knuckle":"공중 공격 피해 +12%, 이동 속도 +10%","staff":"공중 공격 피해 +18%, 이동 속도 +7%"}},
   "orgon":{"prefix":"오르곤의","attack":1.08,"gear":{
-   "katana":{"crush":0.18},"hammer":{"crush":0.15},"dual":{"crush":0.18},"bow":{"crush":0.18},"great":{"crush":0.15},"sickle":{"crush":0.18},"knuckle":{"crush":0.15}},
-   "text":{"katana":"그로기·약점 노출 중 피해 +18%","hammer":"그로기·약점 노출 중 피해 +15%","dual":"그로기·약점 노출 중 피해 +18%","bow":"그로기·약점 노출 중 피해 +18%","great":"그로기·약점 노출 중 피해 +15%","sickle":"그로기·약점 노출 중 피해 +18%","knuckle":"그로기·약점 노출 중 피해 +15%"}},
+   "katana":{"crush":0.18},"hammer":{"crush":0.15},"dual":{"crush":0.18},"bow":{"crush":0.18},"great":{"crush":0.15},"sickle":{"crush":0.18},"knuckle":{"crush":0.15},"staff":{"crush":0.18}},
+   "text":{"katana":"그로기·약점 노출 중 피해 +18%","hammer":"그로기·약점 노출 중 피해 +15%","dual":"그로기·약점 노출 중 피해 +18%","bow":"그로기·약점 노출 중 피해 +18%","great":"그로기·약점 노출 중 피해 +15%","sickle":"그로기·약점 노출 중 피해 +18%","knuckle":"그로기·약점 노출 중 피해 +15%","staff":"그로기·약점 노출 중 피해 +18%"}},
   "karsha":{"prefix":"카르샤의","attack":1.085,"gear":{
-   "katana":{"spike":12},"hammer":{"spike":18},"dual":{"spike":10},"bow":{"spike":12},"great":{"spike":18},"sickle":{"spike":12},"knuckle":{"spike":14}},
-   "text":{"katana":"강한 공격 적중 시 모래 가시 (피해 12, 1.5초마다)","hammer":"강한 공격 적중 시 모래 가시 (피해 18, 1.5초마다)","dual":"강한 공격 적중 시 모래 가시 (피해 10, 1.5초마다)","bow":"강한 공격 적중 시 모래 가시 (피해 12, 1.5초마다)","great":"강한 공격 적중 시 모래 가시 (피해 18, 1.5초마다)","sickle":"강한 공격 적중 시 모래 가시 (피해 12, 1.5초마다)","knuckle":"강한 공격 적중 시 모래 가시 (피해 14, 1.5초마다)"}},
+   "katana":{"spike":12},"hammer":{"spike":18},"dual":{"spike":10},"bow":{"spike":12},"great":{"spike":18},"sickle":{"spike":12},"knuckle":{"spike":14},"staff":{"spike":14}},
+   "text":{"katana":"강한 공격 적중 시 모래 가시 (피해 12, 1.5초마다)","hammer":"강한 공격 적중 시 모래 가시 (피해 18, 1.5초마다)","dual":"강한 공격 적중 시 모래 가시 (피해 10, 1.5초마다)","bow":"강한 공격 적중 시 모래 가시 (피해 12, 1.5초마다)","great":"강한 공격 적중 시 모래 가시 (피해 18, 1.5초마다)","sickle":"강한 공격 적중 시 모래 가시 (피해 12, 1.5초마다)","knuckle":"강한 공격 적중 시 모래 가시 (피해 14, 1.5초마다)","staff":"강한 공격 적중 시 모래 가시 (피해 14, 1.5초마다)"}},
   "marionetta":{"prefix":"마리오네타의","attack":1.09,"gear":{
-   "katana":{"thread":14},"hammer":{"thread":20},"dual":{"thread":12},"bow":{"thread":15},"great":{"thread":20},"sickle":{"thread":14},"knuckle":{"thread":15}},
-   "text":{"katana":"콤보 8번째 적중마다 실 베기 (피해 14)","hammer":"콤보 8번째 적중마다 실 베기 (피해 20)","dual":"콤보 8번째 적중마다 실 베기 (피해 12)","bow":"콤보 8번째 적중마다 실 베기 (피해 15)","great":"콤보 8번째 적중마다 실 베기 (피해 20)","sickle":"콤보 8번째 적중마다 실 베기 (피해 14)","knuckle":"콤보 8번째 적중마다 실 베기 (피해 15)"}},
+   "katana":{"thread":14},"hammer":{"thread":20},"dual":{"thread":12},"bow":{"thread":15},"great":{"thread":20},"sickle":{"thread":14},"knuckle":{"thread":15},"staff":{"thread":14}},
+   "text":{"katana":"콤보 8번째 적중마다 실 베기 (피해 14)","hammer":"콤보 8번째 적중마다 실 베기 (피해 20)","dual":"콤보 8번째 적중마다 실 베기 (피해 12)","bow":"콤보 8번째 적중마다 실 베기 (피해 15)","great":"콤보 8번째 적중마다 실 베기 (피해 20)","sickle":"콤보 8번째 적중마다 실 베기 (피해 14)","knuckle":"콤보 8번째 적중마다 실 베기 (피해 15)","staff":"콤보 8번째 적중마다 실 베기 (피해 14)"}},
   "serin":{"prefix":"세린의","attack":1.09,"gear":{
-   "katana":{"echo":12},"hammer":{"echo":16},"dual":{"echo":9},"bow":{"echo":12},"great":{"echo":16},"sickle":{"echo":11},"knuckle":{"echo":12}},
-   "text":{"katana":"완벽 회피·패링 시 잔상 베기 (피해 12)","hammer":"완벽 회피·패링 시 잔상 베기 (피해 16)","dual":"완벽 회피·패링 시 잔상 베기 (피해 9)","bow":"완벽 회피·패링 시 잔상 베기 (피해 12)","great":"완벽 회피·패링 시 잔상 베기 (피해 16)","sickle":"완벽 회피·패링 시 잔상 베기 (피해 11)","knuckle":"완벽 회피·패링 시 잔상 베기 (피해 12)"}}
+   "katana":{"echo":12},"hammer":{"echo":16},"dual":{"echo":9},"bow":{"echo":12},"great":{"echo":16},"sickle":{"echo":11},"knuckle":{"echo":12},"staff":{"echo":12}},
+   "text":{"katana":"완벽 회피·패링 시 잔상 베기 (피해 12)","hammer":"완벽 회피·패링 시 잔상 베기 (피해 16)","dual":"완벽 회피·패링 시 잔상 베기 (피해 9)","bow":"완벽 회피·패링 시 잔상 베기 (피해 12)","great":"완벽 회피·패링 시 잔상 베기 (피해 16)","sickle":"완벽 회피·패링 시 잔상 베기 (피해 11)","knuckle":"완벽 회피·패링 시 잔상 베기 (피해 12)","staff":"완벽 회피·패링 시 잔상 베기 (피해 12)"}}
  },
  "parts":{"helm":"투구","armor":"갑옷","charm":"장신구"},
  "sets":{

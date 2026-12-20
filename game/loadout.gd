@@ -1,8 +1,8 @@
 extends RefCounted
 
-const TYPES = [preload("res://katana.gd"),preload("res://hammer.gd"),preload("res://dual.gd"),preload("res://bow.gd"),preload("res://great.gd"),preload("res://sickle.gd"),preload("res://knuckle.gd")]
-const NAMES = ["카타나","대형 망치","쌍검","장궁","대검","사슬낫","너클"]
-const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","뛰고 돌며 쏘는 바람 사수, 맞으면 아프다","차지를 이어 갈수록 강해지는 한 방","사슬로 날아다니고 묶어 두는 기동전","맞붙어 받아치는 가장 센 주먹"]
+const TYPES = [preload("res://katana.gd"),preload("res://hammer.gd"),preload("res://dual.gd"),preload("res://bow.gd"),preload("res://great.gd"),preload("res://sickle.gd"),preload("res://knuckle.gd"),preload("res://staff.gd")]
+const NAMES = ["카타나","대형 망치","쌍검","장궁","대검","사슬낫","너클","곤봉"]
+const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","뛰고 돌며 쏘는 바람 사수, 맞으면 아프다","차지를 이어 갈수록 강해지는 한 방","사슬로 날아다니고 묶어 두는 기동전","맞붙어 받아치는 가장 센 주먹","다른 동작을 이을수록 세지는 봉술과 발차기"]
 const COMMON = "{left} {right} 이동    {jump} 점프 (두 번)    {dodge} 회피    {parry} 패링    {potion} 물약"
 # Keys and name; the last four of each weapon are its chains.
 const CONTROLS = [
@@ -19,7 +19,9 @@ const CONTROLS = [
 	[["{light} {light} {light}","사슬 채찍"],["{heavy}","사슬 걸기"],["건 뒤 {heavy}","날아가기"],["건 뒤 {heavy} 길게","휘감기"],["공중 {heavy}","고정점에 매달리기"],["완벽 패링","자동 휘감기"],
 		["날아간 뒤 {light}","회전 낫 베기"],["휘감기 중 {light}","사슬 연타"],["공중 {light} 세 번 {heavy}","하강 사슬"],["회피 후 {light}","물러나며 채찍"]],
 	[["{light} 네 번","4연 펀치"],["{heavy}","강펀치"],["{heavy} 길게","철권"],["완벽 회피 후 {light} {heavy}","카운터"],["완벽 패링 후 {light}","카운터 러시"],["완벽 패링 후 {heavy}","카운터 승천"],
-		["카운터 후 {light}","위빙 러시"],["{light} 네 번 {heavy}","마무리 철권"],["공중 {heavy}","내려찍기"],["승천 후 {light}","공중 연타"]]
+		["카운터 후 {light}","위빙 러시"],["{light} 네 번 {heavy}","마무리 철권"],["공중 {heavy}","내려찍기"],["승천 후 {light}","공중 연타"]],
+	[["{light} 네 번","양 끝 연타"],["{light} 길게","봉 돌려 탄 튕기기"],["{heavy} 세 번","지탱 발차기"],["발차기 중 {jump}","봉 끝에 서기"],["걸으며 {heavy}","장대 도약, 착지 차기"],["공중 {heavy}","발뒤꿈치 찍기"],
+		["{light} {light} {heavy}","연환각 마무리"],["도약 중 {light}","공중 회전 (피해 1.3배)"],["완벽 패링 후 {light} {light}","다리 걸고 찍기"],["봉 끝 {light} {light}","발뒤꿈치, 반동 도약"]]
 ]
 const BOSSES = [preload("res://patterns.gd"),preload("res://iella.gd"),preload("res://volkar.gd"),preload("res://orgon.gd"),preload("res://karsha.gd"),preload("res://marionetta.gd"),preload("res://serin.gd")]
 const BOSS_NAMES = ["녹슨 기사 가론","등불 마녀 이엘라","천둥 짐승 볼카르","태엽 거신 오르곤","사구의 포식자 카르샤","실의 인형사 마리오네타","달그림자 검무희 세린"]

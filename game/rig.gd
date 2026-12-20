@@ -325,7 +325,7 @@ func shoulders(p,neck,hip,across):
 	return [(chest+across*(1.5*open_-0.5)).round(),(chest-across*(1.4*open_-0.4)).round()]
 
 func length():
-	return {"hammer":40,"dual":27,"great":72,"sickle":34,"knuckle":8,"bow":12}.get(get("id"),42)
+	return {"hammer":40,"dual":27,"great":72,"sickle":34,"knuckle":8,"bow":12,"staff":34}.get(get("id"),42)
 
 func attack_motion(w,go):
 	project_cut = false
@@ -369,6 +369,7 @@ func ghost(p):
 	var far = reachable(both[1],point(p[5],p[6]),false)
 	var out = [both[0],hand,hand+edge_of(p,hand)*length()]
 	if get("id")=="dual": out += [far,far+far_edge(both[1],far)*length()]
+	elif get("id")=="staff": out += [hand,hand-edge_of(p,hand)*30]
 	return out
 
 # The second dagger sticks out past the fist, bent back a little.
@@ -383,7 +384,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 			history.pop_back()
 		lag = history.back()+roundf(2*sin((t-2)*0.27))
 		last_tick = t
-	var next = [t if get("id")=="sickle" else 0,p,spin,drink,short_blade,sheathed,lag,reach,sway,bare,walking,project_cut,released,orbit]
+	var next = [t if get("id")=="sickle" else 0,p,spin,drink,short_blade,sheathed,lag,reach,sway,bare,walking,project_cut,released,orbit,get("pole")]
 	if key == next:
 		return
 	key = next

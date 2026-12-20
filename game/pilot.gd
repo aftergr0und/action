@@ -133,7 +133,7 @@ func drive(a,slot):
 	var distance = absf(f.b.x-f.p.x)-room
 	var toward = "right" if f.b.x>=f.p.x else "left"
 	var away = "left" if toward=="right" else "right"
-	var target = 65 if slot==3 else 50 if slot==4 else 78 if slot==5 else 26 if slot==6 else 36
+	var target = 65 if slot==3 else 50 if slot==4 else 78 if slot==5 else 26 if slot==6 else 34 if slot==7 else 36
 	if slot==3: target = archer_range(f,distance)
 	var danger = noticed(f,threats(f))
 	var busy = false
@@ -194,6 +194,7 @@ func drive(a,slot):
 		held.held = true
 	if slot==4: held.merge(greatsword(a,distance,busy))
 	if slot==5 and w.hook=="boss": held.merge({"held":f.time>=w.bind_ready} if w.press_at else {})
+	if slot==7 and (w.move in w.NEXT or w.linked): a.pending.heavy = true
 	if slot==6:
 		if w.charging and not busy and f.time-w.charge_at<w.config.charge: held.held = true
 		if f.time<w.counter_until: a.pending.heavy = true
@@ -212,7 +213,7 @@ func drive(a,slot):
 	if f.hp<=f.max_hp-35 and f.potions and not busy and (left(g)>20 or g.stun):
 		a.pending.potion = true
 		return held
-	var windup = [8,14,5,5,8,7,4][slot]
+	var windup = [8,14,5,5,8,7,4,6][slot]
 	if not danger.is_empty() and danger[0].eta<=windup+(24 if danger[0].color=="jump" else 7):
 		return held
 	if f.build and distance<110:
@@ -271,6 +272,14 @@ func drive(a,slot):
 				a.pending.heavy = true
 				held.held = true
 			else: a.pending.light = true
+	if slot==7:
+		if f.time-f.perfect_at<w.config.after_parry: a.pending.light = true
+		elif not f.grounded: a.pending["light" if distance<40 else "heavy"] = true
+		elif level and unlocked and f.time>=w.ready_at and distance<(130 if f.build and f.build.active==2 else 60): a.pending.skill = true
+		elif level and distance<60:
+			held.erase(toward)
+			a.pending["heavy" if w.chain==2 or w.chain==0 and rng.randf()<0.5 else "light"] = true
+		elif distance>80 and distance<135 and rng.randf()<0.5: a.pending.heavy = true
 	if slot==5 and level:
 		if w.hook=="boss": a.pending.heavy = true
 		elif unlocked and f.time>=w.ready_at and distance<110: a.pending.skill = true
