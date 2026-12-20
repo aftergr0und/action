@@ -391,7 +391,23 @@ func endings():
 				check(a.result==("패배" if slot%2 else "승리"),"ending")
 				a.free()
 
+# Every weapon move and boss beat owns a drawn effect, and particles stay under their cap.
+func effects_cover():
+	var source = FileAccess.get_file_as_string("res://fx.gd")
+	for slot in 4:
+		for id in Loadout.TYPES[slot].new().config.moves:
+			check(source.contains('"%s"' % id),"effect for move "+id)
+	for boss in 3:
+		for id in Loadout.BOSSES[boss].new("hard").cfg.beats:
+			var key = preload("res://poses.gd").attack(id,0) if boss==0 else ("bite" if id in ["bite2","bite3"] else id)
+			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror"],"effect for beat "+id)
+	var fx = preload("res://fx.gd").new()
+	for i in 50:
+		fx.spray(Vector2.ZERO,Vector2.UP,40,5,1,Color.WHITE)
+	check(fx.bits.size()<=fx.MOST,"particle cap")
+
 func _init():
+	effects_cover()
 	seed(7)
 	difficulty()
 	iella()

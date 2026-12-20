@@ -261,6 +261,8 @@ func boss_swing(event):
 	if event in ["slam","pounce","burrow","blast","blades","duel","dive"]:
 		shockwave(f.b-Vector2(0,10))
 		jolt("strong" if event in ["blast","slam"] else "medium",Vector2.DOWN)
+		if event in ["blast","slam","duel","pounce","burrow"]:
+			invert = maxi(invert,2)
 	elif event in ["chop","cut_late","rise","hunt","tail","spin","dash","dash2","rush","rush2"]:
 		jolt("weak",Vector2(g.face,0))
 
