@@ -445,6 +445,11 @@ func great():
 	back = P.checked(JSON.parse_string(JSON.stringify(old)))
 	check(back.materials.steel==41 and back.materials.volkar3==2 and back.mastery.bow.level==9 and back.items.katana.level==5 and back.elements=={"bolt":3} and back.worn==["bolt",""],"an older save keeps all it had")
 	check(["great","sickle","knuckle"].all(func(id): return back.items.has(id) and back.mastery.has(id)) and back.materials.get("serin3",0)==0,"and gains the new weapons")
+	var mine = P.data
+	old.records = {"volkar":{"normal":{"clears":1,"grade":"B","time":90.0}}}
+	P.data = P.checked(JSON.parse_string(JSON.stringify(old)))
+	check(P.open("orgon") and not P.open("serin"),"who beat Volkar before Orgon existed finds his door open")
+	P.data = mine
 
 func hooked(dist=110):
 	var f = arena(5,dist)
