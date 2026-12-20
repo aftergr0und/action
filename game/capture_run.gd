@@ -29,10 +29,11 @@ func capture():
 	root.add_child(a)
 	a.set_physics_process(false)
 	var r = a.run
-	r.cleared = [4]
+	r.cleared = [r.here]
 	a.panel = "map"
 	await save("R1/start")
-	r.cleared.append_array([5,6])
+	r.cleared = r.route.slice(0,-1)
+	r.cleared.erase(r.rooms.find_key("key"))
 	await save("R1/locked")
 	r.cleared.append(r.rooms.find_key("key"))
 	r.here = r.cleared.back()
@@ -63,6 +64,8 @@ func capture():
 		a.next_wave()
 		a.transition = 0
 		var f = a.f
+		f.boss = f.group[0]
+		f.group = [f.boss]
 		f.p.x = 148
 		f.b.x = 255
 		var portrait = await grab()

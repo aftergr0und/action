@@ -65,11 +65,8 @@ func attack(f):
 	var both = stats.get("both",false)
 	var x = f.p.x-r if both or facing<0 else f.p.x
 	box = Rect2(x,f.p.y-f.cfg.height,r*2 if both else r,f.cfg.height)
-	if stats.get("ground",false) and f.b.y<f.cfg.floor:
-		return false
-	if not box.intersects(f.body(f.b,f.boss.cfg)) or f.boss.roar or f.boss.intro:
-		return false
 	hit_kind = move
-	f.strike(stats.damage,stats.breaks)
+	if not f.strike_box(box,stats.damage,stats.breaks,[],stats.get("ground",false)):
+		return false
 	energy = mini(config.capacity,energy+int(stats.get("gain",config.get("heat",0))))
 	return true

@@ -74,7 +74,7 @@ func swing(who,id,pos,face,active,reach,extra={}):
 func step(a):
 	var f = a.f
 	var g = f.boss
-	calm = g.warn>0 and g.warn<18
+	calm = f.targets().any(func(enemy): return enemy.hp>0 and enemy.warn>0 and enemy.warn<18)
 	for s in swings.duplicate():
 		if a.freeze:
 			break
@@ -127,7 +127,7 @@ func step(a):
 func gather(a,f,g):
 	if g.warn<14 or g.id=="" or f.time%2:
 		return
-	var tip = a.knight.world(f.b,g.face,a.knight.tip)
+	var tip = g.pos-Vector2(0,g.cfg.height/2) if f.group else a.knight.world(f.b,g.face,a.knight.tip)
 	var ready = 1-float(g.warn)/g.duration
 	var c = ACCENT.get(g.cfg.name,WHITE)
 	var from = Vector2.RIGHT.rotated(rng.randf()*TAU)*rng.randf_range(20,34)

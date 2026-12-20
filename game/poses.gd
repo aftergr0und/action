@@ -93,8 +93,31 @@ static func fall(base,frame):
 	return mix_pose(base,[6,-16,7,6,0,-9,7,20,1,17,1],frame/8.0)
 
 # Both hands stay on the katana unless one of them is busy.
+# Hip, lean, hands, weapon angle and footwork at release.
+const CAST = {
+	1:[17,7,17,28,-18,7,17,13,0,-12,0], 2:[16,9,16,13,76,11,18,7,4,-9,6],
+	3:[18,-6,9,34,-122,-9,15,13,5,-8,0], 5:[16,4,18,23,8,14,22,12,0,-12,0],
+	6:[15,10,16,11,50,12,16,14,0,-10,0], 7:[18,10,22,32,-8,-5,16,14,0,-12,0],
+	9:[18,3,16,30,-32,-14,29,9,0,-9,0], 10:[16,-5,4,32,-87,16,28,12,0,-10,0],
+	11:[13,13,3,14,162,-10,27,17,0,-15,0], 13:[16,4,17,30,-8,-6,28,12,0,-10,0],
+	14:[21,-6,14,34,-20,2,28,7,0,-8,0], 15:[14,7,19,25,0,-8,23,15,0,-12,0],
+	16:[19,-3,5,38,-97,13,37,9,0,-7,0], 17:[14,11,20,19,0,-7,17,16,0,-13,0],
+	18:[20,4,16,32,-10,10,29,10,0,-9,0], 19:[12,8,9,9,55,14,7,13,0,-11,0],
+	20:[21,-4,1,42,-92,9,23,7,0,-6,0], 21:[15,13,2,15,175,19,20,15,0,-15,0],
+	22:[16,-4,4,31,-131,13,20,11,0,-8,0], 23:[17,7,21,27,-3,-6,30,13,0,-10,0],
+	24:[17,1,13,31,-78,15,21,9,0,-9,0], 25:[19,-1,9,38,-64,-10,36,11,0,-10,0]
+}
+
 static func hero(f,moving,death,hurt,guarding):
 	var p = stance(f,moving,death,hurt,guarding)
+	var id = f.cast.visual
+	var age = f.time-f.cast.started
+	var span = 44 if id==6 else 24 if id in [5,9] else 16
+	if id in CAST and age<span and not death and not hurt and not guarding and not f.weapon.move:
+		var released = CAST[id].duplicate()
+		if id==6 and not f.grounded: released = [18,-6,-6,41,-132,-1,35,5,9,-10,6]
+		if id in [5,9]: released[4] += roundi(age*42)
+		return mix_pose(p,released,smoothstep(0,4,age)*(1-smoothstep(span-6,span,age)))
 	var w = f.weapon
 	if w.config.has("id") or death or hurt or f.miss_until>f.time or w.charging or w.stance_until>f.time or w.sheathed() or f.drink_until or (not f.grounded and not w.move) or f.time-f.roll_at<f.cfg.roll:
 		return p

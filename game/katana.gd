@@ -8,6 +8,7 @@ var counter_until := 0
 var decay_at := 0
 var charge_at := 0
 var stats: Dictionary
+var contacts = []
 var connected := false
 var queued := false
 var facing := 1
@@ -35,6 +36,7 @@ func start(f, id: String, extended := false):
 	move = id
 	stats = config.moves[id].duplicate()
 	age = 0
+	contacts.clear()
 	connected = false
 	charging = false
 	queued = false
@@ -108,10 +110,9 @@ func tick(f):
 		f.p.x = f.bound(old + facing * distance, f.cfg.width)
 		var tip = f.p.x + facing * stats.reach
 		box = Rect2(minf(old, tip), f.p.y - f.cfg.height, absf(tip - old), f.cfg.height)
-		if not connected and box.intersects(f.body(f.b, f.boss.cfg)):
+		hit_kind = move
+		if f.strike_box(box,stats.damage,stats.breaks,contacts):
 			connected = true
-			hit_kind = move
-			f.strike(stats.damage, stats.breaks)
 	age += 1
 	if queued and energy > 0 and age >= stop:
 		start(f, "flash", true)

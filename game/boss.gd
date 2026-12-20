@@ -5,6 +5,12 @@ const LEVELS = ["easy","normal","hard"]
 var cfg: Dictionary
 var mod: Dictionary
 var level := "normal"
+var pos := Vector2.ZERO
+var burn := 0
+var slow_until := 0
+var venom := 0
+var died := -1
+var hurt_at := -100
 var hp := 0.0
 var phase := 1
 var phases := []

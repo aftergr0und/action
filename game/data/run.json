@@ -25,10 +25,10 @@
  "hard_waves": 2,
  "transition": 12,
  "death": 22,
- "visit_seconds": 25,
+ "plan_seconds": 18, "visit_seconds": 25,
  "hp": [
-  710,
-  2340
+  250,
+  2000
  ],
- "gap": 72
+ "spacing": 62, "stagger": 32, "twins": 0.48, "gap": 72
 }

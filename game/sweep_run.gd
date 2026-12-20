@@ -15,17 +15,16 @@ func trial(slot,stage,diff,element,sample):
 	var r = R.new()
 	r.slot = slot
 	var a = A.new()
-	var rooms = [4,5,r.rooms.find_key("key"),6,r.rooms.find_key("chest")]
-	for i in r.rooms:
-		if i not in rooms and r.rooms[i] in ["fight","gold"]: rooms.append(i)
-	rooms.append(7)
+	var rooms = r.route.filter(func(i): return r.rooms[i] not in ["shop","rest"])
 	var total = 0
 	var elite = 0
 	var normal = 0
+	var rooms_count = 0
 	var boss_time = 0
 	var win = true
 	var n = 0
 	for i in rooms:
+		if r.rooms[i] in ["start","fight","gold"]: rooms_count += 1
 		r.here = i
 		r.prepare(diff==2)
 		while r.waves:
@@ -67,12 +66,12 @@ func trial(slot,stage,diff,element,sample):
 			r.invest(element,1,0)
 		for node in [0,4,5,6,7]:
 			if r.ranks[node]<2: r.learn(node)
-		if i==6:
+		if r.rooms[i]=="key":
 			r.buy(0,a.f)
 			r.buy(3,a.f)
 		if i==rooms[-2]: a.f.hp = minf(a.f.max_hp,a.f.hp+a.f.max_hp*R.C.rest)
 	a.free()
-	print("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d" % [stage,diff,slot,element,sample,int(win),(total+(n-1)*(R.C.death+R.C.transition))/60+R.C.visit_seconds*3,boss_time/60,r.level,n,normal/60,elite/60])
+	print("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d" % [stage,diff,slot,element,sample,int(win),(total+(n-1)*(R.C.death+R.C.transition))/60+R.C.visit_seconds*3+R.C.plan_seconds*(rooms.size()-1),boss_time/60,r.level,n,normal/60/rooms_count,elite/60])
 
 func _init():
 	var args = OS.get_cmdline_user_args()

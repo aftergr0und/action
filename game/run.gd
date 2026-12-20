@@ -22,7 +22,11 @@ func gain(f):
 		f.max_hp += K.health
 		f.hp = minf(f.max_hp,f.hp+f.max_hp*K.recover)
 
+func available(i):
+	return i not in [5,6] or ranks[i-1]>0
+
 func learn(i):
+	if not available(i): return
 	if i<4 and ranks[i] and active!=i:
 		active = i
 		return
@@ -35,6 +39,22 @@ func apply(f):
 	f.run = self
 	if f.boss.has_method("damage_scale"):
 		f.gear.attack *= f.boss.damage_scale(slot)
+		var first = f.boss
+		var kind = first.kind
+		var count = (2 if kind==8 else 1) if kind%5>=3 else randi_range(2,3)
+		for i in count:
+			var type = kind%5 if not i or kind in [8,10] else (kind%5+i)%3
+			if kind/5==2 and kind!=10 and type==0: type = kind%5
+			var g = first if not i else preload("res://mob.gd").new(kind/5,type,first.level)
+			g.lane = i
+			g.pos = Vector2(first.cfg.spawn-i*C.spacing,f.cfg.floor)
+			g.gap = i*int(C.stagger)
+			if g.kind==11: g.pos.y -= g.M.flight
+			if kind==8:
+				g.hp = roundf(g.hp*C.twins)
+				g.cfg.hp = g.hp
+			f.group.append(g)
+		f.nearest()
 	f.max_hp += (level-1)*K.health
 	var w = f.weapon.config
 	for move in w.moves.values():
@@ -52,7 +72,8 @@ func apply(f):
 var short_room = false
 var rooms = {}
 var cleared = []
-var here = 4
+var here = 0
+var route = []
 var loot = {}
 var gold = 0
 var points = 0
@@ -64,21 +85,41 @@ var rerolls = 0
 var chests = 0
 
 func _init():
-	var top = [0,1,2] if randi()%2 else [8,9,10]
-	var bottom = [8,9,10] if top[0]==0 else [0,1,2]
-	rooms = {4:"start",5:"fight",6:"fight",7:"boss"}
-	rooms[top[0]] = "fight"
-	rooms[top[1]] = "key"
-	rooms[bottom[1]] = "shop"
-	rooms[bottom[2]] = "chest"
-	rooms[[top[2],bottom[0]].pick_random()] = "rest"
-	if randi()%2:
-		rooms[bottom[2]+1] = "fight"
+	var size = randi_range(9,10)
+	while true:
+		var cells = range(12)
+		cells.shuffle()
+		here = cells.pop_back()
+		route = [here]
+		while route.size()<size-1:
+			var cell = cells.filter(func(i): return route.any(func(j): return adjacent(i,j))).pick_random()
+			route.append(cell)
+			cells.erase(cell)
+		var ends = cells.filter(func(i): return distance(i,here)>=3 and route.any(func(j): return adjacent(i,j)))
+		if not ends: continue
+		var gate = ends.pick_random()
+		var keys = route.filter(func(i): return distance(i,here)>=2 and not adjacent(i,gate))
+		if not keys: continue
+		var key = keys.pick_random()
+		var other = route.duplicate()
+		other.erase(here)
+		other.erase(key)
+		other.shuffle()
+		rooms[here] = "start"
+		rooms[gate] = "boss"
+		rooms[key] = "key"
+		for kind in ["shop","rest","chest"]: rooms[other.pop_back()] = kind
+		for i in other: rooms[i] = "fight"
+		route.append(gate)
+		break
 	if randf()<C.treasure:
 		rooms[rooms.keys().filter(func(i): return rooms[i]=="fight").pick_random()] = "gold"
 
 func adjacent(a,b):
-	return abs(a%4-b%4)+abs(a/4-b/4)==1
+	return distance(a,b)==1
+
+func distance(a,b):
+	return abs(a%4-b%4)+abs(a/4-b/4)
 
 func visible_rooms():
 	return rooms.keys().filter(func(i): return i in cleared or cleared.any(func(j): return adjacent(i,j)))
@@ -95,7 +136,7 @@ func enter(i,f):
 	return true
 
 func prepare(hard=false):
-	short_room = hard and here in [4,6]
+	short_room = hard and rooms[here] in ["start","fight","gold"] and (route.find(here)%2==0)
 	var kind = rooms[here]
 	if kind in ["key","chest"]:
 		waves = [3 if kind=="key" else 4]

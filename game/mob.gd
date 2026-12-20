@@ -2,7 +2,8 @@ extends "res://patterns.gd"
 
 const M = preload("res://data/mobs.json").data
 var kind
-var decoys = []
+var lane = 0
+var moving = false
 var broken = false
 func _init(stage,type,difficulty):
 	super(difficulty)
@@ -25,16 +26,15 @@ func _init(stage,type,difficulty):
 	phases = []
 
 func choose(f=null):
-	pattern = {"beats":M.moves[kind],"gap":preload("res://run.gd").C.gap}
+	pattern = {"beats":M.moves[kind],"gap":M.twin_gap if kind==8 else preload("res://run.gd").C.gap}
 	index = 0
 	if kind==8 or (kind==7 and absf(f.p.x-f.b.x)>M.range):
-		f.b.x = f.bound(f.p.x+M.blink*(1 if f.p.x<240 else -1),cfg.width)
-	if kind in [8,10]:
-		decoys = [Vector2(f.bound(f.p.x-signf(f.b.x-f.p.x)*M.blink,cfg.width),f.b.y)]
-		if kind==10: decoys.append(Vector2(f.bound(f.b.x+face*60,cfg.width),f.b.y))
+		var side = 1 if f.p.x<240 else -1
+		if kind==8: side = 1 if lane else -1
+		f.b.x = f.bound(f.p.x+(M.twin_blink if kind==8 else M.blink)*side,cfg.width)
 
 func approach(f):
-	if kind in [5,8,14] and absf(f.b.x-f.p.x)>M.blink:
+	if kind in [5,14] and absf(f.b.x-f.p.x)>M.blink:
 		face = 1 if f.p.x>=f.b.x else -1
 		f.b.x = move_toward(f.b.x,f.p.x,cfg.speed/60)
 		return true
@@ -45,7 +45,25 @@ func approach(f):
 			return true
 	return super(f)
 
+func tick(f):
+	if kind==8 and not id and not stun and not gap:
+		for other in f.group:
+			if other!=self and other.hp>0 and other.id: gap = 1
+	var old = f.b
+	super(f)
+	moving = old.x!=f.b.x
+
+func windup(f,t):
+	if kind==11:
+		f.b = Vector2(lerpf(origin,target,t*t*t),f.cfg.floor-M.flight*(1-t*t*t))
+	elif kind==6:
+		super(f,maxf(0,(t-0.35)/0.65))
+	else:
+		super(f,t)
+
 func always(f):
+	if kind==11 and not stun and not id:
+		f.b.y = move_toward(f.b.y,f.cfg.floor-M.flight,2)
 	if kind in [5,14] and not stun:
 		f.b.y = f.cfg.floor-M.flight/2+sin(f.time*0.06)*10
 	if kind==9:
@@ -57,12 +75,6 @@ func pool(f):
 	zone(Rect2(f.p.x-26,f.cfg.floor-10,52,10),M.pool,M.wait,M.life)
 
 func prepare(f):
-	if kind==8 and index and decoys:
-		var old = f.b
-		f.b = decoys[0]
-		decoys[0] = old
-		origin = f.b.x
-		face = 1 if f.p.x>=origin else -1
 	super(f)
 	if id=="rush":
 		target = roundf(f.bound(f.p.x+face*M.overrun,cfg.width))
@@ -86,7 +98,9 @@ func fire(f):
 		shoot(at,at.direction_to(f.p-Vector2(0,18)).rotated(deg_to_rad(angle))*beat.speed,beat.duplicate(),{"turn":M.turn} if kind==7 else {})
 
 func damage_scale(slot):
-	return 1.0-M.resistance[kind/5][slot]
+	if kind in [5,6,7] and level=="hard": return 1.0-M.swamp_hard[slot]
+	var table = M.normal_resistance if kind%5<3 else M.resistance
+	return 1.0-table[kind/5][slot]
 
 func deflect(f,power):
 	if kind not in [2,12] or broken or stun: return false

@@ -66,11 +66,13 @@ func input(f,keys):
 		start(f,"shot"+str(chain))
 
 func shoot(at,velocity,id):
-	arrows.append({"pos":at,"v":velocity,"id":id,"hit":false})
+	arrows.append({"pos":at,"v":velocity,"id":id,"hit":false,"contacts":[]})
 
 func attack(f):
 	var origin = f.p-Vector2(0,config.origin)
 	var velocity = Vector2(facing*config.speed,0)
+	if f.group and move not in ["rain","retreat"]:
+		velocity = origin.direction_to(f.b-Vector2(0,f.boss.cfg.height/2))*config.speed
 	match move:
 		"retreat":
 			for angle in [-config.spread,0,config.spread]:
@@ -97,12 +99,12 @@ func tick(f):
 		var old = arrow.pos
 		arrow.pos += arrow.v
 		var sweep = Rect2(old,arrow.v).abs().grow(config.thickness)
-		if not arrow.hit and arrow.id!="signal" and sweep.intersects(f.body(f.b,f.boss.cfg)) and not f.boss.roar:
+		if arrow.id!="signal":
 			var data = config.moves[arrow.id]
 			box = sweep
 			hit_kind = arrow.id
 			var close = absf(f.b.x-f.p.x)<=config.near
-			f.strike(data.damage*(config.penalty if close else 1.0),data.breaks)
+			if not f.strike_box(sweep,data.damage*(config.penalty if close else 1.0),data.breaks,arrow.contacts): continue
 			arrow.hit = true
 			if arrow.id not in ["pierce","sky"]:
 				arrows.erase(arrow)

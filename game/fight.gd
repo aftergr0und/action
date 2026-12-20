@@ -1,7 +1,11 @@
 extends RefCounted
 
 var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/player.json"))
-var boss
+var boss:
+	set(value):
+		if boss and value.pos==Vector2.ZERO: value.pos = boss.pos
+		boss = value
+var group = []
 var run
 var cast = preload("res://cast.gd").new()
 # Equipment totals; profile.gd fills these from the saved loadout.
@@ -16,7 +20,9 @@ var ward := false
 var storm_at := 0
 var weapon
 var p := Vector2(cfg.spawn, cfg.floor)
-var b := Vector2.ZERO
+var b: Vector2:
+	get: return boss.pos
+	set(value): boss.pos = value
 var hp := float(cfg.hp)
 var max_hp := float(cfg.hp)
 var potions := int(cfg.potions)
@@ -38,6 +44,7 @@ var roll_face := 1
 var inv_end := 0.0
 var aim := Vector2.ZERO
 var events := []
+var impacts = []
 var hits := 0
 var parries := 0
 var dodges := 0
@@ -118,6 +125,27 @@ func announce(title):
 	call_name = title
 	call_at = time
 
+func targets():
+	return group if group else [boss]
+
+func nearest():
+	for g in group:
+		if g.hp>0 and (boss.hp<=0 or p.distance_squared_to(g.pos)<p.distance_squared_to(b)):
+			boss = g
+
+func strike_box(box,amount,power,already=[],ground=false):
+	var main = boss
+	var count = 0
+	for g in targets():
+		if g.hp<=0 or g in already or g.roar or g.intro or (ground and g.pos.y<cfg.floor): continue
+		if not box.intersects(body(g.pos,g.cfg)): continue
+		boss = g
+		strike(amount,power)
+		already.append(g)
+		count += 1
+	boss = main
+	return count
+
 func strike(amount, buildup):
 	if boss.intro or boss.roar or boss.hp <= 0:
 		return
@@ -139,7 +167,8 @@ func strike(amount, buildup):
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
 	events.append("strike")
-	if run and run.has(1,0) and time<cast.slow: buildup *= 1+run.E.breaks
+	impacts.append([boss,weapon.hit_kind,weapon.box])
+	if run and run.has(1,0) and time<boss.slow_until: buildup *= 1+run.E.breaks
 	boss.buildup(self, buildup)
 	if gear.storm and not grounded and time >= storm_at:
 		storm_at = time + 120
@@ -293,6 +322,8 @@ func buffer(keys):
 
 func step(keys := {}):
 	events.clear()
+	impacts.clear()
+	nearest()
 	if boss.intro:
 		boss.tick(self)
 		return
@@ -347,11 +378,15 @@ func step(keys := {}):
 	if gear.skill_lanterns and weapon.move != before and weapon.move in SKILLS:
 		lanterns(gear.skill_lanterns, 10)
 	if run: cast.tick(self,keys)
-	if boss.hp > 0 and (time>=cast.slow or boss.warn or time%2==0):
-		boss.tick(self)
+	for g in targets():
+		boss = g
+		if g.hp>0 and (time>=g.slow_until or g.warn or time%2==0):
+			g.tick(self)
+		if g.hp<=0 and g.died<0:
+			g.died = time
+			if run and g.burn>time and run.has(0,3): run.chain += run.E.explode
+	nearest()
 	if run:
 		if hp<=0 and run.has(4,3) and not run.saved:
 			hp = 1
 			run.saved = true
-		if boss.hp<=0 and cast.burn>time and run.has(0,3):
-			run.chain = run.E.explode

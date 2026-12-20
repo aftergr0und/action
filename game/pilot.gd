@@ -13,25 +13,31 @@ func _init(sample,error=0.05):
 	slip = error
 
 func threats(f):
-	var g = f.boss
+	var all = []
+	for g in f.targets():
+		if g.hp>0: all.append_array(dangers(f,g))
+	all.sort_custom(func(x,y): return x.eta<y.eta)
+	return all
+
+func dangers(f,g):
 	var body = f.body(f.p,f.cfg)
 	var out = []
 	if g.warn and g.area.has_area():
 		var eta = g.warn
 		if g.id in ["dash","dash2","rush","rush2","glide"]:
-			eta += maxf(0,absf(f.b.x-f.p.x)-g.cfg.width/2)/g.beat.speed
+			eta += maxf(0,absf(g.pos.x-f.p.x)-g.cfg.width/2)/g.beat.speed
 		if g.area.grow_individual(6,0,6,0).intersects(body):
 			out.append({"key":"beat%d" % (f.time+g.warn),"eta":eta,"color":g.beat.color,"id":g.id})
 	elif g.id in ["dash","dash2","glide"] and not g.warn:
-		out.append({"key":"dash%d" % (f.time-g.active),"eta":maxf(0,absf(f.b.x-f.p.x)-50)/g.beat.speed,"color":g.beat.color,"id":g.id})
+		out.append({"key":"dash%d" % (f.time-g.active),"eta":maxf(0,absf(g.pos.x-f.p.x)-50)/g.beat.speed,"color":g.beat.color,"id":g.id})
 	if g.id=="slam" and g.warn and not g.area.intersects(body):
 		out.append({"key":"wave%d" % (f.time+g.warn),"eta":g.warn,"color":"jump","id":"slam"})
-	if g.id=="blast" and g.warn and g.in_circle(f,f.b-Vector2(0,34),g.beat.radius+6):
+	if g.id=="blast" and g.warn and g.in_circle(f,g.pos-Vector2(0,34),g.beat.radius+6):
 		out.append({"key":"blast%d" % (f.time+g.warn),"eta":g.warn,"color":"purple","id":"blast"})
 	if g.id=="chain" and g.warn:
 		out.append({"key":"chain%d" % (f.time+g.warn),"eta":g.warn,"color":"purple","id":"chain"})
 	if g.id=="dive":
-		var dist = f.b.distance_to(f.p)-40
+		var dist = g.pos.distance_to(f.p)-40
 		if absf(g.mark.x-f.p.x)<60:
 			out.append({"key":"dive%d" % (f.time+g.warn-g.active),"eta":g.warn+maxf(0,dist)/g.beat.speed,"color":"purple","id":"dive"})
 	if g.id=="beam" and not g.warn and not g.landed:
@@ -42,7 +48,7 @@ func threats(f):
 				out.append({"key":"beam%d" % (f.time-g.active),"eta":n,"color":"blue","id":"beam"})
 				break
 	if g.id=="storm":
-		var dist = (f.p-Vector2(0,18)).distance_to(f.b-Vector2(0,30))-11
+		var dist = (f.p-Vector2(0,18)).distance_to(g.pos-Vector2(0,30))-11
 		var eta = g.warn+(dist-(g.ring if not g.warn else 0.0))/g.beat.speed
 		if eta>=0:
 			out.append({"key":"storm%d" % roundi((f.time+eta)/12),"eta":eta,"color":"purple","id":"storm"})
@@ -56,7 +62,6 @@ func threats(f):
 	for item in g.zones:
 		if item.data.color!="green" and not item.has("drop") and item.rect.grow_individual(3,0,3,0).intersects(body) and item.warn<=(18 if item.data.color=="purple" else 6):
 			out.append({"key":"zone%d" % item.get_or_add("tag",rng.randi()),"eta":item.warn,"color":"jump" if item.data.color=="purple" else "blue","id":"zone"})
-	out.sort_custom(func(x,y): return x.eta<y.eta)
 	return out
 
 # Nearest x that no ground hazard covers; also pulls out of the vortex.

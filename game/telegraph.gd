@@ -251,6 +251,10 @@ static func shot(canvas,item,tick):
 			var p = at-v*i*1.5+dir.orthogonal()*sin(tick*0.5+i*1.1)*i*0.45
 			canvas.draw_circle(p.round(),maxf(1,r*(1-i*0.15)),Color(c,0.34-i*0.05))
 	match look:
+		"dart":
+			canvas.draw_line(at-dir*9,at+dir*5,dark,4)
+			canvas.draw_line(at-dir*8,at+dir*4,Color(item.data.tint),2)
+			canvas.draw_line(at,at+dir*4,Color.WHITE,1)
 		"wave":
 			var f = signf(v.x)
 			for k in [[3.0,dark],[0.0,c],[-4.0,Color.WHITE]]:

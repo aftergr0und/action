@@ -525,15 +525,18 @@ func slay(play=false):
 	var a = current_scene
 	a.set_physics_process(false)
 	while a.f.boss.get("kind")!=null:
-		if play:
-			fight_wave(a)
-			if a.result or not a.panel: return
-		else:
-			a.f.boss.hp = 0
-			a.advance_frame()
+		if a.panel=="":
+			if play:
+				fight_wave(a)
+				if a.result or not a.panel: return
+			else:
+				for enemy in a.f.targets(): enemy.hp = 0
+				a.advance_frame()
 		while a.transition: a._physics_process(0)
-		if a.panel=="map":
-			var path = [5,a.run.rooms.find_key("key"),6,7]
+		if a.panel=="chest": a.choose_offer("포기")
+		if a.panel in ["map","room","shop"]:
+			a.panel = "map"
+			var path = a.run.route
 			var target = path.filter(func(i): return i not in a.run.cleared).front()
 			if play:
 				a.run.learn(0)
@@ -543,7 +546,12 @@ func slay(play=false):
 				a.navigate()
 				Input.action_release("ui_accept")
 			else:
-				a.travel(target)
+				var click = InputEventMouseButton.new()
+				click.pressed = true
+				click.button_index = MOUSE_BUTTON_LEFT
+				click.position = a.pin(target)
+				a._unhandled_input(click)
+				check(a.run.here==target,"map click")
 			while a.transition: a._physics_process(0)
 	if play:
 		fight_wave(a)
