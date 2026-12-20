@@ -6,12 +6,16 @@ const E = preload("res://data/elements.json").data
 var slot = 0
 var ranks = [0,0,0,0,0,0,0,0]
 var active = -1
-var elements = {}
-var equipped = [null,null]
+# Ids worn on Q and E, and the level of each.
+var elements = ["",""]
+var levels = {}
 var saved = false
 
-func available(i):
-	return i not in [5,6] or ranks[i-1]>0
+static func available(tree,i):
+	return i not in [5,6] or tree[i-1]>0
+
+static func strength(id,level):
+	return E.grades[E.kinds[id].grade].power*(1+E.step*(level-1))
 
 func apply(f):
 	f.build = self
@@ -27,11 +31,12 @@ func apply(f):
 		1: f.gear.breaks *= 1+style
 		2: w.heat += style
 		3: w.boost += style
+	if has("wind"):
+		f.gear.speed += E.speed*power("wind")
+		f.cfg.inv_end += E.evade*power("wind")
 
-func has(id,node):
-	return elements.has(id) and node in elements[id].nodes
+func has(id):
+	return id in elements
 
-func scale_of(id,passive):
-	var tree = elements[id]
-	var bonus = int(has(id,4 if passive else 5))+int(has(id,6 if passive else 7))
-	return E.scale[tree.grade-1]*(1+bonus*E.bonus)
+func power(id):
+	return strength(id,levels.get(id,1))

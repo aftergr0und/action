@@ -17,7 +17,7 @@ func trial(slot,boss,level,sample,error):
 	var a = Arena.new()
 	a.f = a.Fight.new(Loadout.equipped(),Loadout.enemy())
 	a.f.outfit(Profile.recommended(Profile.G.levels[level],Profile.G.weapons.keys()[slot]))
-	Loadout.basic_build().apply(a.f)
+	Loadout.trained().apply(a.f)
 	var pilot = Pilot.new(sample,error)
 	while not a.result and a.elapsed<21600:
 		var held = pilot.drive(a,slot)

@@ -124,9 +124,6 @@ func announce(title):
 	call_name = title
 	call_at = time
 
-func targets():
-	return [boss]
-
 func strike_box(box,amount,power,already=[],ground=false):
 	if boss.hp<=0 or boss in already or boss.roar or boss.intro or (ground and b.y<cfg.floor) or not box.intersects(body(b,boss.cfg)):
 		return false
@@ -156,7 +153,7 @@ func strike(amount, buildup):
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
 	events.append("strike")
 	impacts.append([weapon.hit_kind,weapon.box])
-	if build and build.has(1,0) and time<boss.slow_until: buildup *= 1+build.E.breaks
+	if build and build.has("ice") and time<boss.slow_until: buildup *= 1+build.E.breaks
 	boss.buildup(self, buildup)
 	if gear.storm and not grounded and time >= storm_at:
 		storm_at = time + 120
@@ -367,6 +364,6 @@ func step(keys := {}):
 	if build: cast.tick(self,keys)
 	if boss.hp>0 and (time>=boss.slow_until or boss.warn or time%2==0):
 		boss.tick(self)
-	if build and hp<=0 and build.has(4,3) and not build.saved:
+	if build and hp<=0 and build.has("holy") and not build.saved:
 		hp = 1
 		build.saved = true

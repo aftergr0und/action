@@ -12,8 +12,8 @@ const DIM = Color("8a8a9e")
 const GOLD = Color("fbb954")
 const UP = Color("8fd68a")
 const DOWN = Color("ef7a6d")
-const TITLES = {"door":"보스의 문","forge":"대장간","anvil":"강화 모루","altar":"룬 제단","rack":"장비 거치대","settings":"설정","pause":"잠시 쉬기"}
-const TABS = {"forge":["무기","방어구"],"anvil":["강화","룬 장착"],"altar":["하급","중급","상급"],"rack":["무기","투구","갑옷","장신구"]}
+const TITLES = {"door":"보스의 문","forge":"대장간","anvil":"강화 모루","altar":"룬 제단","rack":"장비 거치대","dojo":"수련장","mage":"떠돌이 마법사","settings":"설정","pause":"잠시 쉬기"}
+const TABS = {"forge":["무기","방어구"],"anvil":["강화","룬 장착"],"altar":["하급","중급","상급"],"rack":["무기","투구","갑옷","장신구"],"dojo":["카타나","망치","쌍검","장궁"],"mage":["부여","장착"]}
 const STATS = [["attack","공격력",1.0],["defense","방어력",1.0],["health","체력",0.0],["breaks","그로기",1.0],["cooldown","스킬 대기",1.0],["speed","이동",1.0],["crit","치명타",0.0]]
 const SLOTS = ["weapon","helm","armor","charm"]
 var c
@@ -26,6 +26,8 @@ var ask := ""
 var note := ""
 var good := true
 var back_to := ""
+var gift := {}
+var gift_at := 0
 
 func _init(canvas,what):
 	c = canvas
@@ -41,6 +43,8 @@ func open(what):
 	if kind=="door":
 		tab = L.boss
 		row = L.level
+	elif kind=="dojo":
+		tab = L.slot
 	elif kind=="title":
 		row = 0 if P.exists() else 1
 
@@ -61,6 +65,8 @@ func rows():
 				return all
 			var worn = P.data.equipped.values().filter(func(x): return x!="")
 			return worn+P.data.items.keys().filter(func(x): return not x in worn)
+		"dojo": return range(8)
+		"mage": return P.E.kinds.keys()
 		"settings": return ["sound","music","size"]+S.ACTIONS.map(func(x): return x[0])+["reset"]
 	return []
 
@@ -85,6 +91,12 @@ func key(code):
 		capture = ""
 		return ""
 	var count = rows().size()
+	if gift:
+		if c.f.time-gift_at>50: gift = {}
+		return ""
+	if kind=="mage" and tab==1 and code in [S.keys.element1,S.keys.element2]:
+		wear(0 if code==S.keys.element1 else 1)
+		return ""
 	match code:
 		KEY_W,KEY_UP: move(-1,count)
 		KEY_S,KEY_DOWN: move(1,count)
@@ -191,6 +203,33 @@ func confirm():
 				say("장착했습니다" if id in P.data.equipped.values() else "벗었습니다")
 				c.refit()
 		"anvil": return anvil(id)
+		"dojo":
+			var type = P.G.weapons.keys()[tab]
+			var m = P.data.mastery[type]
+			if id<4 and m.ranks[id] and m.active!=id and P.ready_skill(type,id):
+				say(S.text("{skill} 키에 장착했습니다"))
+				c.refit()
+			elif m.ranks[id]>=P.K.mastery.rank:
+				say("최고 단계입니다",false)
+			elif P.learn(type,id):
+				say("익혔습니다" if m.ranks[id]==1 else "%d단계로 올랐습니다" % m.ranks[id])
+				c.sound_requested.emit("loot")
+				c.refit()
+			elif not P.Build.available(m.ranks,id):
+				say("앞 단계를 먼저 익히세요",false)
+			else:
+				say("점수가 부족합니다. 이 무기로 보스와 싸우면 쌓입니다",false)
+		"mage":
+			if tab==0:
+				gift = P.grant()
+				if gift:
+					c.sound_requested.emit("loot")
+					c.refit()
+					gift_at = c.f.time
+				else:
+					say("재료가 부족합니다" if P.pool().any(func(x): return x!=[]) else "모든 속성이 최고 레벨입니다",false)
+			else:
+				wear(P.data.worn.find(id) if id in P.data.worn else maxi(0,P.data.worn.find("")))
 		"settings":
 			if id=="reset":
 				S.keys = S.defaults.duplicate()
@@ -201,6 +240,14 @@ func confirm():
 				capture = id
 				note = ""
 	return ""
+
+func wear(key_):
+	var id = current()
+	if P.wear(id,key_):
+		say("%s 키에 장착했습니다" % S.name_of("element"+str(key_+1)) if P.data.worn[key_]==id else "속성을 뺐습니다")
+		c.refit()
+	else:
+		say("아직 부여받지 못한 속성입니다",false)
 
 func anvil(id):
 	if item:
@@ -264,6 +311,10 @@ func right(x,y,word,color=PALE):
 func name_row(id):
 	if kind=="altar" or (kind=="anvil" and item):
 		return P.rune_info(id.trim_prefix("+")).name
+	if kind=="dojo":
+		return node(id)[0]
+	if kind=="mage":
+		return P.E.kinds[id].name
 	if kind=="settings":
 		for action in S.ACTIONS:
 			if action[0]==id:
@@ -279,6 +330,12 @@ func tag(id):
 			if item:
 				return "x%d" % P.data.runes[id.substr(1)] if id.begins_with("+") else "장착 중"
 			return "+%d" % P.data.items[id].level
+		"dojo":
+			var m = P.data.mastery[P.G.weapons.keys()[tab]]
+			return ("["+S.name_of("skill")+"]  " if m.active==id else "")+"%d / 3" % m.ranks[id]
+		"mage":
+			var key_ = P.data.worn.find(id)
+			return ("["+S.name_of("element"+str(key_+1))+"]  " if key_>=0 else "")+("Lv.%d" % P.data.elements[id] if P.data.elements.has(id) else "-")
 		"altar": return "x%d" % P.data.runes[id] if P.data.runes.get(id,0) else ""
 		"settings":
 			if id=="reset":
@@ -318,9 +375,15 @@ func draw():
 		hint = "A D 보스    W S 난이도    E 입장    Esc 닫기"
 	elif item:
 		hint = "W S 고르기    E 끼우기, 빼기    Esc 뒤로"
+	elif kind=="dojo":
+		hint = "A D 무기    W S 고르기    E 익히기, 장착    Esc 닫기"
+	elif kind=="mage":
+		hint = "A D 전환    E 속성 부여받기    Esc 닫기" if tab==0 else S.text("A D 전환    W S 고르기    {element1} {element2} 그 키에 장착    Esc 닫기")
 	elif kind=="settings":
 		hint = "W S 고르기    A D 조절    E 키 바꾸기    Esc 닫기"
 	text(26,253,hint,DIM)
+	if gift:
+		reveal(o)
 
 func listing(o):
 	var all = rows()
@@ -342,12 +405,14 @@ func listing(o):
 		var edge = 24+width+3
 		o.draw_rect(Rect2(edge,50,2,lines*15),INK)
 		o.draw_rect(Rect2(edge,50+lines*15*first/all.size(),2,lines*15*lines/all.size()),DIM)
-	if full or not id:
+	if full or (id is String and not id):
 		return
 	o.draw_rect(Rect2(205,50,1,174),ROW)
 	match kind:
 		"forge","rack": gear_detail(o,id)
 		"anvil": anvil_detail(o,id)
+		"dojo": dojo_detail(id)
+		"mage": mage_detail(o,id)
 		"altar":
 			var rune = P.rune_info(id)
 			text(214,64,rune.name,GOLD)
@@ -355,6 +420,95 @@ func listing(o):
 			text(214,108,"강화 모루에서 장비에 끼웁니다.",DIM)
 			text(214,123,"같은 룬은 장비마다 하나만 됩니다.",DIM)
 			price(o,P.rune_cost(id))
+
+func node(id):
+	if id<4: return [P.K.names[tab][id],P.K.text[tab][id]]
+	if id<7: return [P.K.nodes[id-4],P.K.nodes_text[id-4]]
+	return [P.K.style[tab],P.K.style_text[tab]]
+
+# Break a sentence at spaces so it fits the detail column.
+func lines(word,width):
+	var out = [""]
+	for part in word.split(" "):
+		if wide(out.back()+part)>width: out.append("")
+		out[-1] += part+" "
+	return out
+
+func dojo_detail(id):
+	var type = P.G.weapons.keys()[tab]
+	var m = P.data.mastery[type]
+	text(214,64,node(id)[0],GOLD)
+	var y = 84
+	for line in lines(node(id)[1],240):
+		text(214,y,line)
+		y += 15
+	if id<4: text(214,y+4,"단계마다 스킬 피해 +15%",DIM)
+	else: text(214,y+4,"단계마다 같은 효과가 더해집니다",DIM)
+	if m.ranks[id]<P.K.mastery.rank:
+		var cost = P.K.mastery.cost[m.ranks[id]]
+		text(214,150,"필요 점수   %d" % cost,PALE if P.points(type)>=cost else DOWN)
+	text(214,178,"숙련도 %d" % m.level+("   %d / %d" % [m.xp,P.need(m.level)] if m.level<P.K.mastery.max else "   최고"),DIM)
+	c.bar(214,184,230,5,float(m.xp)/P.need(m.level) if m.level<P.K.mastery.max else 1.0,UP)
+	text(214,208,"남은 점수   %d" % P.points(type),GOLD)
+
+func mage_detail(o,id):
+	if tab==0:
+		text(214,64,"속성 부여",GOLD)
+		for i in 4:
+			var g = P.E.grades[i]
+			text(214,86+i*17,g.name,Color(g.color))
+			text(250,86+i*17,"%d%%" % g.odds)
+			text(286,86+i*17,"  ".join(P.E.kinds.values().filter(func(x): return int(x.grade)==i).map(func(x): return x.name)))
+		text(214,164,"같은 속성이 또 나오면 레벨이 오릅니다.",DIM)
+		text(214,188,"필요 재료 (보유 / 필요)",DIM)
+		icon(o,"steel",Vector2(219,201))
+		text(228,205,"강철 파편   %d/%d" % [P.amount("steel"),P.E.cost.steel],PALE if P.amount("steel")>=P.E.cost.steel else DOWN)
+		icon(o,"garon1",Vector2(219,216))
+		text(228,220,"보스 일반 재료   %d/%d" % [P.commons(),P.E.cost.common],PALE if P.commons()>=P.E.cost.common else DOWN)
+		return
+	var info = P.E.kinds[id]
+	var grade = P.E.grades[info.grade]
+	var level = P.data.elements.get(id,0)
+	text(214,64,info.name,Color(info.color))
+	text(250,64,grade.name+("   Lv.%d" % level if level else "   미보유"),Color(grade.color))
+	text(214,84,"위력 ×%.2f" % P.Build.strength(id,maxi(1,level)))
+	for k in 2:
+		text(214,110+k*50,["지속  ","스킬  "][k]+info[["passive","active"][k]],GOLD)
+		for i in lines(info[["passive_text","active_text"][k]],240).size():
+			text(214,126+k*50+i*15,lines(info[["passive_text","active_text"][k]],240)[i])
+
+func reveal(o):
+	var info = P.E.kinds[gift.id]
+	var grade = int(info.grade)
+	var rim = Color(P.E.grades[grade].color)
+	var tone = Color(info.color)
+	var age = c.f.time-gift_at
+	var open_ = clampf((age-34)/10.0,0,1)
+	o.draw_rect(Rect2(0,0,480,270),Color(INK,0.86))
+	var at = Vector2(240,118)
+	# Sparks of every element close in, then the granted one bursts out.
+	if age<36:
+		var i = 0
+		for kind in P.E.kinds.values():
+			var a = i*TAU/7+age*0.16
+			o.draw_circle(at+Vector2.RIGHT.rotated(a)*(86-age*2.2),5,Color(kind.color))
+			i += 1
+		return
+	for i in 8+grade*6:
+		var ray = Vector2.RIGHT.rotated(i*TAU/(8+grade*6)+age*0.006)
+		o.draw_line(at+ray*28,at+ray*(44+grade*16+6*sin(age*0.1+i*2))*open_,Color(rim,0.75),2)
+	for r in range(5,0,-1):
+		o.draw_circle(at,(16+r*6)*open_,Color(tone,0.09))
+	o.draw_circle(at,20*open_,INK)
+	o.draw_circle(at,17*open_,tone)
+	o.draw_circle(at-Vector2(5,6),5*open_,tone.lightened(0.6))
+	o.draw_arc(at,25*open_,0,TAU,40,rim,2)
+	if age<44:
+		o.draw_rect(Rect2(0,0,480,270),Color(1,1,1,(44-age)*0.1))
+		return
+	for item in [[P.E.grades[grade].name,52,rim,12],[info.name,190,tone,24],["새로운 속성" if gift.level==1 else "레벨 %d 달성" % gift.level,212,PALE,12],["아무 키나 눌러 계속",246,DIM,12]]:
+		var width = c.TEXT.get_string_size(item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,item[3]).x
+		text(roundf(240-width/2),item[1],item[0],item[2],item[3])
 
 # Totals now, and with this item worn.
 func changes(id):

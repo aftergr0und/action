@@ -128,10 +128,9 @@ func advance_frame(held := {}):
 	f.step(pending)
 	if f.cast.started==f.time or f.cast.landed==f.time:
 		var id = f.cast.visual
-		var color = Color(f.cast.E.colors[(id-16)/2]) if id>=16 else f.weapon.tint
+		var color = f.cast.color() if id>=16 else f.weapon.tint
 		var point = f.cast.impact if id>=16 or id in [1,7,10,13,14] else f.p
-		if id in [17,21,24]: point = f.p-Vector2(0,20)
-		if id in [2,6,13,19,20,25]:
+		if id in [2,6,13,20,25,27]:
 			fx.ring(point,88,color,15,0.32)
 		fx.spray(point,Vector2.UP,16,6,1.5,color)
 		sound_requested.emit("swing" if id<16 else "bolt")
@@ -586,6 +585,7 @@ func caption(at,word,c,size=12):
 	draw_string(font,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,c)
 
 func feedback():
+	preload("res://skill_fx.gd").draw(self,f)
 	if slow or hurt:
 		for i in 16:
 			draw_rect(Rect2(i,i,480-2*i,270-2*i),Color(Color("ae2334") if hurt else INK,(16-i)*0.049),false,1)

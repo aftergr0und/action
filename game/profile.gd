@@ -1,6 +1,9 @@
 extends RefCounted
 # Everything the player owns. Without a path nothing is written, so tests and captures never touch a real save.
 
+const Build = preload("res://build.gd")
+const K = Build.K
+const E = Build.E
 static var G: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/growth.json"))
 static var path := ""
 static var data: Dictionary = fresh()
@@ -9,7 +12,10 @@ static func fresh():
 	var items = {}
 	for id in G.weapons:
 		items[id] = {"level":0,"runes":[]}
-	return {"version":1,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{}}
+	var mastery = {}
+	for type in G.weapons:
+		mastery[type] = {"level":1,"xp":0,"ranks":[0,0,0,0,0,0,0,0],"active":-1}
+	return {"version":1,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{},"mastery":mastery,"elements":{},"worn":["",""]}
 
 # --- Items. A weapon is "katana" or "katana_garon", armour is "garon_helm".
 static func info(id):
@@ -132,6 +138,107 @@ static func detach(item,rune):
 		return false
 	data.items[item].runes.erase(rune)
 	data.runes[rune] = int(data.runes.get(rune,0))+1
+	store()
+	return true
+
+# --- Weapon mastery: fights with a weapon earn points for its own tree, kept for good.
+static func need(level):
+	return int(K.mastery.base+K.mastery.slope*level)
+
+static func earned(level):
+	var extra = int(level)/int(K.mastery.milestone)*int(K.mastery.milestone_points-K.mastery.points)
+	return 1+(int(level)-1)*int(K.mastery.points)+extra
+
+static func spent(ranks):
+	var sum = 0
+	for rank in ranks:
+		for i in int(rank):
+			sum += int(K.mastery.cost[i])
+	return sum
+
+static func points(type):
+	return earned(data.mastery[type].level)-spent(data.mastery[type].ranks)
+
+# The first four nodes are weapon skills; learning one also puts it on the skill key.
+static func learn(type,i):
+	var m = data.mastery[type]
+	if m.ranks[i]>=K.mastery.rank or not Build.available(m.ranks,i) or points(type)<K.mastery.cost[m.ranks[i]]:
+		return false
+	m.ranks[i] += 1
+	if i<4: m.active = i
+	store()
+	return true
+
+static func ready_skill(type,i):
+	if data.mastery[type].ranks[i]<1:
+		return false
+	data.mastery[type].active = i
+	store()
+	return true
+
+# Losing teaches a little, more the closer it was.
+static func train(type,level,won,rank,share):
+	var m = data.mastery[type]
+	var gain = roundi(K.mastery.win[level]*(K.mastery.grade[rank] if won else K.mastery.loss+K.mastery.share*share))
+	var out = {"gain":gain,"from":m.level,"type":type}
+	if m.level<K.mastery.max:
+		m.xp += gain
+	while m.level<K.mastery.max and m.xp>=need(m.level):
+		m.xp -= need(m.level)
+		m.level += 1
+	if m.level>=K.mastery.max: m.xp = 0
+	out.to = m.level
+	store()
+	return out
+
+# --- Elements, granted by the mage at random and kept for good.
+static func commons():
+	return G.bosses.reduce(func(sum,id): return sum+amount(id+"1"),0)
+
+# Elements that can still grow, by grade.
+static func pool():
+	var out = [[],[],[],[]]
+	for id in E.kinds:
+		if data.elements.get(id,0)<E.max:
+			out[E.kinds[id].grade].append(id)
+	return out
+
+static func grantable():
+	return amount("steel")>=E.cost.steel and commons()>=E.cost.common and pool().any(func(x): return x!=[])
+
+static func grant():
+	if not grantable():
+		return {}
+	data.materials.steel = amount("steel")-int(E.cost.steel)
+	# Common boss materials are taken from the largest pile first.
+	for i in int(E.cost.common):
+		var most = G.bosses.map(func(id): return id+"1")
+		most.sort_custom(func(a,b): return amount(a)>amount(b))
+		data.materials[most[0]] -= 1
+	var left = pool()
+	var total = 0
+	for i in 4: total += E.grades[i].odds if left[i] else 0
+	var roll = randf()*total
+	var id = ""
+	for i in 4:
+		if left[i]:
+			id = left[i].pick_random()
+			roll -= E.grades[i].odds
+			if roll<0: break
+	data.elements[id] = int(data.elements.get(id,0))+1
+	store()
+	return {"id":id,"level":data.elements[id]}
+
+# Put an element on Q (0) or E (1); doing it again takes it off.
+static func wear(id,key):
+	if not data.elements.has(id):
+		return false
+	var worn = data.worn
+	if worn[key]==id:
+		worn[key] = ""
+	else:
+		if worn[1-key]==id: worn[1-key] = worn[key]
+		worn[key] = id
 	store()
 	return true
 
@@ -315,4 +422,23 @@ static func checked(raw):
 				var r = raw.records[boss][level]
 				if level in G.levels and r is Dictionary and r.get("time") is float and G.bonus.has(r.get("grade")):
 					out.records[boss][level] = {"clears":maxi(1,whole(r.get("clears"))),"time":r.time,"grade":r.grade}
+	for type in part.call("mastery"):
+		var m = raw.mastery[type]
+		if G.weapons.has(type) and m is Dictionary and m.get("ranks") is Array:
+			var mine = out.mastery[type]
+			mine.level = clampi(whole(m.get("level")),1,int(K.mastery.max))
+			mine.xp = mini(whole(m.get("xp")),need(mine.level)-1)
+			for i in mini(8,m.ranks.size()):
+				mine.ranks[i] = mini(whole(m.ranks[i]),int(K.mastery.rank))
+			if spent(mine.ranks)>earned(mine.level):
+				mine.ranks = [0,0,0,0,0,0,0,0]
+			var active = whole(m.get("active")) if m.get("active",-1) is float and m.active>=0 else -1
+			mine.active = active if active in range(4) and mine.ranks[active]>0 else -1
+	for id in part.call("elements"):
+		if E.kinds.has(id) and whole(raw.elements[id])>0:
+			out.elements[id] = mini(whole(raw.elements[id]),int(E.max))
+	if raw.get("worn") is Array:
+		for i in mini(2,raw.worn.size()):
+			if raw.worn[i] is String and out.elements.has(raw.worn[i]) and not raw.worn[i] in out.worn:
+				out.worn[i] = raw.worn[i]
 	return out

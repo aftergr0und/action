@@ -64,8 +64,8 @@
  "largest":["guard","ember"],
  "caps":{"attack":1.8,"defense":0.8,"health":60,"cooldown":0.4,"breaks":0.4,"speed":0.2,"crit":0.3,"counter":0.6,"double":0.6,"guard":0.9,"ember":3},
  "recommended":{
-  "easy":{"level":0,"parts":false,"runes":[]},
-  "normal":{"level":3,"parts":true,"runes":[]},
-  "hard":{"level":6,"parts":true,"runes":["power2","life2","counter1","thunder1"]}
+  "easy":{"level":0,"parts":false,"runes":[],"ranks":[1,0,0,0,0,0,0,0],"elements":["",""],"element_level":1},
+  "normal":{"level":3,"parts":true,"runes":[],"ranks":[2,0,0,0,3,2,2,2],"elements":["fire","poison"],"element_level":2},
+  "hard":{"level":6,"parts":true,"runes":["power2","life2","counter1","thunder1"],"ranks":[3,1,0,0,3,3,3,3],"elements":["poison","bolt"],"element_level":3}
  }
 }

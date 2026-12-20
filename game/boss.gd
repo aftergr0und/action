@@ -7,6 +7,7 @@ var mod: Dictionary
 var level := "normal"
 var pos := Vector2.ZERO
 var burn := 0
+var wet := 0
 var slow_until := 0
 var venom := 0
 var hp := 0.0

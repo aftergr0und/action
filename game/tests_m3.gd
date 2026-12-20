@@ -379,6 +379,7 @@ func endings():
 				var a = Arena.new()
 				a.f = a.Fight.new(Loadout.equipped(),Loadout.enemy())
 				for i in 500:
+					a.f.hp = a.f.max_hp
 					a.advance_frame({"repeat_light":true})
 				check(a.f.time>0,"runs")
 				if slot%2:

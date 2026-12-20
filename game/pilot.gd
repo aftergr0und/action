@@ -169,6 +169,9 @@ func drive(a,slot):
 	var windup = [8,14,5,5][slot]
 	if not danger.is_empty() and danger[0].eta<=windup+7:
 		return held
+	if f.build and distance<110:
+		for k in 2:
+			if f.build.elements[k] and f.time>=f.cast.ready[k]: a.pending["element"+str(k+1)] = true
 	var unlocked = not f.build or f.build.active>=0
 	var level = not above and f.p.y>body_top
 	match slot:

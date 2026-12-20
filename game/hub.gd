@@ -5,7 +5,7 @@ const L = preload("res://loadout.gd")
 const P = preload("res://profile.gd")
 const S = preload("res://settings.gd")
 const Menus = preload("res://menus.gd")
-const PLACES = [[164,"룬 제단","altar"],[218,"대장간","forge"],[312,"강화 모루","anvil"],[362,"장비 거치대","rack"],[436,"보스의 문","door"]]
+const PLACES = [[150,"수련장","dojo"],[190,"룬 제단","altar"],[234,"대장간","forge"],[300,"떠돌이 마법사","mage"],[338,"강화 모루","anvil"],[380,"장비 거치대","rack"],[440,"보스의 문","door"]]
 const ZONE = 128
 const NIGHT = [Color("1d2136"),Color("2a3049"),Color("3a4159"),Color("525a6e")]
 var menu = null
@@ -32,14 +32,6 @@ func fresh_fight():
 	f.b = Vector2(52,f.cfg.floor)
 	f.boss.face = 1
 	L.suit_up(f)
-	# Two practice casts are local to the dummy.
-	var practice = preload("res://build.gd").new()
-	practice.slot = L.slot
-	practice.ranks[0] = 1
-	practice.active = 0
-	practice.elements = {0:{"grade":1,"nodes":[1]},2:{"grade":1,"nodes":[1]}}
-	practice.equipped = [[0,1],[2,1]]
-	practice.apply(f)
 
 func _ready():
 	super()
@@ -80,10 +72,12 @@ func leave(scene):
 	get_tree().change_scene_to_file("res://"+scene+".tscn")
 
 func near():
+	var best = []
 	for place in PLACES:
-		if absf(f.p.x-place[0])<24:
-			return place
-	return []
+		var away = absf(f.p.x-place[0])
+		if away<24 and (not best or away<absf(f.p.x-best[0])):
+			best = place
+	return best
 
 func _unhandled_key_input(event):
 	if not menu or not event.pressed or event.echo:
@@ -175,12 +169,14 @@ func camp(_f):
 		tile((i*31)%480,240+(i*7)%28,4+i%5,2,Color("38323f"))
 	for i in 5:
 		tile(4+i*26,229,19,3,Color("75604e"))
-	fire(Vector2(264,231),t)
-	altar(Vector2(164,231),t)
-	smithy(Vector2(218,231),t)
-	anvil(Vector2(312,231))
-	rack(Vector2(362,231))
-	gate(Vector2(436,231),t)
+	dojo(Vector2(150,231),t)
+	fire(Vector2(268,231),t)
+	altar(Vector2(190,231),t)
+	smithy(Vector2(234,231),t)
+	anvil(Vector2(338,231))
+	rack(Vector2(380,231))
+	gate(Vector2(440,231),t)
+	mage(Vector2(300,231),t)
 	tile(f.p.x-13,231,26,2,Color(NIGHT[0],0.7))
 
 func fire(at,t):
@@ -223,6 +219,74 @@ func smithy(at,t):
 	for i in 4:
 		var age = posmod(t+i*30,120)
 		draw_circle(at+Vector2(5+sin(age*0.05+i)*4,-58-age*0.35),2+age*0.03,Color("7f8798",0.3*(1-age/120.0)))
+
+# Practice posts under a hanging scroll.
+func dojo(at,t):
+	for x in [-16,14]:
+		tile(at.x+x,at.y-50,3,50,Color("5b443c"))
+		tile(at.x+x,at.y-50,1,50,Color("8c6450"))
+	tile(at.x-21,at.y-53,42,4,Color("94604e"))
+	tile(at.x-19,at.y-49,38,1,Color("4a342f"))
+	var sway = roundf(sin(t*0.03))
+	tile(at.x-8+sway,at.y-49,16,27,NIGHT[0])
+	tile(at.x-7+sway,at.y-48,14,25,Color("c9b48a"))
+	tile(at.x-9+sway,at.y-23,18,2,Color("7a4b41"))
+	draw_line(at+Vector2(-4+sway,-28),at+Vector2(4+sway,-43),Color("3b3346"),2)
+	draw_line(at+Vector2(4+sway,-28),at+Vector2(-4+sway,-43),Color("a04a3f"),2)
+	tile(at.x-3,at.y-17,6,17,Color("6b4a3a"))
+	tile(at.x-3,at.y-17,2,17,Color("8c6450"))
+	for y in [-14,-9]:
+		tile(at.x-8,at.y+y,16,2,Color("8c6450"))
+
+# Hooded elder; the orb on the staff runs through the seven elements.
+func mage(at,t):
+	var kinds = P.E.kinds.values()
+	var tone = Color(kinds[int(t/50)%kinds.size()].color)
+	var breath = roundf(0.6*sin(t*0.045))
+	var robe = Color("35506b")
+	var shade = Color("243850")
+	var rim = Color("6f93a8")
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-12,0),at+Vector2(-9,-14),at+Vector2(-7,-31+breath),at+Vector2(7,-31+breath),at+Vector2(9,-14),at+Vector2(11,0)]),NIGHT[0])
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-11,-1),at+Vector2(-8,-14),at+Vector2(-6,-30+breath),at+Vector2(6,-30+breath),at+Vector2(8,-14),at+Vector2(10,-1)]),robe)
+	draw_colored_polygon(PackedVector2Array([at+Vector2(1,-30+breath),at+Vector2(6,-30+breath),at+Vector2(8,-14),at+Vector2(10,-1),at+Vector2(3,-1)]),shade)
+	draw_line(at+Vector2(-7,-28+breath),at+Vector2(-9,-13),rim,1)
+	draw_line(at+Vector2(-9,-13),at+Vector2(-11,-2),rim,1)
+	tile(at.x-9,at.y-17,17,2,Color("b98b4a"))
+	tile(at.x-3,at.y-17,3,9,Color("b98b4a"))
+	for i in 5:
+		tile(at.x-9+i*4,at.y-3,2,1,Color("b98b4a"))
+	# Sleeve and hand on the staff.
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-5,-28+breath),at+Vector2(-13,-21+breath),at+Vector2(-12,-16+breath),at+Vector2(-3,-21+breath)]),robe.lightened(0.08))
+	tile(at.x-15,at.y-22+breath,3,4,Color("d9b598"))
+	draw_line(at+Vector2(-14,0),at+Vector2(-14,-44+breath),Color("4a342f"),3)
+	draw_line(at+Vector2(-14,0),at+Vector2(-14,-44+breath),Color("8c6450"),1)
+	draw_arc(at+Vector2(-14,-49+breath),5,PI*0.2,PI*1.6,10,Color("8c6450"),2)
+	var orb = at+Vector2(-14,-49+breath)
+	halo(orb,tone,15)
+	draw_circle(orb,3.4,NIGHT[0])
+	draw_circle(orb,2.6,tone)
+	tile(orb.x-1,orb.y-1,1,1,Color.WHITE)
+	# Hood, shadowed face, beard.
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-8,-30+breath),at+Vector2(-7,-40+breath),at+Vector2(1,-47+breath),at+Vector2(8,-39+breath),at+Vector2(8,-29+breath)]),NIGHT[0])
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-7,-30+breath),at+Vector2(-6,-39+breath),at+Vector2(1,-45+breath),at+Vector2(7,-38+breath),at+Vector2(7,-30+breath)]),robe.lightened(0.05))
+	draw_colored_polygon(PackedVector2Array([at+Vector2(2,-44+breath),at+Vector2(7,-38+breath),at+Vector2(7,-30+breath),at+Vector2(3,-31+breath)]),shade)
+	tile(at.x-6,at.y-37+breath,6,6,Color("1b1c2e"))
+	tile(at.x-5,at.y-35+breath,2,1,tone.lightened(0.3))
+	tile(at.x-2,at.y-35+breath,1,1,tone.lightened(0.3))
+	tile(at.x-6,at.y-32+breath,6,4,Color("d3d6da"))
+	tile(at.x-5,at.y-28+breath,4,4,Color("d3d6da"))
+	tile(at.x-4,at.y-24+breath,2,3,Color("b3bac4"))
+	for i in kinds.size():
+		var a = t*0.018+i*TAU/kinds.size()
+		var q = (at+Vector2(cos(a)*21,-24+sin(a)*7)).round()
+		if sin(a)>-0.2: tile(q.x-1,q.y-1,2,2,Color(kinds[i].color))
+
+# Something waits to be spent here.
+func waiting(kind):
+	match kind:
+		"dojo": return P.points(P.G.weapons.keys()[L.slot])>0 and P.data.mastery[P.G.weapons.keys()[L.slot]].ranks.any(func(x): return x<1)
+		"mage": return P.grantable()
+	return false
 
 func anvil(at):
 	tile(at.x-8,at.y-9,16,9,Color("6b4a3a"))
@@ -290,14 +354,16 @@ func hud():
 			Menus.icon(overlay,id,Vector2(x,10),4)
 			label(x+7,14,str(P.amount(id)),10,SILVER)
 			x += 34
-	var weapon = P.info(P.data.equipped.weapon).name+"  +%d" % P.data.items[P.data.equipped.weapon].level
+	var weapon = P.info(P.data.equipped.weapon).name+"  +%d   숙련 %d" % [P.data.items[P.data.equipped.weapon].level,P.data.mastery[P.info(P.data.equipped.weapon).type].level]
 	label(472-TEXT.get_string_size(weapon,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,31,weapon,12,SILVER)
 	label(404,15,"전투력 %d" % P.power(),12,GOLD)
 	if f.p.x<ZONE:
 		plate(8,52,"훈련 구역",GOLD)
 		plate(8,68,"DPS %.1f    10초 %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],SILVER)
 		plate(8,83,S.text("{potion} 초기화"),SKY)
-		plate(8,99,S.text("{element1} 화염  {element2} 낙뢰"),GOLD)
+		for i in 2:
+			var id = P.data.worn[i]
+			if id: plate(8,99+i*15,S.name_of("element"+str(i+1))+" "+P.E.kinds[id].active,Color(P.E.kinds[id].color))
 		var lines = L.controls(L.slot)
 		for i in lines.size():
 			plate(150,52+i*15,lines[i],SILVER)
@@ -305,6 +371,10 @@ func hud():
 		var place = near()
 		var bob = roundf(1.5*sin(f.time*0.1))
 		sign_over(Vector2(place[0],112+bob if place[2]=="door" else 154+bob),place[1]+"   ["+S.name_of("interact")+"]")
+	if f.p.x>=ZONE:
+		for place in PLACES:
+			if waiting(place[2]) and near()!=place:
+				label(place[0]-2,(166 if place[2]=="dojo" else 168)+roundf(1.5*sin(f.time*0.1)),"!",12,GOLD)
 	label(8,266,S.text("{left} {right} 걷기      {interact} 사용      Esc 메뉴"),12,SKY)
 
 func sign_over(at,word):

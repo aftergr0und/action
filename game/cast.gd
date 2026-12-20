@@ -11,7 +11,6 @@ var at = Vector2.ZERO
 var dir = 1
 var returning = false
 var arrows = []
-var marked
 var visual = -1
 var started = -100
 var landed = -100
@@ -24,25 +23,32 @@ func show(f,index):
 	source = f.p-Vector2(0,20)
 	impact = f.b-Vector2(0,f.boss.cfg.height/2)
 
+func color():
+	for kind in E.kinds.values():
+		if int(kind.art)==visual: return Color(kind.color)
+	return Color.WHITE
+
 func factor(f):
-	if id==10 and f.boss==marked: stacks += 1
+	if id==10: stacks += 1
 	var r = f.build
 	var gain = f.build.ranks[4]*K.attack
 	if f.build.active>=0 and (f.weapon.hit_kind in f.SKILLS or f.weapon.hit_kind=="art"):
 		gain += (f.build.ranks[f.build.active]-1)*K.power
-	if r.has(0,0): f.boss.burn = f.time+int(E.duration)
-	if r.has(1,0): f.boss.slow_until = maxi(f.boss.slow_until,f.time+int(E.slow*r.scale_of(1,true)))
-	if r.slot==3 and f.time<f.boss.slow_until: gain += K.focus_slow*r.ranks[7]
-	if r.has(1,3) and f.boss.stun: gain += E.freeze
-	if r.has(2,0):
+	var g = f.boss
+	if r.slot==3 and f.time<g.slow_until: gain += K.focus_slow*r.ranks[7]
+	if r.has("fire"): g.burn = f.time+int(E.duration)
+	if r.has("water"):
+		g.wet = f.time+int(E.wet)
+		gain += E.wet_gain*r.power("water")
+	if r.has("poison"):
+		g.venom = mini(int(E.stacks),g.venom+1)
+		gain += g.venom*E.stack*r.power("poison")
+	if r.has("ice"):
+		g.slow_until = maxi(g.slow_until,f.time+int(E.slow*r.power("ice")))
+		if g.stun: gain += E.freeze
+	if r.has("bolt"):
 		count += 1
-		if count%int(E.period)==0: pulse(f,2,E.chain*r.scale_of(2,true))
-	if r.has(3,0):
-		f.boss.venom = mini(int(E.max),f.boss.venom+1)
-		gain += f.boss.venom*E.stack*r.scale_of(3,true)
-		if r.has(3,3) and f.boss.venom==E.max:
-			f.boss.venom = 0
-			pulse(f,3,E.explode)
+		if count%int(E.period)==0: harm(f,"bolt",E.chain)
 	return minf(K.cap,1+gain)
 
 func start(f):
@@ -67,7 +73,6 @@ func start(f):
 		6:
 			f.vy = -K.jump
 			f.grounded = false
-		10: marked = f.boss
 		11: f.immune_until = f.locked
 	if f.gear.skill_lanterns: f.lanterns(f.gear.skill_lanterns,10)
 
@@ -79,13 +84,12 @@ func hit(f,damage,power):
 func tick(f,keys):
 	elements(f,keys)
 	if parry_until and f.time>=parry_until: parry = 0
-	if id==10 and marked.hp<=0: id = -1
 	if id<0: return
 	var age = f.time-since
 	if id in [3,5,11] and age<K.travel:
 		f.p.x = f.bound(f.p.x+dir*K.step*(-1 if id==3 else 1),f.cfg.width)
 	if id in [1,9]:
-		for g in f.targets(): g.shots = g.shots.filter(func(s): return s.get("mine",false) or s.rect.get_center().distance_to(at)>K.range/2)
+		sweep(f,at,K.range/2)
 	var wait = K.interval
 	if id==10: wait = K.mark
 	if id in [2,6]:
@@ -115,73 +119,83 @@ func tick(f,keys):
 	else:
 		at = f.p-Vector2(0,20)
 	if age<wait or int(age-wait)%int(K.interval): return
-	var main = f.boss
 	if id in [1,7,10,13,14]: landed = f.time
-	var center = main.pos if id in [1,7,13,14] else f.p
-	if id==10: center = marked.pos
-	for g in f.targets():
-		if g.hp<=0 or g.pos.distance_to(center)>K.range: continue
-		f.boss = g
+	var center = f.b if id in [1,7,10,13,14] else f.p
+	var g = f.boss
+	if g.hp>0 and f.b.distance_to(center)<=K.range:
 		hit(f,K.damage[id]+stacks*K.stack,K.breaks[id])
 		if id==7:
 			g.reel = int(K.stun)
 			if age>=wait+K.interval: returning = true
 		if id==14: g.slow_until = f.time+int(K.slow)
-	f.boss = main
 	if not returning and age>=wait+(K.hits[id]-1)*K.interval: id = -1
 
 const E = preload("res://data/elements.json").data
 var count = 0
 var shield = 0
 var ready = [0,0]
-var field = -1
-var field_pos = Vector2.ZERO
-var field_end = 0
+var fields = []
+var push = 0
+var push_dir = 1
+var lift = 0
 
-func pulse(f,e,amount):
-	for g in f.targets():
-		if g.hp<=0 or g.roar: continue
-		if g!=f.boss and (e not in [2,3] or g.pos.distance_to(f.b)>K.range): continue
-		g.hp = maxf(0,g.hp-amount*f.gear.attack)
+func sweep(f,point,radius):
+	f.boss.shots = f.boss.shots.filter(func(s): return s.get("mine",false) or s.rect.get_center().distance_to(point)>radius)
+
+# Element damage does not count as a weapon hit.
+func harm(f,e,amount):
+	var g = f.boss
+	if g.hp<=0 or g.roar or g.intro: return
+	if e in ["bolt","ice"] and g.wet>f.time: amount *= E.conduct
+	g.hp = maxf(0,g.hp-amount*f.build.power(e)*f.gear.attack)
 
 func elements(f,keys):
 	var r = f.build
-	for g in f.targets():
-		if g.hp<=0 or f.time%60: continue
-		if g.burn>f.time: g.hp = maxf(0,g.hp-E.burn*r.scale_of(0,true)*f.gear.attack)
-		if field_end>f.time and g.pos.distance_to(field_pos)<=K.range:
-			g.hp = maxf(0,g.hp-E.burn*r.scale_of(field,false)*f.gear.attack)
-	if "perfect" in f.events and r.has(4,0):
-		f.hp = minf(f.max_hp,f.hp+E.heal*r.scale_of(4,true))
-	if "evade" in f.events and r.has(2,3): pulse(f,2,E.explode)
+	var g = f.boss
+	if f.time%60==0:
+		if g.burn>f.time: harm(f,"fire",E.burn)
+		for field in fields:
+			if absf(f.b.x-field.at.x)<=K.range/2: harm(f,field.id,E.field)
+	fields = fields.filter(func(x): return x.until>f.time)
+	if "perfect" in f.events and r.has("holy"):
+		f.hp = minf(f.max_hp,f.hp+E.heal*r.power("holy"))
+	if push:
+		push -= 1
+		if g.id=="" and not g.roar: f.b.x = f.bound(f.b.x+push_dir*E.push,g.cfg.width)
+	if lift:
+		lift -= 1
+		if g.id=="" and not g.roar and not g.stun:
+			f.b.y = f.cfg.floor-E.lift_height*sin(PI*lift/E.lift)
+		else: lift = 0
+	if shield>f.time: sweep(f,f.p,K.range/2)
 	for key in 2:
-		var pair = r.equipped[key]
-		if not pair or not keys.has("element"+str(key+1)) or f.time<ready[key] or f.time<f.locked or f.drink_until or f.boss.roar: continue
-		var e = pair[0]
-		var second = pair[1]==2
-		show(f,16+e*2+int(second))
-		ready[key] = f.time+int(E.delay)
-		f.announce(E.skills[e][pair[1]])
-		if second and e in [0,2]:
-			f.p.x = f.bound(f.p.x+E.step*f.face,f.cfg.width)
-			if e==2: f.immune_until = f.time+int(E.immune)
-		if not second and e==4: shield = f.time+int(E.duration)
-		if (not second and e in [0,3]) or (second and e==1):
-			field_pos = f.b
-			field = e
-			field_end = f.time+int(E.duration)
-		var damage = (E.second if second else E.damage)[e]*r.scale_of(e,false)
-		var main = f.boss
-		for g in f.targets():
-			if g.hp<=0 or g.pos.distance_to(main.pos)>K.range: continue
-			f.boss = g
-			if e==1:
-				g.slow_until = f.time+int(E.duration)
-				g.buildup(f,K.breaks[2])
-			if e==3 and second:
-				for i in int(E.period):
-					g.shoot(f.p-Vector2(0,20),Vector2.ZERO,{"damage":damage/E.period,"color":"blue","look":"dart","tint":E.colors[3]},{"mine":true,"own":true,"wait":i*int(K.interval)})
-			elif not g.roar: g.hp = maxf(0,g.hp-damage*f.gear.attack)
-		f.boss = main
-	if shield>f.time:
-		for g in f.targets(): g.shots = g.shots.filter(func(s): return s.get("mine",false) or s.rect.get_center().distance_to(f.p)>K.range/2)
+		var e = r.elements[key]
+		if e and keys.has("element"+str(key+1)) and f.time>=ready[key] and f.time>=f.locked and not f.drink_until and not g.roar and g.hp>0:
+			release(f,e,key)
+
+func release(f,e,key):
+	var g = f.boss
+	var kind = E.kinds[e]
+	show(f,int(kind.art))
+	ready[key] = f.time+roundi(kind.delay*f.gear.cooldown)
+	f.announce(kind.active)
+	harm(f,e,kind.damage)
+	match e:
+		"fire": fields.append({"id":e,"at":f.b,"until":f.time+int(E.duration)})
+		"water":
+			g.wet = f.time+int(E.wet)
+			push = int(E.push_time)
+			push_dir = 1 if f.b.x>=f.p.x else -1
+			sweep(f,f.p,K.range)
+		"poison":
+			g.venom = int(E.stacks)
+			fields.append({"id":e,"at":f.b,"until":f.time+int(E.duration)})
+		"wind":
+			if not g.stun and not g.roar:
+				g.reset_attack(f)
+				g.reel = int(E.lift)
+				lift = int(E.lift)
+		"ice":
+			g.slow_until = f.time+int(E.duration)
+			g.buildup(f,K.breaks[2])
+		"holy": shield = f.time+int(E.duration)

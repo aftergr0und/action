@@ -30,15 +30,29 @@ const Profile = preload("res://profile.gd")
 # Read the saved equipment into the next fight.
 static func suit_up(f):
 	f.outfit(Profile.totals())
-	basic_build().apply(f)
+	build().apply(f)
 
-# The weapon with its first skill open.
-static func basic_build():
-	var build = preload("res://build.gd").new()
-	build.slot = slot
-	build.ranks[0] = 1
-	build.active = 0
-	return build
+# The saved tree of this weapon and the worn elements.
+static func build():
+	var out = preload("res://build.gd").new()
+	var m = Profile.data.mastery[Profile.G.weapons.keys()[slot]]
+	out.slot = slot
+	out.ranks = m.ranks
+	out.active = m.active
+	out.elements = Profile.data.worn
+	out.levels = Profile.data.elements
+	return out
+
+# The growth each difficulty is balanced around.
+static func trained():
+	var kit = Profile.G.recommended[level_id()]
+	var out = preload("res://build.gd").new()
+	out.slot = slot
+	out.active = 0
+	out.ranks = kit.ranks.map(func(x): return int(x))
+	out.elements = kit.elements
+	for id in kit.elements: out.levels[id] = int(kit.element_level)
+	return out
 
 static func sync():
 	slot = Profile.G.weapons.keys().find(Profile.info(Profile.data.equipped.weapon).type)

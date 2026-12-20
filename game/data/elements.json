@@ -1,127 +1,140 @@
 {
- "names": [
-  "화염",
-  "냉기",
-  "번개",
-  "독",
-  "신성"
+ "grades": [
+  {
+   "name": "일반",
+   "odds": 50,
+   "power": 1,
+   "color": "b0abb5"
+  },
+  {
+   "name": "희귀",
+   "odds": 30,
+   "power": 1.2,
+   "color": "7eb3d7"
+  },
+  {
+   "name": "영웅",
+   "odds": 15,
+   "power": 1.45,
+   "color": "c496de"
+  },
+  {
+   "name": "전설",
+   "odds": 5,
+   "power": 1.75,
+   "color": "ffbf57"
+  }
  ],
- "grade": [
-  "일반",
-  "희귀",
-  "영웅",
-  "전설"
- ],
- "odds": [
-  [
-   50,
-   80,
-   95
-  ],
-  [
-   45,
-   75,
-   90
-  ]
- ],
- "scale": [
-  1,
-  1.25,
-  1.5,
-  2
- ],
- "colors": [
-  "ff984d",
-  "b4e8f4",
-  "e2f8ff",
-  "ad7988",
-  "f0c672"
- ],
- "rims": [
-  "b0abb5",
-  "7eb3d7",
-  "c496de",
-  "ffbf57"
- ],
- "skills": [
-  [
-   "화상",
-   "화염 회오리",
-   "불꽃 돌진",
-   "연쇄 폭발"
-  ],
-  [
-   "서리",
-   "얼음 창",
-   "빙결 장판",
-   "동결"
-  ],
-  [
-   "연쇄 전격",
-   "낙뢰",
-   "번개 대시",
-   "회피 낙뢰"
-  ],
-  [
-   "중독",
-   "독구름",
-   "독침 연사",
-   "맹독 폭발"
-  ],
-  [
-   "축복",
-   "빛의 방벽",
-   "심판의 빛",
-   "불굴"
-  ]
- ],
- "cost": [
-  2,
-  3,
-  3,
-  3,
-  2,
-  2,
-  2,
-  2
- ],
- "tier": [
-  1,
-  1,
-  2,
-  4,
-  2,
-  2,
-  3,
-  3
- ],
- "delay": 540,
- "damage": [
-  36,
-  48,
-  30,
-  28,
-  34
- ],
- "second": [
-  48,
-  36,
-  46,
-  40,
-  60
- ],
+ "cost": {
+  "steel": 15,
+  "common": 3
+ },
+ "max": 5,
+ "step": 0.1,
+ "kinds": {
+  "fire": {
+   "name": "화염",
+   "grade": 0,
+   "color": "ff984d",
+   "art": 16,
+   "damage": 26,
+   "delay": 540,
+   "passive": "화상",
+   "passive_text": "공격하면 3초 동안 계속 피해",
+   "active": "화염 회오리",
+   "active_text": "불기둥. 3초 동안 바닥이 탄다"
+  },
+  "water": {
+   "name": "물",
+   "grade": 0,
+   "color": "6fc3e8",
+   "art": 26,
+   "damage": 24,
+   "delay": 480,
+   "passive": "젖음",
+   "passive_text": "젖은 적은 피해 +4%, 번개·냉기 피해 +20%",
+   "active": "물결 밀치기",
+   "active_text": "적을 밀어내고 날아오는 탄을 지운다"
+  },
+  "poison": {
+   "name": "독",
+   "grade": 1,
+   "color": "a6c46a",
+   "art": 22,
+   "damage": 18,
+   "delay": 540,
+   "passive": "중독",
+   "passive_text": "때릴수록 받는 피해 +1.5%, 5번까지 쌓인다",
+   "active": "독구름",
+   "active_text": "3초 동안 머무는 독. 중독을 끝까지 쌓는다"
+  },
+  "wind": {
+   "name": "바람",
+   "grade": 1,
+   "color": "9fe0c0",
+   "art": 27,
+   "damage": 20,
+   "delay": 720,
+   "passive": "순풍",
+   "passive_text": "이동 속도 +8%, 회피 무적 +0.04초",
+   "active": "회오리 띄우기",
+   "active_text": "적의 공격을 끊고 공중에 띄운다"
+  },
+  "bolt": {
+   "name": "번개",
+   "grade": 2,
+   "color": "c9b6ff",
+   "art": 20,
+   "damage": 32,
+   "delay": 540,
+   "passive": "연쇄 전격",
+   "passive_text": "3번 때릴 때마다 추가 전격",
+   "active": "낙뢰",
+   "active_text": "적의 머리 위에 벼락을 떨어뜨린다"
+  },
+  "ice": {
+   "name": "냉기",
+   "grade": 2,
+   "color": "b4e8f4",
+   "art": 18,
+   "damage": 26,
+   "delay": 600,
+   "passive": "서리",
+   "passive_text": "적의 움직임을 늦추고 그로기 축적 +20%",
+   "active": "얼음 창",
+   "active_text": "꿰뚫고 3초 동안 크게 늦춘다"
+  },
+  "holy": {
+   "name": "신성",
+   "grade": 3,
+   "color": "f0c672",
+   "art": 25,
+   "damage": 38,
+   "delay": 660,
+   "passive": "축복",
+   "passive_text": "완벽 패링마다 회복, 전투마다 한 번 버틴다",
+   "active": "심판의 빛",
+   "active_text": "빛기둥을 내리고 3초 동안 탄을 막는다"
+  }
+ },
  "duration": 180,
- "burn": 3,
+ "burn": 2,
+ "wet": 240,
+ "wet_gain": 0.04,
+ "conduct": 1.2,
  "breaks": 0.2,
  "freeze": 0.3,
- "chain": 5,
+ "chain": 3,
  "period": 3,
- "stack": 0.03,
- "max": 5,
- "explode": 26,
+ "stack": 0.015,
+ "stacks": 5,
  "heal": 3,
- "step": 82,
- "immune": 18,
- "bonus": 0.15,
- "slow": 30
+ "speed": 0.08,
+ "evade": 0.04,
+ "slow": 30,
+ "push": 4,
+ "push_time": 12,
+ "lift": 45,
+ "lift_height": 46,
+ "field": 3
 }

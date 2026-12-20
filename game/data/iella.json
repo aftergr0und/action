@@ -1,10 +1,10 @@
 {
- "name":"등불 마녀 이엘라","hp":3280,"spawn":350,"width":36,"height":60,
+ "name":"등불 마녀 이엘라","hp":3940,"spawn":350,"width":36,"height":60,
  "speed":70,"min_gap":36,"salute":72,"phase":0.5,"roar":60,
  "limit":60,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
  "high":74,"low":16,
  "ledges":[[54,142,176],[338,426,176],[190,290,132]],
- "normal":{"warning":0.9,"damage":0.78,"gap":0.87,"link":0.18},
+ "normal":{"warning":0.9,"damage":0.86,"gap":0.87,"link":0.18},
  "patterns":[
   {"name":"나선 등불","phase":1,"weight":4,"gap":66,"beats":["spiral"],"variants":[["spiral_back"],["spiral","fan"]]},
   {"name":"유도 등불","phase":1,"weight":4,"gap":72,"beats":["homing"]},
