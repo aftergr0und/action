@@ -84,7 +84,7 @@ func results():
 		for id in prize.loot:
 			var age = shown-24-row*12
 			if age>=0:
-				var y = 116+row*18-maxi(0,6-age)*2
+				var y = 116+row*18
 				Menus.icon(overlay,id,Vector2(230,y-4))
 				label(242,y,P.G.materials[id].name,12)
 				label(352,y,"x%d" % prize.loot[id],12,GOLD)

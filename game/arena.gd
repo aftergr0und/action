@@ -564,16 +564,7 @@ func hud():
 	overlay.draw_rect(Rect2(0,0,480,36), Color("3e3546"))
 	bar(6,5,108,8,f.hp/f.max_hp,Color("b33831"),drain_hp/f.max_hp)
 	label(122,13,"%d/%d" % [ceili(f.hp),f.max_hp])
-	if w.config.has("id"):
-		preload("res://weapon_motion.gd").hud(self,w)
-	else:
-		for i in range(int(w.config.capacity)):
-			var a = Vector2(10+i*10,23 if pulse and i == w.energy-1 else 27)
-			overlay.draw_colored_polygon(PackedVector2Array([a+Vector2(-4,0),a+Vector2(0,-4),a+Vector2(4,0),a+Vector2(0,4)]), SILVER if i < w.energy else INK)
-		label(39,31,Hints.text("{skill} 일섬"),12,GOLD if w.energy else SKY)
-		if not training:
-			label(82,31,Hints.text("{potion} 약"),12)
-			label(109,31,"×%d" % f.potions)
+	resource(w)
 	if training:
 		label(260,14,"DPS %.1f   10s %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],10,GOLD)
 		label(260,29,"%.1fs   %d   R 초기화   Esc 메뉴" % [elapsed/60.0,total])
@@ -594,6 +585,19 @@ func hud():
 		pause_panel()
 	elif dead >= 60:
 		results()
+
+# The weapon's own gauge: ki, heat or arrows.
+func resource(w):
+	if w.config.has("id"):
+		preload("res://weapon_motion.gd").hud(self,w)
+	else:
+		for i in range(int(w.config.capacity)):
+			var a = Vector2(10+i*10,23 if pulse and i == w.energy-1 else 27)
+			overlay.draw_colored_polygon(PackedVector2Array([a+Vector2(-4,0),a+Vector2(0,-4),a+Vector2(4,0),a+Vector2(0,4)]), SILVER if i < w.energy else INK)
+		label(39,31,Hints.text("{skill} 일섬"),12,GOLD if w.energy else SKY)
+		if not training:
+			label(82,31,Hints.text("{potion} 약"),12)
+			label(109,31,"×%d" % f.potions)
 
 func results():
 	label(50,79,result,24,GOLD)

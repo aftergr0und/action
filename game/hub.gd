@@ -272,21 +272,24 @@ func hud():
 	if menu:
 		menu.draw()
 		return
-	overlay.draw_rect(Rect2(0,0,480,20),Color(NIGHT[0],0.8))
+	overlay.draw_rect(Rect2(0,0,480,37),Color(NIGHT[0],0.8))
+	resource(f.weapon)
 	var x = 10
 	for id in P.G.materials:
 		if P.amount(id):
 			Menus.icon(overlay,id,Vector2(x,10),4)
 			label(x+7,14,str(P.amount(id)),10,SILVER)
 			x += 34
+	var weapon = P.info(P.data.equipped.weapon).name+"  +%d" % P.data.items[P.data.equipped.weapon].level
+	label(472-TEXT.get_string_size(weapon,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,31,weapon,12,SILVER)
 	label(404,15,"전투력 %d" % P.power(),12,GOLD)
 	if f.p.x<ZONE:
-		plate(8,38,"훈련 구역",GOLD)
-		plate(8,54,"DPS %.1f    10초 %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],SILVER)
-		plate(8,69,S.text("{potion} 초기화"),SKY)
+		plate(8,52,"훈련 구역",GOLD)
+		plate(8,68,"DPS %.1f    10초 %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],SILVER)
+		plate(8,83,S.text("{potion} 초기화"),SKY)
 		var lines = L.controls(L.slot)
 		for i in lines.size():
-			plate(150,38+i*15,lines[i],SILVER)
+			plate(150,52+i*15,lines[i],SILVER)
 	elif near():
 		var place = near()
 		var bob = roundf(1.5*sin(f.time*0.1))

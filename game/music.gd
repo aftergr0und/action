@@ -56,11 +56,18 @@ static func add(mix,start,length,note,gain,decay):
 func tune(id):
 	wanted = id
 	if DisplayServer.get_name()!="headless" and not jobs.has(id):
+		# Reserve the key here: workers only fill it, they never resize the dictionary.
+		streams[id] = null
 		jobs[id] = WorkerThreadPool.add_task(func(): streams[id] = build(id))
 
 func _process(_delta):
-	if playing or not jobs.has(wanted) or not WorkerThreadPool.is_task_completed(jobs[wanted]):
+	if playing or not jobs.has(wanted):
 		return
+	if jobs[wanted]>=0:
+		if not WorkerThreadPool.is_task_completed(jobs[wanted]):
+			return
+		WorkerThreadPool.wait_for_task_completion(jobs[wanted])
+		jobs[wanted] = -1
 	stream = streams[wanted]
 	level()
 	play()

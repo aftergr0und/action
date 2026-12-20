@@ -53,6 +53,14 @@ func capture():
 		current_scene.pending = {"light":true}
 		current_scene.walk({})
 	await shot("dummy")
+	for id in ["hammer","dual","bow"]:
+		P.equip(id)
+		current_scene.refit()
+		current_scene.f.p.x = 362
+		current_scene.f.weapon.energy = 2 if id=="bow" else 60
+		await shot("camp_"+id)
+	P.equip("katana")
+	current_scene.refit()
 	for kind in ["door","forge","anvil","altar","rack","settings","pause"]:
 		current_scene.menu = current_scene.Menus.new(current_scene,kind)
 		var m = current_scene.menu
