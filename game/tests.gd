@@ -208,6 +208,19 @@ func patterns():
 				f.step()
 		check(boss.gap >= 36,"opening")
 
+func fonts():
+	var boss = Fight.new().boss
+	var glyphs = "일섬약승리패배일시정지피격패링회피계속다시도전종료×0123456789" + boss.cfg.name
+	for pattern in boss.cfg.patterns:
+		glyphs += pattern.name
+	for font in [preload("res://arena.gd").TEXT, preload("res://arena.gd").SMALL]:
+		check(font is FontFile and not font.get_font_name().is_empty(),"bundled font loaded")
+		check(not font.allow_system_fallback and font.antialiasing == TextServer.FONT_ANTIALIASING_NONE
+			and font.hinting == TextServer.HINTING_NONE
+			and font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED,"pixel font settings")
+		for character in glyphs:
+			check(font.has_char(character.unicode_at(0)),font.resource_path+" "+character)
+
 func bindings():
 	var actions = {"left":KEY_A,"right":KEY_D,"down":KEY_S,"jump":KEY_SPACE,
 		"dodge":KEY_SHIFT,"parry":KEY_Q,"light":KEY_J,"heavy":KEY_K,"skill":KEY_L,
@@ -302,6 +315,7 @@ func run():
 	links()
 	rhythm()
 	patterns()
+	fonts()
 	bindings()
 	arena_actions()
 	change_scene_to_file("res://arena.tscn")

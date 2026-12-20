@@ -20,15 +20,12 @@ var recent := 0.0
 var walking := false
 var marching := false
 var f = Fight.new()
-var font := SystemFont.new()
+const TEXT = preload("res://assets/fonts/Galmuri11.ttf")
+const SMALL = preload("res://assets/fonts/Galmuri9.ttf")
 var paused := false
 var result := ""
 var elapsed := 0
 var pending := {}
-
-func _ready():
-	font.font_names = PackedStringArray(["Galmuri9","Malgun Gothic","Noto Sans CJK KR"])
-	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 
 func _physics_process(_delta):
 	if Input.is_action_just_pressed("debug_view"):
@@ -137,8 +134,8 @@ func advance_frame(held := {}):
 		result = "승리" if f.hp > 0 else "패배"
 	queue_redraw()
 
-func label(x, y, text, size := 9, color := SILVER):
-	draw_string(font, Vector2(x,y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+func label(x, y, text, size := 10, color := SILVER):
+	draw_string(SMALL if size == 10 else TEXT, Vector2(x,y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 func bar(x,y,w,h,value,c):
 	draw_rect(Rect2(x-1,y-1,w+2,h+2), INK)
@@ -153,15 +150,16 @@ func hud():
 	for i in range(int(w.config.capacity)):
 		var a = Vector2(10+i*10,18 if pulse and i == w.energy-1 else 21)
 		draw_colored_polygon(PackedVector2Array([a+Vector2(-4,0),a+Vector2(0,-4),a+Vector2(4,0),a+Vector2(0,4)]), SILVER if i < w.energy else INK)
-	label(40,24,"L 일섬",11,GOLD if w.energy else SKY)
-	label(83,24,"R 약 ×%d" % f.potions,11)
-	label(183,11,boss.cfg.name,11)
-	label(281,10,str(ceili(boss.hp)))
-	bar(184,13,130,5,boss.hp/boss.cfg.hp,RUST)
-	draw_rect(Rect2(184+roundf(130*boss.cfg.phase),13,1,5),INK)
-	bar(184,21,130,3,boss.meter/boss.limit,SILVER if boss.stun and f.time%10 < 5 else GOLD)
+	label(39,26,"L 일섬",12,GOLD if w.energy else SKY)
+	label(82,26,"R 약",12)
+	label(109,25,"×%d" % f.potions)
+	label(183,12,boss.cfg.name,12)
+	label(286,11,str(ceili(boss.hp)))
+	bar(184,15,130,4,boss.hp/boss.cfg.hp,RUST)
+	draw_rect(Rect2(184+roundf(130*boss.cfg.phase),15,1,4),INK)
+	bar(184,22,130,3,boss.meter/boss.limit,SILVER if boss.stun and f.time%10 < 5 else GOLD)
 	if w.ready_at > f.time:
-		label(126,24,"KQ %.1f" % ((w.ready_at-f.time)/60.0))
+		label(134,25,"KQ %.1f" % ((w.ready_at-f.time)/60.0))
 
 func _draw():
 	var boss = f.boss
@@ -173,12 +171,13 @@ func _draw():
 		draw_texture(HERO,Vector2(-8,-24),Color(SILVER,0.28+i*0.14))
 	draw_set_transform(Vector2.ZERO)
 	swordsman(f,walking,stage if result == "패배" else 0,hurt)
-	if boss.warn:
-		T.paint(self,boss.beat.color,boss.area,boss.warn,tip,f.time)
-		if boss.id == "slam":
-			T.paint(self,boss.beat.color,boss.wave,boss.warn,tip,f.time)
-	for shot in boss.shots:
-		T.paint(self,shot.data.color,shot.rect,0,Vector2.ZERO,f.time)
+	if result == "":
+		if boss.warn:
+			T.paint(self,boss.beat.color,boss.area,boss.warn,tip,f.time)
+			if boss.id == "slam":
+				T.paint(self,boss.beat.color,boss.wave,boss.warn,tip,f.time)
+		for shot in boss.shots:
+			T.paint(self,shot.data.color,shot.rect,0,Vector2.ZERO,f.time)
 	feedback()
 	hud()
 	if debug:
@@ -186,10 +185,16 @@ func _draw():
 	if paused or result != "":
 		if result == "패배":
 			tile(0,0,320,180,Color(STONE,0.65))
-		draw_rect(Rect2(56,61,208,58), INK)
-		label(70,80,"일시정지" if paused else result,14,GOLD)
-		label(70,97,"%.1fs   피격 %d   패링 %d   회피 %d" % [elapsed/60.0,f.hits,f.parries,f.dodges])
-		label(70,112,"Esc 계속" if paused else "R 다시 도전     Esc 종료")
+		draw_rect(Rect2(38,51,244,78), INK)
+		label(50,79,"일시정지" if paused else result,24,GOLD)
+		label(50,99,"%.1fs" % (elapsed/60.0))
+		label(109,100,"피격",12)
+		label(137,99,str(f.hits))
+		label(165,100,"패링",12)
+		label(193,99,str(f.parries))
+		label(221,100,"회피",12)
+		label(249,99,str(f.dodges))
+		label(50,121,"Esc 계속" if paused else "R 다시 도전     Esc 종료",12)
 
 func feedback():
 	position = Vector2((shake%3)-1,shake%2) if shake else Vector2.ZERO
@@ -204,7 +209,9 @@ func feedback():
 		if fx.kind == "damage":
 			var point = fx.at-Vector2(0,25-fx.life)
 			var number = str(roundi(fx.amount))
-			draw_string_outline(font,point,number,HORIZONTAL_ALIGNMENT_LEFT,-1,10,2,Color.BLACK)
+			point.x = clampf(point.x,2,318-SMALL.get_string_size(number,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x)
+			point.y = maxf(point.y,40)
+			draw_string_outline(SMALL,point,number,HORIZONTAL_ALIGNMENT_LEFT,-1,10,2,Color.BLACK)
 			label(point.x,point.y,number,10,GOLD if fx.counter else Color.WHITE)
 		elif fx.kind == "roar":
 			draw_arc(fx.at,5+age*3,0,TAU,32,SILVER,2)
@@ -227,7 +234,7 @@ func diagnostics():
 			draw_rect(rect,SILVER,false,1)
 	for shot in g.shots:
 		draw_rect(shot.rect,GOLD,false,1)
-	tile(0,28,320,25,Color(INK,0.9))
+	tile(0,28,320,23,Color(INK,0.9))
 	var dps = recent * 60 / maxi(1,mini(elapsed,600))
-	label(3,38,"%s %s %df  %.1fs  DPS10 %.1f  AVG %.1f" % [g.pattern.get("name","-"),g.id,g.warn,elapsed/60.0,dps,(g.cfg.hp-g.hp)*60/maxi(1,elapsed)])
-	label(3,50,"INV %d [%.2f-%.2f] HIT %d  Q %d [%.2f/%.2f] %s" % [f.dodge_grade(),f.cfg.inv_start,f.inv_end,maxi(0,f.immune_until-f.time),f.parry_grade(),f.cfg.perfect+f.weapon.config.bonus,f.cfg.parry,f.weapon.move])
+	label(3,38,"%s %df %.1fs DPS10 %.1f AVG %.1f" % [g.pattern.get("name","-"),g.warn,elapsed/60.0,dps,(g.cfg.hp-g.hp)*60/maxi(1,elapsed)])
+	label(3,49,"INV%d %.2f-%.2f HIT%d Q%d %.2f/%.2f %s" % [f.dodge_grade(),f.cfg.inv_start,f.inv_end,maxi(0,f.immune_until-f.time),f.parry_grade(),f.cfg.perfect+f.weapon.config.bonus,f.cfg.parry,f.weapon.move])
