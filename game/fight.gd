@@ -277,7 +277,9 @@ func receive(data):
 			if data.color == "red":
 				boss.reel = int(cfg.reel)
 			boss.buildup(self, (data.fraction * boss.limit if data.has("fraction") else data.get("breaks", cfg.perfect_break)) * weapon.config.get("guard_scale",1))
-			if data.color == "yellow" or data.has("returns"):
+			if data.color == "yellow" and not data.has("returns") and weapon.absorb(self):
+				pass
+			elif data.color == "yellow" or data.has("returns"):
 				boss.reflect(self, data)
 		else:
 			events.append("block")

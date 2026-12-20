@@ -37,6 +37,7 @@ func scabbard(h,_sheathed):
 				bone(point(0,h),end,1,Color("373b42"))
 				stroke(end,end,1,SILVER)
 		"knuckle": gauntlet(off,joints[0].j,false)
+		"charge": reactor(off,joints[0].j,false)
 		"hammer":
 			bone(point(-4,h),point(-8,h-4),2,Color("373b42"))
 			stroke(point(-8,h-4),point(-8,h-4),1,SILVER)
@@ -97,6 +98,33 @@ func gauntlet(hand,elbow,front):
 		bone(at-d,at+d,1,plate)
 		stroke(at+n-d,at+n+d,0,shine)
 
+# A machine over the whole forearm: a blunt block of a fist, a piston sleeve and copper coils.
+func reactor(hand,elbow,front):
+	var d = (hand-elbow).normalized() if hand.distance_to(elbow)>1 else Vector2.RIGHT
+	var n = d.orthogonal()
+	# Lit from above whichever way the arm points.
+	if n.y<0: n = -n
+	var shell = func(coords,c):
+		polygon(coords.map(func(v): return hand+d*v[0]+n*v[1]),c)
+	var plate = Color("5d6f80") if front else Color("414e5e")
+	shell.call([[-17,-6],[-7,-7],[-4,-8],[6,-8],[10,-5],[10,5],[6,8],[-4,8],[-7,7],[-17,6]],INK)
+	shell.call([[-16,-5],[-8,-6],[-8,6],[-16,5]],plate.darkened(0.3))
+	shell.call([[-16,-5],[-8,-6],[-8,-2],[-16,-2]],plate.lightened(0.25))
+	for i in 2: stroke(hand-d*(15-i*4)-n*4,hand-d*(15-i*4)+n*4,0,Color("c9824f") if front else Color("8a5a3c"))
+	shell.call([[-4,-7],[6,-7],[9,-4],[9,4],[6,7],[-4,7]],plate)
+	shell.call([[-4,-7],[3,-7],[4,-4],[-4,-3]],SILVER if front else Color("8593a0"))
+	shell.call([[-4,4],[4,4],[4,7],[-4,7]],plate.darkened(0.35))
+	# Four square knuckles and the thumb under them.
+	for i in 4:
+		var y = -6+i*3.6
+		var far_ = [7,9,9,7][i]
+		stroke(hand+d*4+n*(y+1.8),hand+d*far_+n*(y+1.8),0,INK)
+		bone(hand+d*(far_-2)+n*y,hand+d*far_+n*y,0,SILVER if i<2 and front else Color("8593a0"))
+	stroke(hand-d*2+n*4,hand+d*4+n*3,0,INK)
+	stroke(hand-d*2+n*5,hand+d*4+n*4,0,plate.lightened(0.2))
+	# The vent between sleeve and fist glows.
+	stroke(hand-d*6-n*4,hand-d*6+n*4,0,Color("9ff4ff") if front else Color("3f8fa6"))
+
 func attack_motion(w,go):
 	super(w,go)
 	pole = w.planted() if id=="staff" else 0
@@ -138,6 +166,9 @@ func sword(edge):
 		"knuckle":
 			tip = (grip+(grip-joints[-1].j).normalized()*6).round()
 			gauntlet(grip,joints[-1].j,true)
+		"charge":
+			tip = (grip+(grip-joints[-1].j).normalized()*7).round()
+			reactor(grip,joints[-1].j,true)
 		"sickle":
 			# Handle, hooked blade, and the chain looped over the other hand.
 			var n = Vector2(-edge.y,edge.x)

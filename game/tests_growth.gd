@@ -316,6 +316,7 @@ func chains():
 	sickle()
 	knuckle()
 	staff()
+	gauntlet()
 	for slot in L.TYPES.size(): check(L.controls(slot).size()>=9,"the lists name them")
 
 # Holds K for n ticks, then lets go.
@@ -432,7 +433,7 @@ func great():
 	check(back.items.has("great") and back.mastery.has("great") and back.mastery.katana.level==7,"old saves gain the greatsword")
 	# A save from before the three weapons and two bosses, with things in it.
 	old = P.fresh()
-	for id in ["great","sickle","knuckle","staff"]:
+	for id in ["great","sickle","knuckle","staff","charge"]:
 		old.items.erase(id)
 		old.mastery.erase(id)
 	for id in old.materials.keys():
@@ -445,7 +446,7 @@ func great():
 	old.worn = ["bolt",""]
 	back = P.checked(JSON.parse_string(JSON.stringify(old)))
 	check(back.materials.steel==41 and back.materials.volkar3==2 and back.mastery.bow.level==9 and back.items.katana.level==5 and back.elements=={"bolt":3} and back.worn==["bolt",""],"an older save keeps all it had")
-	check(["great","sickle","knuckle","staff"].all(func(id): return back.items.has(id) and back.mastery.has(id)) and back.materials.get("serin3",0)==0,"and gains the new weapons")
+	check(["great","sickle","knuckle","staff","charge"].all(func(id): return back.items.has(id) and back.mastery.has(id)) and back.materials.get("serin3",0)==0,"and gains the new weapons")
 	var mine = P.data
 	old.records = {"volkar":{"normal":{"clears":1,"grade":"B","time":90.0}}}
 	P.data = P.checked(JSON.parse_string(JSON.stringify(old)))
@@ -787,6 +788,136 @@ func staff():
 	check(f.weapon.move=="v1" and is_equal_approx(f.weapon.stats.damage,m.v1.damage*1.3),"cuts any move short, kicks hit harder")
 	wait(f,600)
 	check(not f.weapon.flowing() and f.weapon.energy<100,"for ten seconds")
+
+func gauntlet():
+	var m = arena(8).weapon.config.moves
+	var f = arena(8)
+	for i in 4:
+		f.step({"light":true})
+		check(f.weapon.move=="e"+str(i+1),"jab %d" % (i+1))
+		idle(f)
+	check(f.weapon.energy==44,"every jab charges (%d)" % f.weapon.energy)
+	# Jabs stay light beside the strings of the other fast weapons.
+	var pace = []
+	for row in [[8,"e"],[7,"t"],[6,"p"]]:
+		var c = L.TYPES[row[0]].new().config
+		var sum = Vector2.ZERO
+		for i in 4:
+			var s = c.moves[row[1]+str(i+1)]
+			sum += Vector2(s.damage,s.wind+s.active+s.end)
+		pace.append(c.might*sum.x/sum.y)
+	check(pace[0]<0.75*pace[1] and pace[0]<0.75*pace[2],"weak jabs %s" % [pace])
+	f = arena(8)
+	f.step({"heavy":true})
+	lands(f,"cuff",m.cuff.damage,f.boss.hp)
+	# One blow for every number of full cells, worth more the longer it was saved.
+	for row in [[100,"piston"],[200,"cannon"],[300,"nova"]]:
+		f = arena(8)
+		f.weapon.energy = row[0]
+		f.step({"heavy":true})
+		lands(f,row[1],m[row[1]].damage,f.boss.hp)
+		check(f.weapon.energy==0,"%s burns its cells" % row[1])
+	check(m.cannon.damage>2*m.piston.damage and m.nova.damage>3*m.piston.damage,"saving pays")
+	f = arena(8)
+	f.weapon.energy = 270
+	f.step({"heavy":true})
+	idle(f)
+	check(f.weapon.energy==70,"a part of a cell stays")
+	f = arena(8)
+	f.weapon.energy = 90
+	for i in 3:
+		f.step({"light":true})
+		idle(f)
+	f.step({"heavy":true})
+	lands(f,"jolt",m.jolt.damage,f.boss.hp)
+	f = arena(8)
+	f.weapon.energy = 300
+	f.step({"jump":true})
+	wait(f,12)
+	f.step({"heavy":true})
+	lands(f,"crater",m.crater.damage,f.boss.hp)
+	f = arena(8)
+	f.step({"jump":true})
+	wait(f,9)
+	f.step({"light":true})
+	check(f.weapon.move=="flick","air jabs")
+	# Overheat.
+	f = arena(8,200)
+	f.weapon.energy = 300
+	wait(f,239)
+	check(not f.weapon.jammed() and f.weapon.brink(),"on the brink")
+	f.step()
+	check(f.weapon.jammed() and f.weapon.energy==200,"four seconds overheat and lose a cell")
+	f.b.x = f.p.x+40
+	f.step({"heavy":true})
+	check(f.weapon.move=="cuff","no release while overheated")
+	wait(f,121)
+	idle(f)
+	f.step({"heavy":true})
+	check(f.weapon.move=="cannon","two seconds later it works again")
+	f = arena(8)
+	f.weapon.energy = 300
+	wait(f,200)
+	f.step({"heavy":true})
+	lands(f,"nova",m.nova.damage*1.2-0.1,f.boss.hp)
+	f = arena(8,200)
+	f.weapon.energy = 300
+	wait(f,100)
+	f.step({"dodge":true})
+	check(f.weapon.hot in [40,41],"a dodge cools (%d)" % f.weapon.hot)
+	# Dodge and parry fill a whole cell at once.
+	f = arena(8)
+	f.step({"dodge":true})
+	while f.dodge_grade()!=2: f.step()
+	f.receive(f.boss.cfg.beats.cut)
+	check(f.weapon.energy==100,"a perfect dodge fills a cell")
+	f.step({"heavy":true})
+	check(f.weapon.move=="cannon","and turns one cell into a cannon")
+	idle(f)
+	check(f.weapon.energy==0,"for one cell")
+	f = arena(8)
+	parried(f)
+	check(f.weapon.energy==100,"a perfect parry fills a cell")
+	f = arena(8)
+	f.step({"parry":true})
+	wait(f,3)
+	var shot = f.boss.cfg.beats.cut.duplicate()
+	shot.color = "yellow"
+	f.receive(shot)
+	check(f.weapon.energy==200 and f.boss.shots.is_empty(),"a yellow shot is swallowed, not returned")
+	# Skills.
+	var skill = func(i,energy):
+		var g = arena(8)
+		g.weapon.energy = energy
+		g.weapon.skill(g,i)
+		return g
+	f = skill.call(0,0)
+	idle(f)
+	f.weapon.energy = 0
+	f.step({"light":true})
+	idle(f)
+	check(f.weapon.energy==22,"overcharge doubles the charge")
+	wait(f,360)
+	check(not f.weapon.surging(),"for six seconds")
+	for n in 4:
+		f = skill.call(1,n*100)
+		var hp = f.boss.hp
+		idle(f)
+		var dealt = hp-f.boss.hp
+		check(f.weapon.energy==0 and absf(dealt-m.volley.damage*(n if n else 0.4))<0.1,"a punch for each of %d cells (%.0f)" % [n,dealt])
+	f = skill.call(2,0)
+	for i in 2:
+		shot = f.boss.cfg.beats.cut.duplicate()
+		shot.color = "blue"
+		shot.size = 8
+		f.boss.shoot(f.p+Vector2(40,-30),Vector2(-0.1,0),shot)
+	wait(f,12)
+	check(f.boss.shots.size()==1 and f.weapon.energy==140,"takes in one shot only (%d)" % f.weapon.energy)
+	f = skill.call(3,300)
+	f.hp = 5
+	f.weapon.hot = 100
+	lands(f,"overdrive",m.overdrive.damage+105,f.boss.hp)
+	check(f.hp==1 and f.weapon.energy==0 and f.weapon.hot==0,"burns health but never the last point")
 
 func click(at,button=MOUSE_BUTTON_LEFT):
 	var e = InputEventMouseButton.new()

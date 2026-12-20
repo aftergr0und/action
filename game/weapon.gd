@@ -64,6 +64,10 @@ func leap(_f):
 func sidestep(_f):
 	return false
 
+# A weapon may take a parried yellow shot in instead of sending it back.
+func absorb(_f):
+	return false
+
 # Share of damage let through while attacking on; below one it does not stagger.
 func brace():
 	return config.armor if charging and config.has("armor") else 1.0

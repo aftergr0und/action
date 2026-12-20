@@ -29,13 +29,13 @@ foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth
 |---|---|
 | 장면 흐름 | `title.gd` / `hub.gd`(캠프) / `menus.gd`(시설 메뉴)·`glyphs.gd`(아이콘) / `entry.gd`(전투 시작·보상) / `arena.gd`(전투 장면·HUD) / `training.gd` |
 | 전투 핵심 | `fight.gd`(한 틱: 이동·회피·패링·피격·장비 효과), `telegraph.gd`(경고) |
-| 무기 | `weapon.gd` → `action_weapon.gd` → `katana/hammer/dual/bow/great/sickle/knuckle/staff.gd`, `weapon_motion.gd`, `loadout.gd` |
+| 무기 | `weapon.gd` → `action_weapon.gd` → `katana/hammer/dual/bow/great/sickle/knuckle/staff/charge.gd`, `weapon_motion.gd`, `loadout.gd` |
 | 스킬·속성 | `build.gd`(트리·장착 상태), `cast.gd`(발동), `skill_fx.gd`(스킬 그림), `data/skills.json`·`elements.json` |
 | 보스 | `boss.gd`(공통 흐름) → `patterns.gd`(가론) / `iella.gd` / `volkar.gd` / `orgon.gd` / `karsha.gd` / `marionetta.gd` / `serin.gd` (보스 추가 시 훅은 `boss.gd` 상단, 등록은 `loadout.gd`·`growth.json`) |
 | 그림·연출 | `rig.gd`·`poses.gd`·`iella_rig.gd`·`volkar_rig.gd`·`orgon_rig.gd`·`karsha_rig.gd`·`marionetta_rig.gd`·`serin_rig.gd`(리그), `orgon_fx.gd`·`karsha_fx.gd`·`marionetta_fx.gd`·`serin_fx.gd`(보스 전용 이펙트), `equipment.gd`, `fx.gd`(이펙트), `scenery.gd`·`desert.gd`·`theatre.gd`(배경), `pixels.gd`, `mono.gdshader` |
 | 성장·저장 | `profile.gd`(소지품·저장), `settings.gd` |
 | 소리 | `sfx.gd`, `music.gd` (합성) |
-| 수치 | `data/*.json` — player·무기 8·보스 7·difficulty·feel(히트스톱)·growth |
+| 수치 | `data/*.json` — player·무기 9·보스 7·difficulty·feel(히트스톱)·growth |
 | 검증 도구 | `tests*.gd`, `pilot.gd`(숙련 봇)·`pilot_human.gd`(사람 모델, 밸런스 기준), `sweep.gd`, `growth.gd`, `perf.gd`, `capture_*.gd`, `sheet.gd` |
 
 ## 규칙

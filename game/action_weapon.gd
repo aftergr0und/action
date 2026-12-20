@@ -13,7 +13,7 @@ const Motion = preload("res://weapon_motion.gd")
 
 func _init(id):
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/"+id+".json"))
-	tint = {"hammer":Motion.FIRE,"dual":Motion.JADE,"bow":Motion.LIME,"great":Color("ffd36b"),"sickle":Color("f59ac1"),"knuckle":Color("8fb8ff"),"staff":Color("f0cf9a")}[id]
+	tint = {"hammer":Motion.FIRE,"dual":Motion.JADE,"bow":Motion.LIME,"great":Color("ffd36b"),"sickle":Color("f59ac1"),"knuckle":Color("8fb8ff"),"staff":Color("f0cf9a"),"charge":Color("9ff4ff")}[id]
 
 func create_rig():
 	return preload("res://equipment.gd").new(config.id)
@@ -69,6 +69,12 @@ func report(f):
 	for k in n:
 		if age==stats.wind+floori(k*stats.active/n):
 			f.cast.log.append(["blow",int(config.slot)*4+i,center(f),k==n-1])
+
+# A step toward the boss that never runs into it.
+func approach(f):
+	if not stats.has("step") or age>=stats.wind+stats.active: return
+	var goal = f.b.x-facing*(f.boss.cfg.width/2.0+16)
+	if facing*(goal-f.p.x)>0: f.p.x = f.bound(move_toward(f.p.x,goal,stats.step),f.cfg.width)
 
 func center(f):
 	return f.p+Vector2(0 if stats.get("both",false) else facing*minf(50,stats.reach*0.6),-24)

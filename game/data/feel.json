@@ -134,7 +134,22 @@
   "gyre": 3,
   "meteor": 10,
   "extend": 4,
-  "carousel": 3
+  "carousel": 3,
+  "e1": 2,
+  "e2": 2,
+  "e3": 2,
+  "e4": 3,
+  "flick": 1,
+  "cuff": 4,
+  "piston": 8,
+  "jolt": 9,
+  "cannon": 12,
+  "nova": 20,
+  "crater": 18,
+  "surge": 4,
+  "volley": 10,
+  "siphon": 5,
+  "overdrive": 16
  },
  "flurry_end": 10,
  "parry": 10,
@@ -194,7 +209,14 @@
   "ward",
   "gyre",
   "extend",
-  "carousel"
+  "carousel",
+  "e1",
+  "e2",
+  "e3",
+  "e4",
+  "flick",
+  "surge",
+  "siphon"
  ],
  "finisher": [
   "j3",
@@ -208,7 +230,10 @@
   "gust",
   "dart",
   "t4",
-  "spring"
+  "spring",
+  "cuff",
+  "piston",
+  "jolt"
  ],
  "skill": [
   "art",
@@ -240,7 +265,14 @@
   "gyre",
   "meteor",
   "extend",
-  "carousel"
+  "carousel",
+  "cannon",
+  "nova",
+  "crater",
+  "surge",
+  "volley",
+  "siphon",
+  "overdrive"
  ],
  "climax": 12,
  "shake_scale": 1,
@@ -290,7 +322,12 @@
   "detonate",
   "v3",
   "fell",
-  "meteor"
+  "meteor",
+  "cannon",
+  "nova",
+  "crater",
+  "volley",
+  "overdrive"
  ],
  "inverts": [
   "smash3",
@@ -308,7 +345,10 @@
   "ascend",
   "detonate",
   "v3",
-  "fell"
+  "fell",
+  "nova",
+  "crater",
+  "overdrive"
  ],
  "slams": [
   "slash1",
@@ -328,6 +368,9 @@
   "fell",
   "heel",
   "alight",
-  "meteor"
+  "meteor",
+  "nova",
+  "crater",
+  "overdrive"
  ]
 }

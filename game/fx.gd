@@ -130,7 +130,7 @@ static func facing(turn):
 	return signf(c)*maxf(0.45,absf(c)) if c else 0.45
 
 # The blade leaves its own shape in the air: everything between the last pose and this one, measured off the real arm.
-const EDGE = {"katana":ICE,"hammer":FIRE,"dual":Color("65efd9"),"great":Color("c9ced9"),"sickle":Color("f59ac1"),"knuckle":Color("8fb8ff"),"staff":Color("f0cf9a")}
+const EDGE = {"katana":ICE,"hammer":FIRE,"dual":Color("65efd9"),"great":Color("c9ced9"),"sickle":Color("f59ac1"),"knuckle":Color("8fb8ff"),"staff":Color("f0cf9a"),"charge":Color("9ff4ff")}
 var ribbon := []
 var last_pose := []
 var last_go := []
@@ -156,7 +156,7 @@ func follow(a,pose,go,spin):
 	if w.age<=s.wind-lead or w.age>s.wind+s.active+s.end*0.4: return
 	var turn = absf(pose[4]-before[4])
 	var to = go[2] if go[2]>=was[2] else 1.0
-	if turn<3 and absf(to-was[2])<0.02 and id!="knuckle": return
+	if turn<3 and absf(to-was[2])<0.02 and id not in ["knuckle","charge"]: return
 	var n = clampi(ceili(turn/9.0+absf(to-was[2])*24),2,26)
 	var inner = 0.3 if id=="katana" else 0.55 if id=="great" else 0.5 if id=="dual" else 0.6 if id in ["sickle","staff"] else 0.0
 	var life = 7+int(minf(5,turn/40.0))
@@ -174,7 +174,7 @@ func follow(a,pose,go,spin):
 				return base+Vector2(d.x*cos(yaw)*f.face,minf(d.y+absf(d.x)*sin(yaw)*0.22,0))
 			var root = hand.lerp(tip,inner)
 			if id=="hammer": root = tip-(tip-hand).normalized()*12
-			elif id=="knuckle": root = hand+(g[0]-hand).limit_length(9)
+			elif id in ["knuckle","charge"]: root = hand+(g[0]-hand).limit_length(9)
 			strip.append([place.call(root),place.call(tip+(tip-hand).normalized()*(10 if id=="hammer" else 2))])
 		ribbon.append({"from":0.0 if w.age<=s.wind+1 and (ribbon.is_empty() or ribbon[-1].age>0 and ribbon[-1].move!=w.move) else 1.0,"move":w.move,"strip":strip,"age":0,"life":life,"c":EDGE[id]})
 

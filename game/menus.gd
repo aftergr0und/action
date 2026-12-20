@@ -19,7 +19,7 @@ const GOLD = Color("fbb954")
 const UP = Color("8fd68a")
 const DOWN = Color("ef7a6d")
 const TITLES = {"door":"보스의 문","forge":"대장간","anvil":"강화 모루","altar":"룬 제단","rack":"장비 거치대","dojo":"수련장","mage":"떠돌이 마법사","settings":"설정","pause":"잠시 쉬기"}
-const TABS = {"forge":["무기","투구","갑옷","장신구"],"anvil":["강화","룬 장착"],"altar":["하급","중급","상급"],"rack":["무기","투구","갑옷","장신구","룬"],"dojo":["카타나","망치","쌍검","장궁","대검","사슬낫","너클","곤봉"],"mage":["부여","장착"]}
+const TABS = {"forge":["무기","투구","갑옷","장신구"],"anvil":["강화","룬 장착"],"altar":["하급","중급","상급"],"rack":["무기","투구","갑옷","장신구","룬"],"dojo":["카타나","망치","쌍검","장궁","대검","사슬낫","너클","곤봉","건틀릿"],"mage":["부여","장착"]}
 const STATS = [["attack","공격력",1.0],["defense","방어력",1.0],["health","체력",0.0],["breaks","그로기",1.0],["cooldown","스킬 대기",1.0],["speed","이동",1.0],["crit","치명타",0.0]]
 const SORTS = {"rack":["전투력순","강화순","보스순"],"forge":["보스순","제작 가능순","전투력순"]}
 const SLOTS = ["weapon","helm","armor","charm"]
@@ -593,14 +593,15 @@ func draw():
 	var x = 32+wide(name_)
 	if not item:
 		var all = L.BOSS_NAMES.map(func(n): return n.split(" ")[-1]) if kind=="door" else TABS.get(kind,[])
+		var pad = 10 if kind=="door" else 8 if all.size()>8 else 16
 		for i in all.size():
-			var w = wide(all[i])+(10 if kind=="door" else 16)
+			var w = wide(all[i])+pad
 			var rect = Rect2(x,8,w,22)
 			var over = hot(rect,"tab",i)
 			if i==tab:
 				o.draw_rect(rect,PANEL)
 				o.draw_rect(Rect2(x,8,w,2),GOLD)
-			text(x+(5 if kind=="door" else 8),23,all[i],GOLD if i==tab else (PALE if over else DIM))
+			text(x+pad/2,23,all[i],GOLD if i==tab else (PALE if over else DIM))
 			x += w+2
 	if kind in ["forge","anvil","altar","rack"]:
 		# Own strength against the next boss.

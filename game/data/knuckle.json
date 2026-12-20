@@ -1,7 +1,7 @@
 {
  "id":"knuckle", "slot":6,
  "calls":{"iron":"철권","finish":"마무리 철권","cjab":"위빙 카운터","cblow":"위빙 카운터","flow":"연속 위빙 러시","rush":"카운터 러시","ascend":"카운터 승천","barrage":"공중 연타","dunk":"내려찍기","whitehot":"백열 러시","dragon":"승룡권","stomp":"진각","release":"철권 해방"},
- "might":0.98, "bonus":-0.02, "guard_scale":1.5, "block":0.5, "frail":1.15,
+ "might":1.01, "bonus":-0.02, "guard_scale":1.5, "block":0.5, "frail":1.15,
  "weave":0.5, "recovery":3,
  "capacity":100, "heat":3, "evade":18, "parried":22, "frenzy":600, "frenzy_breaks":1.5,
  "combo":45, "cancel":8, "stop":3, "after_parry":50, "counter":24, "follow":50,

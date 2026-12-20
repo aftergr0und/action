@@ -1,0 +1,28 @@
+{
+ "id":"charge", "slot":8,
+ "calls":{"piston":"피스톤 펀치","jolt":"즉발 피스톤","cannon":"충격포","nova":"과부하 폭발","crater":"과부하 낙하","surge":"과충전","volley":"연쇄 방출","siphon":"역류 흡수","overdrive":"오버드라이브"},
+ "might":0.77, "frail":1.16, "bonus":0.0, "guard_scale":1.2,
+ "capacity":300, "cell":100, "heat":11, "evade":100, "parried":100, "absorbed":100,
+ "overheat":240, "limit":45, "limit_gain":1.2, "jam":120, "cool":60, "surge":360, "surge_gain":2,
+ "combo":45, "cancel":8, "stop":3, "open":45, "open_wind":3,
+ "jab_walk":0.55, "recoil":2.4, "recoil_ticks":9, "kickback":230, "fall_speed":560, "float":0.4,
+ "burst":35, "burst_gain":1.3, "burst_cost":12, "weak_volley":0.4, "volley_beat":10,
+ "skills":["surge","volley","siphon","overdrive"], "cooldowns":[600,480,420,600], "cooldown":600,
+ "moves":{
+  "e1":{"wind":2,"active":3,"end":4,"reach":42,"damage":4,"breaks":1.2,"step":1.8},
+  "e2":{"wind":3,"active":3,"end":4,"reach":42,"damage":4,"breaks":1.2,"step":1.8},
+  "e3":{"wind":3,"active":3,"end":5,"reach":40,"damage":4.5,"breaks":1.5,"step":1.8},
+  "e4":{"wind":4,"active":4,"end":7,"reach":42,"damage":6.5,"breaks":2.5,"step":1.8},
+  "flick":{"wind":2,"active":12,"end":5,"reach":42,"damage":3.5,"breaks":1,"hits":3,"low":34},
+  "cuff":{"wind":6,"active":4,"end":10,"reach":44,"damage":10,"breaks":3.5,"step":2,"gain":22},
+  "piston":{"wind":6,"active":5,"end":12,"reach":58,"damage":36,"breaks":9,"step":4},
+  "jolt":{"wind":2,"active":4,"end":10,"reach":54,"damage":42,"breaks":11,"step":4},
+  "cannon":{"wind":9,"active":6,"end":15,"reach":98,"damage":92,"breaks":19,"tall":1.3,"low":20},
+  "nova":{"wind":14,"active":8,"end":22,"reach":116,"damage":178,"breaks":34,"both":true,"tall":2.4},
+  "crater":{"wind":1,"active":8,"end":20,"reach":108,"damage":190,"breaks":36,"both":true,"tall":1.8},
+  "surge":{"wind":9,"active":6,"end":10,"reach":70,"damage":22,"breaks":8,"both":true,"tall":1.4},
+  "volley":{"wind":7,"active":10,"end":16,"reach":66,"damage":70,"breaks":14,"step":4},
+  "siphon":{"wind":4,"active":34,"end":8,"reach":62,"damage":30,"breaks":8,"gain":40},
+  "overdrive":{"wind":12,"active":8,"end":20,"reach":112,"damage":75,"breaks":16,"both":true,"tall":2.2}
+ }
+}

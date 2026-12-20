@@ -79,7 +79,8 @@ const BODY = {
 	"great":{"g1":[11,0,-1],"g2":[10,4,0],"tap":[9,0,0],"slash1":[10,0,0],"slash2":[12,5,0],"slash3":[14,10,0],"apex":[14,14,1],"awake":[14,16,1],"quick":[12,0,0],"backcut":[12,0,1],"rift":[14,8,0]},
 	"sickle":{"w1":[8,0,0],"w2":[8,0,1],"w3":[10,8,1],"s1":[8,0,0],"s2":[10,0,1],"a1":[5,0,0],"a2":[5,0,1],"a3":[6,0,1],"throw":[10,0,0],"reap":[12,0,1],"recoil":[-12,6,1]},
 	"knuckle":{"p1":[7,0,0],"p2":[9,0,0],"p3":[10,0,0],"p4":[12,9,0],"blow":[12,0,0],"iron":[14,0,0],"finish":[14,6,1],"cjab":[12,0,0],"cblow":[10,8,0],"ascend":[8,0,1],"stomp":[6,10,0],"release":[14,0,0]},
-	"staff":{"t1":[9,0,0],"t2":[9,0,0],"t3":[10,0,1],"t4":[12,6,0],"v1":[10,0,0],"v2":[10,0,1],"v3":[14,0,0],"trip":[8,0,1],"fell":[14,12,0],"extend":[6,0,0]}
+	"staff":{"t1":[9,0,0],"t2":[9,0,0],"t3":[10,0,1],"t4":[12,6,0],"v1":[10,0,0],"v2":[10,0,1],"v3":[14,0,0],"trip":[8,0,1],"fell":[14,12,0],"extend":[6,0,0]},
+	"charge":{"e1":[8,0,0],"e2":[8,0,0],"e3":[8,0,0],"e4":[8,3,0],"cuff":[10,0,0],"piston":[16,0,0],"jolt":[14,0,0],"cannon":[8,0,0],"nova":[8,16,0],"volley":[12,0,0],"overdrive":[0,8,0],"surge":[0,6,0]}
 }
 
 # Where the body stands against its own box, and how far it has turned (one is a full turn).
@@ -200,7 +201,8 @@ const GAIT = {
 	"bow":[24.0,0.5,6.0,19,1.0,-1,2],
 	"sickle":[26.0,0.48,8.0,19,1.4,5,0],
 	"knuckle":[16.0,0.48,4.5,18,2.6,5,0],
-	"staff":[26.0,0.46,7.5,19,2.0,6,0]
+	"staff":[26.0,0.46,7.5,19,2.0,6,0],
+	"charge":[22.0,0.52,7.0,17,1.8,4,0]
 }
 const PACE = 2.27
 
@@ -280,6 +282,13 @@ static func stride(t,base,id):
 			p[3] = 28-beat
 			p[5] = 19-step*2
 			p[6] = 24-late*1.6
+		"charge":
+			# Heavy fists: low, swinging wide with each stamp.
+			p[1] = 9+step
+			p[2] = 6+9*step
+			p[3] = 17-late*1.4
+			p[5] = 8-9*step
+			p[6] = 17-late*1.4
 		"staff":
 			# Carried level at the hip, seesawing with the steps.
 			p[2] = 9-2*step

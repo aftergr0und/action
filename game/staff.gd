@@ -166,9 +166,7 @@ func tick(f):
 	if move=="spring" and age==stats.wind:
 		f.grounded = false
 		f.vy = -sqrt(2*f.cfg.gravity*config.rebound)
-	if stats.has("step") and age<stats.wind+stats.active:
-		var goal = f.b.x-facing*(f.boss.cfg.width/2.0+16)
-		if facing*(goal-f.p.x)>0: f.p.x = f.bound(move_toward(f.p.x,goal,stats.step),f.cfg.width)
+	approach(f)
 	if move=="ward" and lit_at==f.time and age==stats.wind+stats.active-1:
 		age = int(stats.wind)
 		hits = 0

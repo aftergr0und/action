@@ -22,7 +22,7 @@ const CLOTH = {
 	"marionetta":[[Color("4a2b52"),Color("8c2f4a"),Color("d06a78")],[Color("241a33"),Color("4a2b52"),Color("7a3d68")]],
 	"serin":[[Color("5f6da6"),Color("a9b9e6"),Color("eef4ff")],[Color("2f2c58"),Color("4a4785"),Color("7a78bd")]]}
 const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e"),"karsha":Color("ffc07a"),"marionetta":Color("ffb0c0"),"serin":Color("cfe0ff")}
-const PUMPS = ["dual","knuckle","sickle","bow"]
+const PUMPS = ["dual","knuckle","charge","sickle","bow"]
 var wear := {}
 static var discs := {}
 var atlas = PARTS.get_image()
@@ -325,7 +325,7 @@ func shoulders(p,neck,hip,across):
 	return [(chest+across*(1.5*open_-0.5)).round(),(chest-across*(1.4*open_-0.4)).round()]
 
 func length():
-	return {"hammer":40,"dual":27,"great":72,"sickle":34,"knuckle":8,"bow":12,"staff":34}.get(get("id"),42)
+	return {"hammer":40,"dual":27,"great":72,"sickle":34,"knuckle":8,"charge":9,"bow":12,"staff":34}.get(get("id"),42)
 
 func attack_motion(w,go):
 	project_cut = false
@@ -436,7 +436,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 		stroke(neck+lift,tail+flow*6+lift*(3+lag*0.3),0,Color("ea4f36"))
 	var far_hand = support(edge,drink,sheathed)
 	# Behind the back the weapon is hidden by its owner.
-	var hidden = not big and not sheathed and not bare and get("id") not in ["knuckle","bow"] and p[2]<=0 and edge.x<0.2
+	var hidden = not big and not sheathed and not bare and get("id") not in ["knuckle","charge","bow"] and p[2]<=0 and edge.x<0.2
 	far_shoulder = back_shoulder
 	if hidden: arm_weapon(edge)
 	limb(back_shoulder,far_hand,false,false)
