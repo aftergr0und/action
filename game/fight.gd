@@ -139,6 +139,7 @@ func strike(amount, buildup):
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
 	events.append("strike")
+	if run and run.has(1,0) and time<cast.slow: buildup *= 1+run.E.breaks
 	boss.buildup(self, buildup)
 	if gear.storm and not grounded and time >= storm_at:
 		storm_at = time + 120
@@ -348,3 +349,9 @@ func step(keys := {}):
 	if run: cast.tick(self,keys)
 	if boss.hp > 0 and (time>=cast.slow or boss.warn or time%2==0):
 		boss.tick(self)
+	if run:
+		if hp<=0 and run.has(4,3) and not run.saved:
+			hp = 1
+			run.saved = true
+		if boss.hp<=0 and cast.burn>time and run.has(0,3):
+			run.chain = run.E.explode

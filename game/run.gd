@@ -142,3 +142,51 @@ func buy(i,f):
 			boost = true
 	gold -= int(C.prices[i])
 	return true
+
+const E = preload("res://data/elements.json").data
+var elements = {}
+var equipped = [null,null]
+var offer = []
+var saved = false
+var chain = 0
+
+func roll(hard):
+	var n = randi()%100
+	var grade = 1
+	for limit in E.odds[int(hard)]:
+		if n>=limit: grade += 1
+	offer = [randi()%E.names.size(),grade]
+
+func accept(index):
+	var id = offer[0]
+	if elements.has(id):
+		elements[id].grade = mini(4,elements[id].grade+1)
+	else:
+		if elements.size()==2:
+			var old = elements.keys()[index]
+			for i in elements[old].nodes: points += int(E.cost[i])
+			for i in 2:
+				if equipped[i] and equipped[i][0]==old: equipped[i] = null
+			elements.erase(old)
+		elements[id] = {"grade":offer[1],"nodes":[]}
+	offer.clear()
+
+func invest(id,i,key):
+	var tree = elements[id]
+	if i not in tree.nodes:
+		if tree.grade<E.tier[i] or points<E.cost[i]: return false
+		tree.nodes.append(i)
+		points -= int(E.cost[i])
+	if i in [1,2]:
+		var pair = [id,i]
+		if equipped[1-key]==pair: equipped[1-key] = null
+		equipped[key] = pair
+	return true
+
+func has(id,node):
+	return elements.has(id) and node in elements[id].nodes
+
+func scale_of(id,passive):
+	var tree = elements[id]
+	var bonus = int(has(id,4 if passive else 5))+int(has(id,6 if passive else 7))
+	return E.scale[tree.grade-1]*(1+bonus*E.bonus)

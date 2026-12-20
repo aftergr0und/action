@@ -45,5 +45,33 @@ func _init():
 			for tick in 200: f.step()
 			r.learn((active+1)%4)
 			assert(r.active==(active+1)%4)
+	var run = Run.new()
+	for hard in [false,true]:
+		var counts = [0,0,0,0]
+		for n in 100000:
+			run.roll(hard)
+			counts[run.offer[1]-1] += 1
+		print(counts)
+		for i in 4:
+			assert(abs(counts[i]-([45000,30000,15000,10000] if hard else [50000,30000,15000,5000])[i])<700)
+	for e in 5:
+		run.offer = [e,3]
+		run.accept(0)
+		run.offer = [e,1]
+		run.accept(0)
+		assert(run.elements.size()<=2 and run.elements[e].grade==4)
+		run.points = 50
+		for i in 8: assert(run.invest(e,i,int(i==2)))
+		assert(run.equipped==[[e,1],[e,2]])
+		var f = preload("res://fight.gd").new()
+		f.boss.intro = 0
+		run.apply(f)
+		f.step({"element1":true,"element2":true})
+		assert(f.cast.ready.min()>0)
+		for frame in 200: f.step()
+	run.offer = [0,1]
+	var before = run.points
+	run.accept(0)
+	assert(run.points>before and run.elements.size()==2)
 	print("Run checks passed")
 	quit()

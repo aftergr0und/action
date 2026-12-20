@@ -10,6 +10,9 @@ const Run = preload("res://run.gd")
 const Mob = preload("res://mob.gd")
 var run = Run.new()
 var panel = ""
+const E = Run.E
+var page = 0
+var origin_panel = ""
 var cursor = 0
 var transition = 0
 var spent = 0
@@ -72,28 +75,61 @@ func travel(i):
 
 func options():
 	match panel:
-		"tree": return Run.K.names[run.slot]+["공격력","범위","속도",Run.K.style[run.slot]]
+		"chest":
+			if not run.offer: return ["상자 열기"]
+			var choices = ["획득"]
+			if run.elements.size()==2 and not run.elements.has(run.offer[0]):
+				choices = run.elements.keys().map(func(id): return E.names[id]+" 교체")
+			if run.rerolls: choices.append("재굴림")
+			return choices+["포기"]
+		"tree":
+			if page: return E.skills[run.elements.keys()[page-1]]+["패시브 강화 I","액티브 강화 I","패시브 강화 II","액티브 강화 II"]
+			return Run.K.names[run.slot]+["공격력","범위","속도",Run.K.style[run.slot]]
 		"map": return run.visible_rooms()
 		"shop": return Run.SHOP
 	return []
 
+func chest():
+	origin_panel = panel
+	panel = "chest"
+	cursor = 0
+	run.chests -= 1
+
+func choose_offer(choice):
+	if choice=="상자 열기" or choice=="재굴림":
+		if choice=="재굴림": run.rerolls -= 1
+		run.roll(L.level==2)
+	else:
+		if choice=="포기": run.offer.clear()
+		else: run.accept(cursor)
+		panel = origin_panel
+	cursor = 0
+
 func navigate():
 	var list = options()
-	if Input.is_action_just_pressed("tree"):
+	if panel=="tree" and (Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")):
+		page = posmod(page+(1 if Input.is_action_just_pressed("ui_right") else -1),1+run.elements.size())
+		cursor = 0
+	elif panel!="chest" and Input.is_action_just_pressed("tree"):
+		page = 0
 		panel = "map" if panel=="tree" else "tree"
 		cursor = 0
-	elif Input.is_action_just_pressed("map") or Input.is_action_just_pressed("pause"):
+	elif panel!="chest" and (Input.is_action_just_pressed("map") or Input.is_action_just_pressed("pause")):
 		panel = "room" if panel=="map" else "map"
 		cursor = 0
 	elif list:
 		var dir = int(Input.is_action_just_pressed("ui_right") or Input.is_action_just_pressed("ui_down"))-int(Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_up"))
 		cursor = posmod(cursor+dir,list.size())
-		if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("interact"):
+		if panel=="tree" and page and (Input.is_action_just_pressed("element1") or Input.is_action_just_pressed("element2") or Input.is_action_just_pressed("ui_accept")):
+			run.invest(run.elements.keys()[page-1],cursor,int(Input.is_action_just_pressed("element2")))
+		elif Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("interact"):
 			if panel=="map":
 				travel(list[cursor])
-			elif panel=="tree": run.learn(cursor)
+			elif panel=="chest": choose_offer(list[cursor])
+			elif panel=="tree" and not page: run.learn(cursor)
 			elif panel=="shop":
 				sound_requested.emit("menu_ok" if run.buy(cursor,f) else "parry_miss")
+				if run.chests: chest()
 	queue_redraw()
 
 func _physics_process(delta):
@@ -104,6 +140,7 @@ func _physics_process(delta):
 			else:
 				panel = "map"
 				cursor = 0
+				if run.chests: chest()
 		queue_redraw()
 		return
 	if panel and not paused:
@@ -123,6 +160,9 @@ func _physics_process(delta):
 		paused = false
 		queue_redraw()
 		return
+	if not panel and not paused and not result:
+		for action in ["element1","element2"]:
+			if Input.is_action_just_pressed(action): pending[action] = true
 	super(delta)
 	if dead==60:
 		shown += 1
@@ -156,6 +196,14 @@ func concluded():
 
 func feedback():
 	super()
+	if f.time<f.cast.until:
+		var c = Color(E.colors[f.cast.flash])
+		var target = f.b-Vector2(0,24)
+		if f.cast.flash==2:
+			draw_polyline(PackedVector2Array([target+Vector2(8,-140),target+Vector2(-10,-72),target+Vector2(8,-78),target]),c,3)
+		else:
+			draw_arc(target,12+(f.cast.until-f.time)*2,0,TAU,20,c,3)
+	if f.time<f.cast.shield: draw_arc(f.p-Vector2(0,18),32,0,TAU,24,GOLD,2)
 	if f.cast.id>=0:
 		var at = f.b if f.cast.id==10 else f.cast.at
 		draw_arc(at,16+f.time%7,f.time*0.4,f.time*0.4+4,16,GOLD,3)
@@ -216,6 +264,10 @@ func foreground():
 	super()
 	if not result and not paused:
 		label(178,12,"Lv.%d  %d SP" % [run.level,run.points],10,GOLD)
+		for i in 2:
+			var pair = run.equipped[i]
+			if pair:
+				label(9+i*118,52,S.name_of("element"+str(i+1))+" "+E.skills[pair[0]][pair[1]],12,Color(E.colors[pair[0]]) if f.time>=f.cast.ready[i] else SKY)
 		var left = 83 if run.slot else 39
 		overlay.draw_rect(Rect2(left,17,121 if run.slot else 98,18),Color("3e3546"))
 		var title = "잠김" if run.active<0 else Run.K.names[run.slot][run.active]
@@ -227,13 +279,41 @@ func foreground():
 		label(287,30,"HP %d   약 %d   %d G" % [f.hp,f.potions,run.gold],12)
 		overlay.draw_line(Vector2(28,42),Vector2(452,42),SHADE)
 		draw_panel()
-		label(30,252,S.text("← → 선택    Enter 확인    {tree} 트리    {map} 지도    Esc 뒤로"),12,SKY)
+		var hint = "방향키 선택    Enter 확인    {tree} 트리    {map} 지도    Esc 뒤로"
+		if panel=="tree": hint = "← → 트리 전환   ↑ ↓ 선택   Enter 투자   {element1} / {element2} 장착   {map} 지도"
+		if panel=="chest": hint = "← → 선택   Enter 확인   교체 시 포인트 환급"
+		label(30,252,S.text(hint),12,SKY)
 	if transition:
 		overlay.draw_rect(Rect2(0,0,480,270),Color(0,0,0,transition/14.0 if panel!="wave" else 0.0))
 
 func draw_panel():
 	var list = options()
-	if panel=="tree":
+	if panel=="chest":
+		var rim = Color(E.rims[run.offer[1]-1]) if run.offer else GOLD
+		for r in range(5,0,-1):
+			overlay.draw_circle(Vector2(240,107),r*13,Color(rim,0.04))
+		for y in [92,112]:
+			overlay.draw_rect(Rect2(206,y,68,18),Color("694035"))
+			overlay.draw_rect(Rect2(206,y,68,18),rim,false,3)
+		overlay.draw_rect(Rect2(235,103,10,14),rim)
+		label(191,161,E.grade[run.offer[1]-1]+"   /   "+E.names[run.offer[0]] if run.offer else "속성 상자",12,rim)
+		for i in list.size():
+			label(240-list.size()*52+104*i,207,("◆ " if cursor==i else "")+list[i],12,GOLD if cursor==i else SKY)
+	elif panel=="tree" and page:
+		var id = run.elements.keys()[page-1]
+		var grade = run.elements[id].grade
+		label(38,65,"%s   %s    ×%.2f      %d SP" % [E.names[id],E.grade[grade-1],E.scale[grade-1],run.points],12,Color(E.rims[grade-1]))
+		for i in list.size():
+			var x = 38+208*(i/4)
+			var y = 93+30*(i%4)
+			overlay.draw_rect(Rect2(x,y-16,194,23),SHADE if cursor!=i else Color("61452f"))
+			label(x+7,y,list[i],12,GOLD if run.has(id,i) else SILVER)
+			var key = run.equipped.find([id,i])
+			var status = E.grade[int(E.tier[i])-1] if grade<E.tier[i] else ("%d SP" % E.cost[i])
+			if run.has(id,i): status = "완료" if key<0 else S.name_of("element"+str(key+1))
+			label(x+143,y,status,12,SKY)
+		label(40,222,"속성  %d / %d" % [page,run.elements.size()],12,JADE)
+	elif panel=="tree":
 		label(42,65,"%s    Lv.%d    XP %d / %d    %d SP" % [L.NAMES[run.slot],run.level,run.xp,Run.K.threshold+run.level*Run.K.slope,run.points],12,GOLD)
 		for i in list.size():
 			var x = 38+208*(i/4)
