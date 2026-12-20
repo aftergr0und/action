@@ -56,7 +56,7 @@ func _init(difficulty := "normal"):
 	var scale = JSON.parse_string(FileAccess.get_file_as_string("res://data/difficulty.json"))[level]
 	mod = cfg.normal.duplicate()
 	for key in ["warning","damage","gap"]:
-		mod[key] *= scale[key]
+		mod[key] *= scale[key]*(cfg.get("hard",{}).get(key,1.0) if level=="hard" else 1.0)
 	mod.link = scale.link
 	mod.chain = scale.chain
 	cfg.hp = roundf(cfg.hp*scale.hp)

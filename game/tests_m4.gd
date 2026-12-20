@@ -424,11 +424,30 @@ func journey():
 	check(current_scene.scene_file_path=="res://hub.tscn" and P.data==before,"everything is still there")
 	current_scene.set_physics_process(false)
 
+	# A second element on E, then R, Q and E in a real fight through the real keys.
+	var second = "fire" if P.data.worn[0]!="fire" else "bolt"
+	P.data.elements[second] = 1
+	await visit("mage")
+	press(KEY_D)
+	pick(second)
+	press(KEY_E)
+	check(P.data.worn[1]==second,"worn on E")
+	press(KEY_ESCAPE)
 	L.boss = 0
 	L.level = 1
 	await visit("door")
 	press(KEY_E)
 	await settle()
+	var fight = current_scene.f
+	fight.boss.intro = 0
+	fight.boss.gap = 9999
+	for code in [KEY_R,KEY_Q,KEY_E]:
+		var hp = fight.boss.hp
+		fight.p.x = fight.b.x-50
+		fight.face = 1
+		await tap(code,70)
+		check(fight.boss.hp<hp,OS.get_keycode_string(code)+" lands in a fight")
+	check(fight.cast.ready[0]>0 and fight.cast.ready[1]>0,"both elements recharge")
 	await slay()
 	check(P.open("garon","hard"),"normal clear opens hard")
 	L.level = 2

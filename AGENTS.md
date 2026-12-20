@@ -27,10 +27,10 @@ foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth
 
 | 영역 | 파일 |
 |---|---|
-| 장면 흐름 | `title.gd` / `hub.gd`(캠프) / `menus.gd`(시설 메뉴) / `entry.gd`(전투 시작·보상) / `arena.gd`(전투 장면·HUD) / `training.gd` |
+| 장면 흐름 | `title.gd` / `hub.gd`(캠프) / `menus.gd`(시설 메뉴)·`glyphs.gd`(아이콘) / `entry.gd`(전투 시작·보상) / `arena.gd`(전투 장면·HUD) / `training.gd` |
 | 전투 핵심 | `fight.gd`(한 틱: 이동·회피·패링·피격·장비 효과), `telegraph.gd`(경고) |
 | 무기 | `weapon.gd` → `action_weapon.gd` → `katana/hammer/dual/bow.gd`, `weapon_motion.gd`, `loadout.gd` |
-| 스킬·속성 | `build.gd`(트리·장착 상태), `cast.gd`(발동), `data/skills.json`·`elements.json` |
+| 스킬·속성 | `build.gd`(트리·장착 상태), `cast.gd`(발동), `skill_fx.gd`(스킬 23종 그림), `data/skills.json`·`elements.json` |
 | 보스 | `boss.gd`(공통 흐름) → `patterns.gd`(가론) / `iella.gd` / `volkar.gd` |
 | 그림·연출 | `rig.gd`·`poses.gd`·`iella_rig.gd`·`volkar_rig.gd`(리그), `equipment.gd`, `fx.gd`(이펙트), `scenery.gd`(배경), `pixels.gd`, `mono.gdshader` |
 | 성장·저장 | `profile.gd`(소지품·저장), `settings.gd` |
@@ -48,7 +48,7 @@ foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth
 
 ## 완료 시
 
-1. 검사 5종 + 새 검사 통과, 밸런스에 영향이 있으면 `sweep.gd`.
+1. 검사 6종 + 새 검사 통과, 밸런스에 영향이 있으면 `sweep.gd`.
 2. `docs/reports/_TEMPLATE.md` 형식으로 `docs/reports/<작업>.md` (40줄 이내), 캡처는 `docs/reports/media/<작업>/`.
 3. `docs/CONTEXT.md`의 "현재 구현"·"미확인"을 갱신.
 4. 커밋·푸시 (작업 브랜치에만, `main` 금지).

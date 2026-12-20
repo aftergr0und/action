@@ -33,6 +33,7 @@ var ghosts := []
 var log_hits := []
 var training := false
 var fx = preload("res://fx.gd").new()
+var art = preload("res://skill_fx.gd").new()
 var boss_at := Vector2.ZERO
 var wave_at := Vector2.ZERO
 var wave := 0
@@ -127,14 +128,14 @@ func advance_frame(held := {}):
 	pulse = maxi(0,pulse-1)
 	var before = f.weapon.move
 	f.step(pending)
-	if f.cast.started==f.time or f.cast.landed==f.time:
-		var id = f.cast.visual
-		var color = f.cast.color() if id>=16 else f.weapon.tint
-		var point = f.cast.impact if id>=16 or id in [1,7,10,13,14] else f.p
-		if id in [2,6,13,20,25,27]:
-			fx.ring(point,88,color,15,0.32)
-		fx.spray(point,Vector2.UP,16,6,1.5,color)
-		sound_requested.emit("swing" if id<16 else "bolt")
+	for item in f.cast.log:
+		if item[0]=="begin": art.begin(self,item[1],item[2])
+		else: art.blow(self,item[1],item[2],item[3])
+	var own = f.SKILLS.find(f.weapon.move)
+	if own>=0:
+		if before!=f.weapon.move: art.begin(self,own*4,f.p-Vector2(0,21))
+		if f.weapon.age==f.weapon.stats.wind+1 and own!=2:
+			art.blow(self,own*4,f.weapon.aim if own==3 else Vector2(f.p.x+(0 if own else f.face*40),f.p.y-21),true)
 	if f.weapon.move and f.weapon.age<=1 and f.weapon.move!=before:
 		struck = ""
 		sound_requested.emit("swing")
@@ -171,7 +172,7 @@ func advance_frame(held := {}):
 	if f.time == f.roll_at or f.time == f.landing:
 		burst("dust",old_p)
 	if f.weapon.move=="flash" and f.weapon.age==f.weapon.stats.wind+1:
-		freeze = int(f.weapon.config.flash_stop[f.weapon.level-1])
+		freeze = maxi(freeze,int(f.weapon.config.flash_stop[f.weapon.level-1]))
 		punch = int(feel.zoom_ticks)
 		jolt("medium",Vector2(f.face,0))
 		if f.weapon.level==3:
@@ -294,9 +295,10 @@ func connect_hit(impact):
 	var finisher = id in feel.finisher
 	var skill = id in feel.skill
 	var stop = int(feel.stops[id])
-	if id=="flurry" and w.hits>=w.stats.get("hits",99):
-		stop = int(feel.flurry_end)
-		light = false
+	if id=="flurry":
+		var last = w.hits>=w.stats.get("hits",99)
+		art.blow(self,8,f.b-Vector2(0,f.boss.cfg.height*0.5),last)
+		light = not last
 	freeze = maxi(freeze,stop)
 	blink = true
 	struck = id
@@ -367,6 +369,7 @@ func age_effects():
 	split = maxi(0,split-1)
 	wave = maxi(0,wave-1)
 	fx.step(self)
+	art.step(self)
 	hit_age += 1
 	if hit_age>4:
 		nudge = 0
@@ -401,6 +404,7 @@ func _draw():
 		layer.scale = Vector2.ONE/zoom
 		layer.position = -position/zoom
 	g.scenery(self,f)
+	if dead<60: art.back(self,f)
 	var stage = mini(8,1+floori(dead/7.5))
 	var spin = 0.0
 	if not f.grounded and f.time-f.flip_at<18 and not w.move and not w.charging and not ghosts and not hurt and not result:
@@ -591,7 +595,7 @@ func caption(at,word,c,size=12):
 	draw_string(font,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,c)
 
 func feedback():
-	preload("res://skill_fx.gd").draw(self,f)
+	if dead<60 and hero: art.front(self,f)
 	if slow or hurt:
 		for i in 16:
 			draw_rect(Rect2(i,i,480-2*i,270-2*i),Color(Color("ae2334") if hurt else INK,(16-i)*0.049),false,1)

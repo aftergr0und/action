@@ -16,6 +16,9 @@ var started = -100
 var landed = -100
 var source = Vector2.ZERO
 var impact = Vector2.ZERO
+# What happened this tick: ["begin",id,at] and ["blow",id,at,last].
+var log = []
+var casting = []
 var edge = 1.0
 
 func show(f,index):
@@ -23,6 +26,7 @@ func show(f,index):
 	started = f.time
 	source = f.p-Vector2(0,20)
 	impact = f.b-Vector2(0,f.boss.cfg.height/2)
+	log.append(["begin",index,source])
 
 func color():
 	for kind in E.kinds.values():
@@ -105,7 +109,8 @@ func tick(f,keys):
 			arrow.at.x += dir*K.step
 			f.weapon.hit_kind = "art"
 			f.weapon.box = Rect2(arrow.at,Vector2.ZERO).grow(K.step/2)
-			f.strike_box(f.weapon.box,K.damage[id],K.breaks[id],arrow.hit)
+			if f.strike_box(f.weapon.box,K.damage[id]*edge,K.breaks[id],arrow.hit):
+				log.append(["blow",id,arrow.at,arrow==arrows[-1] and age>=K.interval*(K.hits[id]-1)])
 			if arrow.at.x<0 or arrow.at.x>f.cfg.arena: arrows.erase(arrow)
 		if not arrows and age>=K.interval*K.hits[id]: id = -1
 		return
@@ -130,7 +135,9 @@ func tick(f,keys):
 			g.reel = int(K.stun)
 			if age>=wait+K.interval: returning = true
 		if id==14: g.slow_until = f.time+int(K.slow)
-	if not returning and age>=wait+(K.hits[id]-1)*K.interval: id = -1
+	var last = age>=wait+(K.hits[id]-1)*K.interval
+	log.append(["blow",id,g.pos-Vector2(0,g.cfg.height*0.5) if center==f.b else center-Vector2(0,21),last or (id==7 and returning)])
+	if not returning and last: id = -1
 
 const E = preload("res://data/elements.json").data
 var count = 0
@@ -154,6 +161,10 @@ func harm(f,e,amount):
 func elements(f,keys):
 	var r = f.build
 	var g = f.boss
+	for item in casting.duplicate():
+		if f.time>=item[1]:
+			casting.erase(item)
+			release(f,item[0])
 	if f.time%60==0:
 		if g.burn>f.time: harm(f,"fire",E.burn)
 		for field in fields:
@@ -173,14 +184,19 @@ func elements(f,keys):
 	for key in 2:
 		var e = r.elements[key]
 		if e and keys.has("element"+str(key+1)) and f.time>=ready[key] and f.time>=f.locked and not f.drink_until and not g.roar and g.hp>0:
-			release(f,e,key)
+			var kind = E.kinds[e]
+			show(f,int(kind.art))
+			ready[key] = f.time+roundi(kind.delay*f.gear.cooldown)
+			f.announce(kind.active)
+			casting.append([e,f.time+int(E.wind)])
 
-func release(f,e,key):
+func release(f,e):
 	var g = f.boss
+	if g.hp<=0: return
 	var kind = E.kinds[e]
-	show(f,int(kind.art))
-	ready[key] = f.time+roundi(kind.delay*f.gear.cooldown)
-	f.announce(kind.active)
+	impact = f.b-Vector2(0,g.cfg.height/2)
+	landed = f.time
+	log.append(["blow",int(kind.art),impact,true])
 	harm(f,e,kind.damage)
 	match e:
 		"fire": fields.append({"id":e,"at":f.b,"until":f.time+int(E.duration)})

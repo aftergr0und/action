@@ -317,6 +317,7 @@ func buffer(keys):
 func step(keys := {}):
 	events.clear()
 	impacts.clear()
+	cast.log.clear()
 	if boss.intro:
 		boss.tick(self)
 		return
@@ -372,7 +373,7 @@ func step(keys := {}):
 	if gear.skill_lanterns and weapon.move != before and weapon.move in SKILLS:
 		lanterns(gear.skill_lanterns, 10)
 	if build: cast.tick(self,keys)
-	if boss.hp>0 and (time>=boss.slow_until or boss.warn or time%2==0):
+	if boss.hp>0 and (time>=boss.slow_until or boss.warn or time%3):
 		boss.tick(self)
 	if build and hp<=0 and build.has("holy") and not build.saved:
 		hp = 1

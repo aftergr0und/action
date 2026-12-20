@@ -116,7 +116,9 @@ func elements():
 		f.p.x = f.b.x-60
 		f.boss.shoot(f.p+Vector2(30,-20),Vector2.ZERO,f.boss.cfg.beats.values()[0])
 		f.step({"element1":true})
-		check(f.boss.hp<f.boss.cfg.hp and f.cast.ready[0]>f.time,id+" strikes")
+		check(f.boss.hp==f.boss.cfg.hp and f.cast.log.size()==1,id+" gathers first")
+		for i in int(E.wind): f.step()
+		check(f.cast.log.any(func(x): return x[0]=="blow" and x[3]) and f.boss.hp<f.boss.cfg.hp and f.cast.ready[0]>f.time,id+" strikes")
 		match id:
 			"water": check(not f.boss.shots and f.cast.push>0,"wave clears shots and pushes")
 			"wind": check(f.gear.speed>speed and f.cast.lift>0,"wind is quick and lifts")

@@ -3,6 +3,7 @@
  "speed":81,"engage":63,"min_gap":36,"salute":72,"phase":0.5,"roar":60,
  "limit":100,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
  "normal":{"warning":0.9,"damage":0.99,"gap":0.87,"link":0.18},
+ "hard":{"damage":1.07},
  "patterns":[
   {"name":"3연 베기","phase":1,"weight":5,"gap":54,"beats":["cut","cut","cut"],"variants":[["cut","cut","cut_late"],["cut","cut","thrust"],["cut","cut","rise"]]},
   {"name":"방패 돌진","phase":1,"weight":2,"gap":65,"favor":{"far":2,"near":0.5},"beats":["rush"],"variants":[["rush","thrust"]]},
