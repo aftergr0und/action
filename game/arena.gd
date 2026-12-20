@@ -2,6 +2,7 @@ extends "res://pixels.gd"
 
 signal sound_requested(cue: String)
 
+const Glyph = preload("res://glyphs.gd")
 const Fight = preload("res://fight.gd")
 const Hints = preload("res://settings.gd")
 const T = preload("res://telegraph.gd")
@@ -740,6 +741,30 @@ func resource(w):
 		if not training:
 			label(82,31,Hints.text("{potion} 약"),12)
 			label(109,31,"×%d" % f.potions)
+
+# The three skill keys beside the weapon gauge: picture, key, seconds left.
+func skill_line(potions):
+	var build = f.build
+	var x = 92 if build.slot else 48
+	overlay.draw_rect(Rect2(x-9,17,188 if build.slot else 232,18),Color("3e3546") if not training else Color("1d2136"))
+	if build.active<0:
+		label(x-8,31,Hints.text("{skill} 수련장에서 해금"),12,SKY)
+		x += 132
+	else:
+		x = chip(x,"{skill}",Glyph.SKILL[build.slot][build.active],GOLD,f.weapon.ready_at,build.slot or build.active or f.weapon.energy)
+	for i in 2:
+		var id = build.elements[i]
+		if id:
+			x = chip(x,"{element%d}" % (i+1),Glyph.ELEMENT[id],Color(build.E.kinds[id].color),f.cast.ready[i],true)
+	if potions: label(x-4,31,Hints.text("{potion} 약")+"×%d" % potions,12)
+
+func chip(x,key,picture,color,ready_at,able):
+	var wait = (ready_at-f.time)/60.0
+	var lit = wait<=0 and able
+	Glyph.tile(overlay,picture,Vector2(x,26),color,1,lit)
+	if lit and f.time-ready_at<14: overlay.draw_rect(Rect2(x-9,17,18,18),Color(1,1,1,0.7*(1-(f.time-ready_at)/14.0)))
+	label(x+12,31,Hints.text(key) if wait<=0 else str(ceili(wait)),12,color if lit else SKY)
+	return x+40
 
 func results():
 	label(50,79,result,24,GOLD)

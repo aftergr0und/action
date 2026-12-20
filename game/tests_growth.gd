@@ -148,12 +148,87 @@ func elements():
 			f.step()
 			check(f.hp==0,"but only once")
 
+func click(at,button=MOUSE_BUTTON_LEFT):
+	var e = InputEventMouseButton.new()
+	e.position = at
+	e.button_index = button
+	e.pressed = true
+	return current_scene.menu.mouse(e)
+
+func spot(act,value=0):
+	for s in current_scene.menu.spots:
+		if s[0].size.x and s[1]==act and s[2]==value:
+			return s[0].get_center()
+	return Vector2(-1,-1)
+
+func open(kind):
+	current_scene.menu = current_scene.Menus.new(current_scene,kind)
+	current_scene.overlay.queue_redraw()
+	await process_frame
+	await process_frame
+
+# Every row of every screen stays inside the panel, and the mouse can do what the keys do.
+func screens():
+	P.path = "user://test_ui.json"
+	P.data = P.fresh()
+	for boss in P.G.bosses:
+		for level in P.G.levels:
+			P.win(boss,level,80.0,2,9,30)
+	for id in P.G.materials: P.give({id:200})
+	for id in P.catalogue():
+		if id.contains("_"): P.craft(id)
+	for id in P.data.items.keys():
+		for i in 9: P.upgrade(id)
+	for kind in P.G.runes: P.carve(kind+"1")
+	for id in P.E.kinds: P.data.elements[id] = 5
+	P.data.worn = ["fire","water"]
+	change_scene_to_file("res://hub.tscn")
+	await scene_changed
+	current_scene.set_physics_process(false)
+	for kind in ["door","forge","anvil","altar","rack","dojo","mage","settings"]:
+		await open(kind)
+		var m = current_scene.menu
+		for tab in maxi(1,m.TABS.get(kind,["",""] if kind!="door" else ["","",""]).size() if kind!="settings" else 1):
+			m.tab = tab
+			m.row = 0
+			for row in m.rows().size():
+				m.row = row
+				current_scene.overlay.queue_redraw()
+				await process_frame
+				check(m.widest<=467,"%s %d %d fits: %.0f" % [kind,tab,row,m.widest])
+	await open("rack")
+	var m = current_scene.menu
+	click(spot("tab",1))
+	check(m.tab==1,"a click picks a tab")
+	current_scene.overlay.queue_redraw()
+	await process_frame
+	click(spot("row",1))
+	check(m.row==1,"a click picks a row")
+	click(spot("ok"))
+	check(P.data.equipped.helm==m.current(),"a click wears it")
+	click(Vector2.ZERO,MOUSE_BUTTON_WHEEL_DOWN)
+	check(m.row==2,"the wheel moves")
+	check(click(spot("back"))=="close" and click(Vector2.ZERO,MOUSE_BUTTON_RIGHT)=="close","cross and right button close")
+	await open("mage")
+	current_scene.menu.tab = 1
+	current_scene.menu.row = 3
+	current_scene.overlay.queue_redraw()
+	await process_frame
+	click(spot("wear",0))
+	check(P.data.worn[0]==current_scene.menu.current(),"a click sets an element")
+	current_scene.menu = null
+	DirAccess.remove_absolute("user://test_ui.json")
+
 func _init():
+	call_deferred("run")
+
+func run():
 	seed(7)
 	skills()
 	mastery()
 	granting()
 	saves()
 	elements()
+	await screens()
 	print("Growth checks = %d failures = %d" % [checks,failures])
 	quit(failures)

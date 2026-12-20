@@ -71,9 +71,11 @@ func feedback():
 
 func results():
 	var won = result=="승리"
-	var panel = Rect2(50,44,380,196)
-	overlay.draw_rect(panel,Color("1b1c2e"))
-	overlay.draw_rect(panel.grow(-2),Color("2e2c42"))
+	overlay.draw_rect(Rect2(50,42,380,202),Color("5f5c7d"))
+	overlay.draw_rect(Rect2(51,43,378,200),Color("2e2c42"))
+	overlay.draw_rect(Rect2(51,43,378,38),Color("22213a"))
+	overlay.draw_rect(Rect2(51,81,378,1),Color(GOLD if won else SILVER,0.5))
+	overlay.draw_rect(Rect2(51,223,378,20),Color("22213a"))
 	label(66,72,"승리" if won else "패배",24,GOLD if won else SILVER)
 	label(126,70,"%s   %s" % [L.BOSS_NAMES[L.boss],L.LEVEL_NAMES[L.level]],12,SILVER)
 	var lines = [["시간","%d:%02d" % [elapsed/3600,elapsed/60%60]],["피격",str(f.hits)],["완벽 패링",str(f.parries)],["완벽 회피",str(f.dodges)],["최대 콤보",str(f.best_combo)]]
@@ -86,7 +88,7 @@ func results():
 		if shown>=4:
 			var big = 72 if shown<8 else 48
 			var width = TEXT.get_string_size(prize.grade,HORIZONTAL_ALIGNMENT_LEFT,-1,big).x
-			var at = Vector2(398-width/2,99+(big-48)/3)
+			var at = Vector2(398-width/2,128+(big-48)/3)
 			overlay.draw_string_outline(TEXT,at,prize.grade,HORIZONTAL_ALIGNMENT_LEFT,-1,big,8,INK)
 			overlay.draw_string(TEXT,at,prize.grade,HORIZONTAL_ALIGNMENT_LEFT,-1,big,RANKS[prize.grade])
 		label(222,96,"전리품"+("   첫 처치 2배" if prize.first else ""),12,GOLD)
@@ -103,26 +105,15 @@ func results():
 			label(66,194+i*15,prize.news[i],12,JADE)
 	if lesson and shown>=12:
 		var m = P.data.mastery[lesson.type]
-		label(222,190,"%s 숙련도 %d" % [L.NAMES[L.slot],m.level],12,SKY)
-		label(352,190,"+%d" % lesson.gain,12,GOLD)
-		bar(222,196,190,5,float(m.xp)/P.need(m.level) if m.level<P.K.mastery.max else 1.0,JADE)
+		label(222,184,"%s 숙련도 %d" % [L.NAMES[L.slot],m.level],12,SKY)
+		label(352,184,"+%d" % lesson.gain,12,GOLD)
+		bar(222,190,190,5,float(m.xp)/P.need(m.level) if m.level<P.K.mastery.max else 1.0,JADE)
 		if lesson.to>lesson.from:
-			label(222,212,"레벨 업! 수련장에서 쓸 점수 %d" % P.points(lesson.type),12,GOLD if shown%20<14 else SILVER)
-	label(66,230,S.text("{interact} 허브로          {potion} 다시 도전"),12,GOLD)
+			label(222,208,"레벨 업! 수련장에서 쓸 점수 %d" % P.points(lesson.type),12,GOLD if shown%20<14 else SILVER)
+	label(66,237,S.text("{interact} 허브로          {potion} 다시 도전"),12,GOLD)
 
 func foreground():
 	super()
-	if result or paused or not f.build:
+	if paused or not f.build:
 		return
-	var build = f.build
-	for i in 2:
-		var id = build.elements[i]
-		if id:
-			var left_time = (f.cast.ready[i]-f.time)/60.0
-			plate(9+i*118,52,S.name_of("element"+str(i+1))+" "+E.kinds[id].active+("  %.0f" % ceilf(left_time) if left_time>0 else ""),Color(E.kinds[id].color) if left_time<=0 else SKY)
-	var left = 83 if build.slot else 39
-	overlay.draw_rect(Rect2(left,17,122 if build.slot else 157,18),Color("3e3546"))
-	var ready = f.time>=f.weapon.ready_at and build.active>=0 and (build.slot or build.active or f.weapon.energy)
-	label(left,31,S.name_of("skill")+" "+("수련장에서 해금" if build.active<0 else K.names[build.slot][build.active]),12,GOLD if ready else SKY)
-	if f.time<f.weapon.ready_at: label(174 if build.slot else 137,30,"%.1f" % ((f.weapon.ready_at-f.time)/60.0))
-	if not build.slot: label(171,31,S.name_of("potion")+" ×%d" % f.potions,12)
+	skill_line(f.potions)

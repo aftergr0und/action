@@ -85,6 +85,11 @@ func _unhandled_key_input(event):
 	get_viewport().set_input_as_handled()
 	go(menu.key(event.physical_keycode if event.physical_keycode else event.keycode))
 
+func _unhandled_input(event):
+	if menu and event is InputEventMouseButton:
+		get_viewport().set_input_as_handled()
+		go(menu.mouse(event))
+
 func go(answer):
 	match answer:
 		"close":
@@ -348,16 +353,24 @@ func hud():
 		return
 	overlay.draw_rect(Rect2(0,0,480,37),Color(NIGHT[0],0.8))
 	resource(f.weapon)
+	skill_line(0)
 	var x = 10
+	var tip = ""
+	var pointer = get_viewport().get_mouse_position()
 	for id in P.G.materials:
 		if P.amount(id):
 			Menus.icon(overlay,id,Vector2(x,10),4)
 			label(x+7,14,str(P.amount(id)),10,SILVER)
+			if Rect2(x-7,2,33,16).has_point(pointer):
+				tip = P.G.materials[id].name+"  %d개" % P.amount(id)
 			x += 34
 	var weapon = P.info(P.data.equipped.weapon).name+"  +%d   숙련 %d" % [P.data.items[P.data.equipped.weapon].level,P.data.mastery[P.info(P.data.equipped.weapon).type].level]
 	label(472-TEXT.get_string_size(weapon,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,31,weapon,12,SILVER)
 	label(404,15,"전투력 %d" % P.power(),12,GOLD)
-	if f.p.x<ZONE:
+	if tip:
+		plate(8,50,tip,GOLD)
+	elif f.p.x<ZONE:
+		overlay.draw_rect(Rect2(3,38,474,100),Color(INK,0.72))
 		plate(8,52,"훈련 구역",GOLD)
 		plate(8,68,"DPS %.1f    10초 %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],SILVER)
 		plate(8,83,S.text("{potion} 초기화"),SKY)
