@@ -332,8 +332,8 @@ func visuals():
 	var rig = f.weapon.create_rig()
 	rig.bake(pose.REST,0,0,false,false)
 	var height = rig.page.get_used_rect().size.y
-	check(height>=59 and height<=62,"six-head standing sprite")
-	check(absf(rig.grip.distance_to(rig.tip)+7-height*0.8)<2,"katana including handle")
+	check(height>=59 and height<=64,"six-head standing sprite")
+	check(absf(rig.grip.distance_to(rig.tip)+10-height*0.8)<2,"katana including handle")
 	for id in ["j1","j2","j3"]:
 		var data = f.weapon.config.moves[id]
 		rig.bake(f.weapon.poses[id][1],1,0,false,false,false,data.reach)

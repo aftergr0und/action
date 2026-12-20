@@ -10,10 +10,10 @@ func _init(kind):
 	super(false)
 	id = kind
 
-func limb(a,b,front,leg):
-	if id=="hammer" and not front and not leg:
-		b = grip+grip.direction_to(tip)*8
-	super.limb(a,b,front,leg)
+func support(edge,drink,_sheathed):
+	if id=="hammer" and not drink:
+		return grip+edge*8
+	return off
 
 func scabbard(h,_sheathed):
 	match id:

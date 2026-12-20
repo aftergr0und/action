@@ -1,30 +1,30 @@
 extends RefCounted
 
 # Hip height, lean, grip x/y, blade degrees, off hand x/y, lead and trailing ankle x/lift.
-const REST = [20,2,10,22,-37,-10,23,9,0,-8,0]
+const REST = [21,2,11,22,-37,8,20,8,0,-7,0]
 const GUARD = [17,3,12,24,-79,9,21,10,0,-9,0]
-const LOW = [12,8,4,17,-196,1,16,13,0,-11,0]
+const LOW = [15,8,4,17,-196,1,16,13,0,-11,0]
 const MOVES = {
-	"j1":[[17,-3,-6,17,24,10,25,7,0,-9,0],[16,6,15,22,-27,-8,22,12,0,-9,0]],
-	"j2":[[19,2,13,37,-107,-5,16,9,0,-7,0],[15,-3,10,17,26,9,31,5,0,-12,0]],
-	"j3":[[16,-5,-9,22,-4,11,26,6,4,-9,0],[13,10,21,21,0,-6,26,17,0,-14,0]],
-	"upper":[[11,7,9,10,74,-6,21,12,0,-10,0],[21,-3,7,42,-117,-10,22,7,0,-7,3]],
-	"draw":[LOW,[14,8,20,21,-5,-3,16,14,0,-13,0]],
-	"charged":[LOW,[11,11,23,18,-11,-4,15,16,0,-15,0]],
-	"flash":[[10,8,3,14,-189,0,13,13,0,-12,0],[12,12,19,20,-4,-6,12,17,0,-16,0]],
-	"counter":[GUARD,[18,5,16,31,-383,-8,27,11,0,-9,0]]
+	"j1":[[17,-3,-6,17,24,10,25,7,0,-9,0],[17,6,15,22,-27,-8,21,12,0,-9,0]],
+	"j2":[[19,2,13,37,-107,-5,16,9,0,-7,0],[16,-3,10,17,26,9,31,5,0,-12,0]],
+	"j3":[[17,-5,-9,22,-4,11,26,6,4,-9,0],[15,10,21,21,0,-6,26,17,0,-14,0]],
+	"upper":[[14,7,9,10,74,-6,21,12,0,-14,0],[21,-3,7,42,-117,-10,21,7,0,-7,3]],
+	"draw":[LOW,[16,8,20,21,-5,-3,16,14,0,-13,0]],
+	"charged":[LOW,[14,11,23,18,-11,-4,15,16,0,-15,0]],
+	"flash":[[14,8,3,14,-189,0,13,13,0,-14,0],[15,12,19,20,-4,-6,12,17,0,-16,0]],
+	"counter":[GUARD,[18,5,16,31,-383,-8,21,11,0,-9,0]]
 }
-const KNIGHT = [19,2,10,18,32,16,26,9,0,-9,0]
+const KNIGHT = [21,2,10,18,32,16,22,9,0,-9,0]
 const BEATS = {
-	"cut":[[17,-4,-8,34,-148,9,25,10,0,-7,0],[14,8,19,20,18,-3,23,14,0,-10,0]],
-	"reverse":[[14,6,13,12,61,6,30,12,0,-8,0],[20,-3,10,37,-64,1,22,6,0,-11,0]],
-	"chop":[[20,-3,1,44,-118,10,23,7,0,-9,0],[11,10,18,12,13,2,18,14,0,-12,0]],
-	"rush":[[11,5,-9,17,175,14,20,11,0,-11,0],[12,11,-4,20,194,19,21,14,0,-14,5]],
-	"slam":[[19,-4,1,40,-168,10,29,8,9,-9,7],[9,9,8,16,77,0,17,13,0,-12,0]],
-	"duel":[[21,-1,10,35,-90,0,22,6,0,-6,0],[13,10,24,24,2,-4,28,16,0,-15,0]],
-	"fan":[[16,-6,-12,25,105,7,26,8,0,-9,0],[20,2,8,39,-35,15,25,6,0,-8,0]],
-	"fast":[[15,-6,-12,22,-196,8,19,7,0,-11,0],[15,7,17,28,-7,-3,21,13,0,-11,0]],
-	"rise":[[9,8,5,7,46,12,23,13,0,-12,0],[21,-6,4,43,-134,-8,23,8,0,-6,4]]
+	"cut":[[17,-4,-8,34,-148,9,22,10,0,-7,0],[16,8,19,20,18,14,22,14,0,-10,0]],
+	"reverse":[[16,6,13,12,61,12,22,12,0,-8,0],[20,-3,10,37,-64,7,22,6,0,-11,0]],
+	"chop":[[20,-3,1,44,-118,10,22,7,0,-9,0],[14,10,18,12,13,16,18,14,0,-14,0]],
+	"rush":[[14,5,-9,17,175,14,20,11,0,-14,0],[15,11,-4,20,194,19,21,14,0,-14,5]],
+	"slam":[[19,-4,1,40,-168,10,22,8,9,-9,7],[13,9,8,16,77,15,17,13,0,-14,0]],
+	"duel":[[21,-1,10,35,-90,7,22,6,0,-6,0],[15,10,24,24,2,16,22,16,0,-15,0]],
+	"fan":[[17,-6,-12,25,105,7,22,8,0,-9,0],[20,2,8,39,-35,15,22,6,0,-8,0]],
+	"fast":[[16,-6,-12,22,-196,8,19,7,0,-11,0],[16,7,17,28,-7,13,21,13,0,-11,0]],
+	"rise":[[13,8,5,7,46,14,22,13,0,-14,0],[21,-6,4,43,-134,7,22,8,0,-6,4]]
 }
 
 static func mix_pose(a,b,t):
@@ -39,13 +39,15 @@ static func walk(t, moving, base):
 		var i = int(t/4.0)%8
 		for j in 2:
 			var k = (i+4*j)%8
-			p[7+j*2] = [11,7,0,-7,-11,-10,-3,6][k]
-			p[8+j*2] = [0,0,0,0,2,8,11,6][k]
-		p[0] = [17,16,18,20][i%4]
+			p[7+j*2] = [12,6,-1,-8,-13,-10,1,10][k]
+			p[8+j*2] = [0,0,0,0,4,10,11,5][k]
+		p[0] = [19,18,20,21][i%4]
 		p[1] = 6
-		p[2] -= p[7]
-		p[4] += p[7]*2
-		p[5] += p[7]
+		# Each hand swings against the leg on its own side.
+		p[2] -= roundi(p[7]*0.5)
+		p[3] += absi(p[7])>>2
+		p[4] += p[7]
+		p[5] += roundi(p[7]*0.5)
 	else:
 		var i = int(t/9.0)%6
 		p[0] -= [0,1,2,2,1,0][i]
@@ -54,29 +56,41 @@ static func walk(t, moving, base):
 	return p
 
 static func fall(base,frame):
-	return mix_pose(base,[3,-16,7,3,0,-9,4,17,0,9,0],frame/8.0)
+	return mix_pose(base,[6,-16,7,6,0,-9,7,20,1,17,1],frame/8.0)
 
+# Both hands stay on the katana unless one of them is busy.
 static func hero(f,moving,death,hurt,guarding):
+	var p = stance(f,moving,death,hurt,guarding)
+	var w = f.weapon
+	if w.config.has("id") or death or hurt or f.miss_until>f.time or w.charging or w.stance_until>f.time or w.sheathed() or f.drink_until or (not f.grounded and not w.move) or f.time-f.roll_at<f.cfg.roll:
+		return p
+	p = p.duplicate()
+	var a = deg_to_rad(p[4])
+	p[5] = roundi(p[2]-cos(a)*4)
+	p[6] = roundi(p[3]+sin(a)*4)
+	return p
+
+static func stance(f,moving,death,hurt,guarding):
 	var w = f.weapon
 	var t = f.time
 	if death:
 		return fall(REST,death)
 	if hurt and not (w.charging and w.config.has("armor")):
-		return mix_pose(REST,[15,-10,2,34,-114,-15,26,10,0,-6,3],ceil(hurt/4.0)/3)
+		return mix_pose(REST,[16,-10,2,34,-114,-15,21,10,0,-6,3],ceil(hurt/4.0)/3)
 	if f.miss_until > t:
-		return mix_pose(REST,[13,12,14,9,52,-2,27,14,0,-5,4],ceil((f.miss_until-t)/6.0)/4)
+		return mix_pose(REST,[15,12,14,9,52,-2,27,14,0,-5,4],ceil((f.miss_until-t)/6.0)/4)
 	var special = w.pose(f,guarding,moving)
 	if special:
 		return special
 	if t-f.roll_at < f.cfg.roll:
 		var i = floori(6*(t-f.roll_at)/f.cfg.roll)
-		var roll = mix_pose(REST,[8,13,3,10,-188,20,10,12,6,-13,4],[0.45,0.85,1,0.94,0.77,0.32][i])
+		var roll = mix_pose(REST,[12,14,3,14,-188,18,12,15,1,-14,4],[0.45,0.85,1,0.94,0.77,0.32][i])
 		roll[4] = [-122,-158,-181,-190,-174,-150][i]
 		return roll
 	if f.guard >= 0 or guarding:
 		return mix_pose(REST,GUARD,1 if guarding else [0.72,1,0.94,0.87][mini(3,int((t-f.guard)/3.0))])
 	if w.stance_until > t:
-		return [16,2,10,21,-19,0,17,10,0,-10,0]
+		return [17,2,10,21,-19,0,17,10,0,-10,0]
 	if w.charging:
 		return mix_pose(REST,LOW,(t-w.charge_at+1)/5.0)
 	if w.move != "":
@@ -98,11 +112,11 @@ static func hero(f,moving,death,hurt,guarding):
 		return mix_pose(REST,[20,-4,10,16,24,1,39,6,0,-6,0],[0.2,0.53,0.82,1,0.96,0.91,0.64,0.35][i])
 	if not f.grounded:
 		if t-f.flip_at < 18:
-			return mix_pose(REST,[15,6,11,21,-166,12,19,11,13,-5,11],[0.55,0.87,1,0.96,0.72,0.45][int((t-f.flip_at)/3.0)])
+			return mix_pose(REST,[16,6,11,21,-166,12,19,11,13,-5,11],[0.55,0.87,1,0.96,0.72,0.45][int((t-f.flip_at)/3.0)])
 		var i = 0 if f.vy < -60 else (2 if f.vy < 60 else 4)
-		return mix_pose(REST,[17,[-4,1,7][i>>1],14,30,27,-11,31,9,12,-9,6],0.78 if t%4<2 else 1)
+		return mix_pose(REST,[19,[-4,1,7][i>>1],14,28,20,-9,20,9,12,-9,6],0.78 if t%4<2 else 1)
 	if t-f.landing < 6:
-		return mix_pose(REST,[11,8,11,14,-15,-6,20,12,0,-10,0],[0.88,0.55,0.25][int((t-f.landing)/2.0)])
+		return mix_pose(REST,[14,8,11,14,-15,-6,20,12,0,-14,0],[0.88,0.55,0.25][int((t-f.landing)/2.0)])
 	return walk(t,moving,REST)
 
 static func attack(id,index):
@@ -115,9 +129,9 @@ static func knight(f,moving,death):
 	if death:
 		return fall(KNIGHT,death)
 	if g.stun:
-		return [9,9,13,7,11,1,13,12,0,-9,0]
+		return [13,9,13,7,11,1,13,12,0,-14,0]
 	if g.reel or g.roar:
-		return mix_pose(KNIGHT,[17,-9,-12,34,-132,9,30,10,0,-7,0],1 if g.roar else g.reel/f.cfg.reel)
+		return mix_pose(KNIGHT,[17,-9,-12,34,-132,9,25,10,0,-7,0],1 if g.roar else g.reel/f.cfg.reel)
 	if g.intro:
 		return mix_pose(KNIGHT,BEATS.duel[0],sin(PI*g.intro/g.cfg.salute))
 	if g.id:
