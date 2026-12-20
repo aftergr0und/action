@@ -31,6 +31,16 @@ var effects := []
 var ghosts := []
 var log_hits := []
 var training := false
+var fx = preload("res://fx.gd").new()
+var boss_at := Vector2.ZERO
+var wave_at := Vector2.ZERO
+var wave := 0
+var posed := {}
+var sway_time := -1
+var last_at := [Vector2.ZERO,Vector2.ZERO]
+var spring := [Vector2.ZERO,Vector2.ZERO]
+var swing_of := [Vector2.ZERO,Vector2.ZERO]
+var boss_sway := Vector2.ZERO
 var total := 0.0
 var recent := 0.0
 var walking := false
@@ -143,19 +153,14 @@ func advance_frame(held := {}):
 			ghosts.pop_back()
 	else:
 		ghosts.clear()
+	if f.weapon.move and f.weapon.age==f.weapon.stats.wind+1:
+		fx.swing("hero",f.weapon.move,f.p,f.face,f.weapon.stats.active,f.weapon.stats.get("reach",40),{"level":f.weapon.get("level") if f.weapon.get("level")!=null else 0})
+		if f.weapon.move in ["quake","smash3","collapse","drop"]:
+			shockwave(f.p+Vector2(f.face*36,0))
 	if f.weapon.move and f.weapon.config.get("id")=="hammer" and f.weapon.age==f.weapon.stats.wind+1 and f.weapon.move not in ["h1","h2"]:
 		jolt("medium" if f.weapon.level<3 else "strong",Vector2.DOWN)
-		burst("slam",f.p+Vector2(f.face*32,0))
 	if f.time == f.roll_at or f.time == f.landing:
 		burst("dust",old_p)
-	if f.weapon.move in ["draw","charged","flash","counter","upper"] and f.weapon.age==f.weapon.stats.wind+1:
-		var direction = Vector2(f.face,-0.07)
-		if f.weapon.move=="upper":
-			direction = Vector2(f.face*0.33,-1)
-		elif f.weapon.move=="counter":
-			direction = Vector2(f.face,-0.39)
-		var span = 510 if f.weapon.move=="flash" else f.weapon.stats.reach+18
-		effects.append({"kind":"line","life":10,"at":f.p-Vector2(0,29),"delta":direction*span})
 	if f.weapon.move=="flash" and f.weapon.age==f.weapon.stats.wind+1:
 		freeze = int(f.weapon.config.flash_stop[f.weapon.level-1])
 		punch = int(feel.zoom_ticks)
@@ -164,6 +169,8 @@ func advance_frame(held := {}):
 			invert = 3
 	pending.clear()
 	for event in f.events:
+		if f.boss.cfg.beats.has(event) and event==f.boss.id:
+			boss_swing(event)
 		match event:
 			"strike": connect_hit()
 			"milestone":
@@ -173,6 +180,9 @@ func advance_frame(held := {}):
 				sound_requested.emit("parry_perfect")
 				jolt("medium")
 				freeze = int(feel.parry)
+				shockwave(f.p-Vector2(0,24))
+				fx.spray(f.p+Vector2(f.face*16,-28),Vector2(f.face,-0.4),22,8,0.9,GOLD)
+				fx.flare(f.p+Vector2(f.face*14,-28),70,GOLD,9)
 			"block":
 				sound_requested.emit("parry_guard")
 				jolt("weak",Vector2(-f.face,0))
@@ -184,6 +194,7 @@ func advance_frame(held := {}):
 				fraction = 0
 				punch = int(feel.zoom_ticks)
 				jolt("medium")
+				shockwave(f.b-Vector2(0,30))
 			"evade":
 				sound_requested.emit("dodge_perfect")
 				slow = int(f.cfg.slow_frames)
@@ -199,14 +210,24 @@ func advance_frame(held := {}):
 				hurt = 12
 				burst("hurt",old_p-Vector2(0,24))
 			"miss": sound_requested.emit("parry_miss")
-			"roar": sound_requested.emit("boss_roar")
+			"roar":
+				sound_requested.emit("boss_roar")
+				shockwave(f.b-Vector2(0,40))
+				fx.ring(f.b-Vector2(0,40),150,SILVER,26,1.0,6)
+				fx.spray(Vector2(f.b.x,f.cfg.floor),Vector2.UP,24,5,1.4,SKY,"smoke",30)
 			"critical": burst("critical",f.b-Vector2(0,f.boss.cfg.height*0.6),20)
 			"thunder":
 				sound_requested.emit("bolt")
 				burst("thunder",f.b,12)
 			"reflected": sound_requested.emit("hit_heavy")
 			"bolt","spark","blade","current": sound_requested.emit("bolt")
-			"clang","crack": sound_requested.emit("parry_guard")
+			"clang":
+				sound_requested.emit("parry_guard")
+				freeze = maxi(freeze,5)
+				var plate_ = f.b+Vector2(f.boss.face*24,-34)
+				fx.ring(plate_,30,GOLD,12)
+				fx.spray(plate_,Vector2(f.boss.face,-0.3),18,7,0.9,GOLD)
+			"crack": sound_requested.emit("parry_guard")
 			"lantern","curse_on","flame": sound_requested.emit("lantern")
 			_: sound_requested.emit("boss_attack")
 		if event in ["perfect","block"]:
@@ -216,7 +237,7 @@ func advance_frame(held := {}):
 				contact = Vector2(30,-28)
 			contact.x *= f.face
 			burst(event,f.p+contact.round(),24)
-		elif event in ["miss","slam","roar","stun"]:
+		elif event in ["miss","stun"]:
 			burst(event,f.p if event=="miss" else f.b,24)
 	if f.hp <= 0 or f.boss.hp <= 0:
 		result = "승리" if f.hp > 0 else "패배"
@@ -224,6 +245,28 @@ func advance_frame(held := {}):
 		concluded()
 	queue_redraw()
 
+
+const RUSHES = ["rush","rush2","dash","dash2","dive","glide"]
+
+# Bosses start their arcs on the very frame the hit can land.
+func boss_swing(event):
+	var g = f.boss
+	var key = event
+	if g.get("poses")!=null:
+		key = Pose.attack(event,g.index)
+	elif event in ["bite2","bite3"]:
+		key = "bite"
+	var extra = {"holds":event} if event in RUSHES else {}
+	fx.swing("boss",key,f.b,g.face,90 if extra else mini(12,int(g.beat.get("active",4))),g.beat.get("radius",g.beat.get("width",60)),extra)
+	if event in ["slam","pounce","burrow","blast","blades","duel","dive"]:
+		shockwave(f.b-Vector2(0,10))
+		jolt("strong" if event in ["blast","slam"] else "medium",Vector2.DOWN)
+	elif event in ["chop","cut_late","rise","hunt","tail","spin","dash","dash2","rush","rush2"]:
+		jolt("weak",Vector2(g.face,0))
+
+func shockwave(at):
+	wave_at = at
+	wave = 15
 
 # What the hero visibly wears.
 func look():
@@ -261,6 +304,13 @@ func connect_hit():
 		burst(id,at)
 	else:
 		burst("hit" if light else "heavy",at)
+	fx.spray(at,(dir+Vector2(0,-0.35)).normalized(),8 if light else 22,5 if light else 8,0.7,w.tint,"spark",15 if light else 20)
+	if not light:
+		fx.ring(at,44,w.tint,14)
+		fx.flare(at,56,w.tint,8)
+		fx.spray(at,(dir+Vector2(0,-0.6)).normalized(),8,6,0.8,RUST,"chip",30)
+	if id in ["smash3","collapse","shadow","charged"]:
+		invert = 2
 	effects.append({"kind":"impact","at":at,"life":18,"duration":18,"dir":dir,"strong":not light,"color":w.tint,"seed":f.time})
 	var cue = "hit_light"
 	if skill:
@@ -299,6 +349,8 @@ func age_effects():
 	shake = maxi(0,shake-1)
 	punch = maxi(0,punch-1)
 	split = maxi(0,split-1)
+	wave = maxi(0,wave-1)
+	fx.step(self)
 	hit_age += 1
 	if hit_age>4:
 		nudge = 0
@@ -314,7 +366,8 @@ func _draw():
 	lights.clear()
 	glow.queue_redraw()
 	overlay.queue_redraw()
-	filter.visible = invert>0 or split>0 or result=="패배"
+	filter.visible = invert>0 or split>0 or wave>0 or result=="패배"
+	filter.material.set_shader_parameter("mono",result=="패배")
 	filter.material.set_shader_parameter("invert",invert>0)
 	filter.material.set_shader_parameter("split",ceilf(split/4.0) if result=="" else 0.0)
 	var g = f.boss
@@ -326,6 +379,8 @@ func _draw():
 	var zoom = (1+0.13*sin(PI*g.roar/g.cfg.roar))*(1+feel.zoom*sin(PI*punch/feel.zoom_ticks))
 	scale = Vector2.ONE*zoom
 	position = (-f.b*(zoom-1)).round()+ shake_offset()
+	var center = wave_at*zoom+position
+	filter.material.set_shader_parameter("wave",Vector4(center.x,center.y,8+(15-wave)*10,6.0*wave/15 if not result else 0.0))
 	for layer in [overlay,filter]:
 		layer.scale = Vector2.ONE/zoom
 		layer.position = -position/zoom
@@ -343,32 +398,39 @@ func _draw():
 		reach = w.stats.reach+recovery*3
 	if w.config.has("id"):
 		hero.white_hot = w.move=="collapse"
-	hero.bake(Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),reach)
-	knight.bake(g.pose(f,marching,stage if result=="승리" else 0),f.time-g.intro,0,false,false)
-	if not dead and (g.active or f.time==g.finish):
-		g.trail(self,f.b)
+	settle()
+	hero.bake(blend("hero",Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),[w.move,w.charging,f.guard>=0,guarding>0,hurt>0,f.grounded,f.time-f.roll_at<f.cfg.roll,f.drink_until>0,f.miss_until>f.time,w.stance_until>f.time,walking],0.3 if hurt else 0.52),f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),reach)
+	knight.bare = g.get("unarmed")==true
+	var striking = g.id!="" and not g.warn
+	var body = g.pose(f,marching,stage if result=="승리" else 0)
+	if body is Dictionary:
+		# Loose parts trail behind: robe and hair, or the tail.
+		if body.has("sway"):
+			body.sway += boss_sway.x*0.9
+		elif body.has("tail"):
+			body.tail += boss_sway.y*1.6
+	knight.bake(blend("boss",body,[g.id,g.index,body is Dictionary and g.warn>0,g.stun>0,g.reel>0,g.roar>0,g.intro>0,g.get("panting"),marching],0.4 if striking else 0.76),f.time-g.intro,0,false,false)
+	fx.back(self)
 	var jitter = Vector2(nudge+(shake%2 if not freeze else freeze%2)*signf(nudge),0)
 	if training:
 		draw_dummy()
 	else:
-		knight.paint(self,f.b+jitter,g.face,Color(10,10,10) if blink else Color.WHITE)
+		knight.paint(self,f.b+jitter,g.face,Color(10,10,10) if blink else lit(f.b))
+		for spot in g.get("decoys") if g.get("decoys")!=null else []:
+			knight.paint(self,spot,1 if f.p.x>=spot.x else -1,lit(spot))
 	if ghosts and not dead:
 		var n = 4 if slow else 2
 		for i in range(n,0,-1):
 			var pos = ghosts[mini(ghosts.size()-1,2*i-1)]
 			hero.paint(self,pos,face,Color(0.25,2.5,2.4,0.68-i*0.12))
 	w.paint_extra(self,f)
-	if w.move and w.age>w.stats.wind and w.age<=w.stats.wind+w.stats.active+(3 if struck==w.move else 0) and dead<9:
-		w.trail(self,f.p,face)
-		if struck==w.move:
-			# A trail that connected burns brighter.
-			for beam in lights.slice(-4):
-				lights.append(beam)
 	if w.move!="shadow" or w.age>w.stats.wind:
 		var lift = Vector2.ZERO
 		if w.move=="d5":
 			lift.y = -roundf(14*sin(PI*minf(1,w.age/(w.stats.wind+w.stats.active))))
-		hero.paint(self,f.p+lift,face,Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else Color.WHITE,f.dodge_grade()>0)
+		hero.paint(self,f.p+lift,face,Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else lit(f.p),f.dodge_grade()>0)
+	if dead<60:
+		fx.front(self)
 	if (w.charging or w.stance_until>f.time) and not result and not w.config.has("id"):
 		var at = hero.world(f.p,face,hero.grip if w.charging else hero.tip)
 		var size = 3+f.time%5
@@ -377,6 +439,90 @@ func _draw():
 		halo(at,SILVER,size*2)
 		T.star(self,at,SILVER,size)
 	feedback()
+
+# A change of pose never jumps: the old pose fades out over a few ticks.
+func blend(who,pose,key,rate):
+	var s = posed.get(who)
+	if result or s==null:
+		posed[who] = {"key":key,"off":null,"out":pose,"time":f.time}
+		return pose
+	if s.time==f.time and s.key==key:
+		return s.out
+	if s.key!=key:
+		s.off = apart(s.out,pose)
+		s.key = key
+	if s.off!=null:
+		s.off = shrink(s.off,rate)
+		pose = joined(pose,s.off)
+	s.out = pose
+	s.time = f.time
+	return pose
+
+func apart(a,b):
+	if a is Dictionary:
+		var out = {}
+		for key in b:
+			if key!="hide" and a.has(key) and not b[key] is bool:
+				out[key] = apart(a[key],b[key])
+		return out
+	if a is Array:
+		var out = []
+		for i in mini(a.size(),b.size()):
+			var d = apart(a[i],b[i])
+			# Index 4 of a fighter's pose is the blade angle: take the short way round.
+			out.append(wrapf(d,-180,180) if i==4 and b.size()==11 else d)
+		return out
+	return a-b
+
+func shrink(d,rate):
+	if d is Dictionary:
+		for key in d:
+			d[key] = shrink(d[key],rate)
+		return d
+	if d is Array:
+		return d.map(func(x): return shrink(x,rate))
+	return d*rate
+
+func joined(pose,d):
+	if pose is Dictionary:
+		var out = pose.duplicate()
+		for key in d:
+			if out.has(key):
+				out[key] = joined(out[key],d[key])
+		return out
+	if pose is Array:
+		var out = []
+		for i in pose.size():
+			var v = joined(pose[i],d[i]) if i<d.size() else pose[i]
+			out.append(roundi(v) if pose.size()==11 else v)
+		return out
+	return pose+d
+
+# Scarf, cape, robe and tail hang on a soft spring and swing after the body stops.
+func settle():
+	if sway_time==f.time or not hero:
+		return
+	sway_time = f.time
+	for who in 2:
+		var now = f.p if who==0 else f.b
+		var moved = now-last_at[who]
+		last_at[who] = now
+		if moved.length()>40:
+			moved = Vector2.ZERO
+		var goal = Vector2(-moved.x*(f.face if who==0 else f.boss.face),-moved.y)*1.7
+		goal = goal.clamp(Vector2(-11,-9),Vector2(9,9))
+		spring[who] = (spring[who]+(goal-swing_of[who])*0.2)*0.8
+		swing_of[who] += spring[who]
+	hero.sway = swing_of[0].round()
+	boss_sway = swing_of[1]
+	knight.sway = swing_of[1].round()
+
+# Flashes light up whoever stands near them.
+func lit(pos):
+	var k = 0.0
+	for s in fx.flares:
+		k = maxf(k,(1-float(s.age)/s.life)*clampf(1-s.p.distance_to(pos-Vector2(0,24))/(s.r*1.8),0,1))
+	return Color.WHITE.lerp(Color(1.9,1.8,1.6),k)
 
 func draw_dummy():
 	pass
@@ -419,8 +565,6 @@ func impact(fx,age):
 		else:
 			draw_line(p.round(),(p-v*1.6).round(),Color.WHITE if age<5 else GOLD,1)
 	if fx.strong:
-		draw_arc(at,8+age*3.2,0,TAU,44,Color(INK,1-age/18.0),4)
-		draw_arc(at,8+age*3.2,0,TAU,44,Color(fx.color,1-age/18.0),2)
 		particles(Vector2(at.x,f.cfg.floor),age,8,SKY,"dust")
 
 func caption(at,word,c,size=12):
@@ -446,17 +590,6 @@ func feedback():
 		var at = fx.at
 		var age = fx.get("duration",25)-fx.life
 		match fx.kind:
-			"line":
-				var power = fx.life/10.0
-				var a = at-fx.delta
-				if fx.delta.y < -40:
-					a = at-fx.delta*minf(1,(f.cfg.floor-at.y)/-fx.delta.y)
-				var b = at+fx.delta
-				if fx.life>=7:
-					draw_line(a,b,Color("f3fcff",power),2)
-				lights.append([a,b,Color(SILVER,0.32*power),6])
-				lights.append([a,b,Color(SILVER,0.19*power),13])
-				lights.append([a,b,Color(SILVER,0.08*power),21])
 			"damage": number(at,fx.amount,age,fx.counter)
 			"impact": impact(fx,age)
 			"milestone":
@@ -472,7 +605,6 @@ func feedback():
 				lights.append([path,Color(SILVER,0.3*(1-age/12.0)),12])
 			"evade": caption(f.p-Vector2(0,68),"완벽 회피",JADE)
 			"stun": caption(at-Vector2(0,126),"그로기!",GOLD,24)
-			"roar": draw_arc(at-Vector2(0,40),5+age*4,0,TAU,48,SILVER,2)
 			"miss":
 				var center = f.p-Vector2(0,62)
 				var start = age*0.5
@@ -486,8 +618,6 @@ func feedback():
 				particles(at,age,5,RUST,"rust")
 				if age<8:
 					particles(at,age,5,Color("f3fcff"),"spark")
-				if fx.kind=="heavy":
-					draw_arc(at,6+age*2,0,TAU,40,SILVER,2)
 			"perfect","block":
 				var perfect = fx.kind=="perfect"
 				var c = GOLD if perfect else SILVER
@@ -513,14 +643,14 @@ func foreground():
 	if result=="":
 		var tip = knight.world(f.b,g.face,knight.tip)
 		if g.warn and g.area.has_area():
-			T.paint(overlay,g.beat.color,g.area,g.warn,tip,f.time)
+			T.paint(overlay,g.beat.color,g.area,g.warn,tip,f.time,1-float(g.warn)/g.duration,f.b.x)
 			if g.id=="slam":
 				T.paint(overlay,g.beat.color,g.wave,g.warn,tip,f.time)
 		g.omen(overlay,f)
 		for item in g.zones:
 			T.zone(overlay,item,f.time)
 		for shot in g.shots:
-			T.paint(overlay,"white_shot" if shot.get("mine",false) else shot.data.color,shot.rect,0,Vector2.ZERO,f.time)
+			T.shot(overlay,shot,f.time)
 	if debug:
 		diagnostics()
 	hud()

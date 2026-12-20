@@ -11,7 +11,7 @@ static func star(canvas, point, color, size):
 	canvas.draw_line(point - Vector2(0,size), point + Vector2(0,size), color)
 	canvas.draw_rect(Rect2(point - Vector2.ONE, Vector2(3,3)), color)
 
-static func paint(canvas, kind, rect: Rect2, left, tip, tick):
+static func paint(canvas, kind, rect: Rect2, left, tip, tick, ready=1.0, from=null):
 	var c = COLORS[kind]
 	var center = rect.get_center().round()
 	if kind=="white_shot":
@@ -31,7 +31,16 @@ static func paint(canvas, kind, rect: Rect2, left, tip, tick):
 		canvas.draw_rect(rect, Color.WHITE)
 		star(canvas, tip.clamp(Vector2(7,43),Vector2(472,262)), Color.WHITE, 7)
 		return
-	canvas.draw_rect(rect, Color(c, 0.4))
+	# The warned area fills from the attacker's side; full means now.
+	canvas.draw_rect(rect, Color(c, 0.4 if ready>=1 else 0.2))
+	if ready<1:
+		var grown = rect
+		grown.size.x = roundf(rect.size.x*ready)
+		if from!=null and from>=rect.end.x-4:
+			grown.position.x = rect.end.x-grown.size.x
+		elif from!=null and from>rect.position.x+4:
+			grown.position.x = lerpf(clampf(from,rect.position.x,rect.end.x),rect.position.x,ready)
+		canvas.draw_rect(grown, Color(c, 0.24))
 	if kind == "red":
 		canvas.draw_rect(rect, c, false, 1)
 	elif kind == "purple":
@@ -63,6 +72,9 @@ static func zone(canvas,item,tick):
 		canvas.draw_arc(Vector2(x,r.end.y-2),9-5.0*item.warn/item.total,PI,TAU,10,c,2)
 		canvas.draw_rect(Rect2(x-9,r.end.y-1,18,2),c)
 		return
+	if item.warn and item.data.get("look","")=="current":
+		paint(canvas,"purple",r,item.warn,Vector2(240,r.position.y),tick,1-float(item.warn)/item.total,r.position.x)
+		return
 	if item.warn:
 		var near = flash(item.warn)
 		canvas.draw_rect(r,Color(Color.WHITE if near else c,0.75 if near else 0.14+0.16*(1-float(item.warn)/item.total)))
@@ -73,6 +85,42 @@ static func zone(canvas,item,tick):
 			canvas.draw_line(Vector2(r.position.x+3,y-4),Vector2(r.get_center().x,y),c)
 			canvas.draw_line(Vector2(r.end.x-3,y-4),Vector2(r.get_center().x,y),c)
 		return
+	var age = item.get("life",0)
+	match item.data.get("look","bolt"):
+		"blade":
+			var up = 1-0.5*float(maxi(0,4-age))/4
+			for i in 3:
+				var x = r.position.x+4+i*8
+				var high = r.size.y*[0.75,1.0,0.65][i]*up
+				var lean = (i-1)*4
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-5,r.end.y),Vector2(x+lean,r.end.y-high-3),Vector2(x+5,r.end.y)]),Color("2e222f"))
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-3,r.end.y),Vector2(x+lean,r.end.y-high),Vector2(x+3,r.end.y)]),c)
+				canvas.draw_line(Vector2(x,r.end.y),Vector2(x+lean,r.end.y-high),Color.WHITE)
+			return
+		"flame":
+			# Three tongues of fire, each a wavering spire.
+			var rise = minf(1,age/5.0+0.3)
+			for k in [[0.62,1.0,Color("2e222f",0.7)],[0.52,0.96,c],[0.34,0.74,c.lerp(Color.WHITE,0.55)],[0.17,0.5,Color.WHITE]]:
+				var left_ = PackedVector2Array()
+				var right_ = PackedVector2Array()
+				for i in 13:
+					var u = i/12.0
+					var bend = sin(tick*0.45-u*7.0)*5.0*u+sin(tick*0.8-u*13.0)*2.0*u
+					var half = maxf(0.6,r.size.x*k[0]*pow(1-u,0.6)*(1+0.22*sin(tick*0.6-u*11.0)))
+					var mid = Vector2(r.get_center().x+bend,r.end.y-r.size.y*k[1]*rise*u)
+					left_.append(mid-Vector2(half,0))
+					right_.append(mid+Vector2(half,0))
+				for i in 12:
+					canvas.draw_primitive(PackedVector2Array([left_[i],right_[i],right_[i+1],left_[i+1]]),PackedColorArray([k[2],k[2],k[2],k[2]]),PackedVector2Array())
+			return
+		"current":
+			canvas.draw_rect(r,Color(c,0.5))
+			for k in 2:
+				var line = PackedVector2Array()
+				for i in 41:
+					line.append(Vector2(r.position.x+i*12,r.get_center().y+sin(i*7.3+tick*2.1+k*2)*r.size.y*0.5).round())
+				canvas.draw_polyline(line,Color.WHITE if k else c.lerp(Color.WHITE,0.4),2)
+			return
 	var points = PackedVector2Array()
 	var steps = maxi(2,int(r.size.y/18))
 	for i in steps+1:
@@ -80,6 +128,9 @@ static func zone(canvas,item,tick):
 	canvas.draw_rect(r,Color(c,0.25))
 	canvas.draw_polyline(points,c,7)
 	canvas.draw_polyline(points,Color.WHITE,3)
+	for i in range(1,points.size()-1,2):
+		var way = 1 if (i+tick/2)%2 else -1
+		canvas.draw_polyline(PackedVector2Array([points[i],points[i]+Vector2(way*9,7),points[i]+Vector2(way*13,16)]),c.lerp(Color.WHITE,0.5),1)
 	canvas.draw_rect(Rect2(r.position.x,r.end.y-3,r.size.x,3),Color.WHITE)
 
 # A round blast: the disc fills as the moment comes closer.
@@ -156,3 +207,74 @@ static func crumble(canvas,ledge,ready,tick):
 		var x = lerpf(ledge[0]+6,ledge[1]-6,i/6.0)
 		canvas.draw_line(Vector2(x,ledge[2]),Vector2(x+3*(i%3-1),ledge[2]+8*ready),Color("181d30"),2)
 		canvas.draw_rect(Rect2(x+shake_,ledge[2]+8+posmod(tick*2+i*9,30),2,2),Color("ab947a"))
+
+# Shots keep their warning colour and shape; the tail shows where they came from.
+static func shot(canvas,item,tick):
+	var mine = item.get("mine",false)
+	var at = item.rect.get_center()
+	var v = item.velocity
+	var kind = "white" if mine else item.data.color
+	var c = COLORS.yellow if mine else COLORS[kind]
+	var r = minf(item.rect.size.x,item.rect.size.y)/2
+	var look = item.data.get("look","lantern")
+	var dark = Color("2e222f")
+	var dir = v.normalized()
+	if look=="lantern" or look=="orb":
+		for i in range(5,0,-1):
+			var p = at-v*i*1.5+dir.orthogonal()*sin(tick*0.5+i*1.1)*i*0.45
+			canvas.draw_circle(p.round(),maxf(1,r*(1-i*0.15)),Color(c,0.34-i*0.05))
+	match look:
+		"wave":
+			var f = signf(v.x)
+			for k in [[3.0,dark],[0.0,c],[-4.0,Color.WHITE]]:
+				var points = PackedVector2Array()
+				for i in 9:
+					var u = i/8.0*2-1
+					points.append(at+Vector2(f*(9-16*u*u+k[0]*0.6),u*(item.rect.size.y/2+k[0])))
+				for i in range(8,-1,-1):
+					var u = i/8.0*2-1
+					points.append(at+Vector2(f*(0-8*u*u-k[0]*0.8),u*(item.rect.size.y/2+k[0])))
+				canvas.draw_colored_polygon(points,k[1])
+			for i in 5:
+				var y = at.y+(i-2)*9
+				canvas.draw_line(Vector2(at.x-f*8,y),Vector2(at.x-f*(20+(i*13+tick*3)%18),y),Color(c,0.6))
+		"rift":
+			var f = signf(v.x)
+			for i in 5:
+				var x = at.x-f*(i*11-8)
+				var high = (26-i*5)*(0.7+0.3*absf(sin(tick*0.9+i*2)))
+				var y = item.rect.end.y+1
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-7,y),Vector2(x+f*5,y-high-3),Vector2(x+7,y)]),dark)
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-5,y),Vector2(x+f*4,y-high),Vector2(x+4,y)]),c if i else c.lerp(Color.WHITE,0.4))
+		"sword","scythe":
+			var spin = Vector2.RIGHT.rotated(tick*0.75*signf(v.x+0.01))
+			for i in 4:
+				var old = spin.rotated(-i*0.4*signf(v.x+0.01))
+				canvas.draw_line(at-old*(20 if i else 21),at+old*21,Color(c,0.4-i*0.09),5)
+			canvas.draw_line(at-spin*19,at+spin*21,dark,6)
+			canvas.draw_line(at-spin*19,at+spin*21,c,4)
+			canvas.draw_line(at-spin*10,at+spin*20,Color("eef4f2"),2)
+			if look=="scythe":
+				var hook = PackedVector2Array()
+				for i in 8:
+					hook.append(at+spin*20+(Vector2.RIGHT.rotated(i*0.32)*18-Vector2(18,0)).rotated(spin.angle()+PI/2))
+				canvas.draw_polyline(hook,dark,6)
+				canvas.draw_polyline(hook,Color("f2e2a0"),3)
+			canvas.draw_arc(at,23,tick*0.75,tick*0.75+2.0,12,c,1)
+		_:
+			if mine:
+				canvas.draw_circle(at,6,c)
+				canvas.draw_circle(at,4,Color.WHITE)
+				return
+			paint(canvas,kind,item.rect,0,Vector2.ZERO,tick)
+			if at.x<r or at.x>480-r:
+				return
+			# A bright heart with a flickering flame keeps it alive.
+			canvas.draw_circle(at,maxf(1,r*0.5),c.lerp(Color.WHITE,0.65))
+			canvas.draw_rect(Rect2((at-dir*r*0.4).round()+Vector2(-1,-r-1-(tick/3+int(at.x))%3),Vector2(2,3)),c.lerp(Color.WHITE,0.4))
+			if look=="orb":
+				for i in 3:
+					var ray = Vector2.RIGHT.rotated(tick*0.4+i*2.1)
+					canvas.draw_polyline(PackedVector2Array([at+ray*r*0.5,at+ray.rotated(0.5)*r,at+ray*(r+5)]),Color.WHITE,1)
+			if item.has("delay"):
+				canvas.draw_arc(at,r+2+item.delay*0.3,0,TAU,20,Color(c,0.8),1)

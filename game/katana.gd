@@ -120,12 +120,3 @@ func tick(f):
 
 func sheathed():
 	return charging or (move in ["draw","charged","flash"] and age<=stats.wind)
-
-func trail(canvas,pos,face):
-	var tier = level if move=="flash" else 0
-	for i in tier:
-		canvas.hero.paint(canvas,pos-Vector2(face*15*(i+1),0),face,Color(2,2,2,0.45-i*0.11))
-	if move in ["draw","charged","flash"]:
-		canvas.smear(pos,face,move,stats.reach,tier)
-	else:
-		canvas.slash(pos,face,move,stats.reach)

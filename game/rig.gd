@@ -35,6 +35,9 @@ var last_tick := -999
 var history := []
 var key := []
 var joints := []
+# Extra swing of scarf or cape, in pixels.
+var sway := Vector2.ZERO
+var bare := false
 
 func _init(knight := false):
 	big = knight
@@ -247,7 +250,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 			history.pop_back()
 		lag = history.back()+roundf(2*sin((t-2)*0.27))
 		last_tick = t
-	var next = [p,spin,drink,short_blade,sheathed,lag,reach]
+	var next = [p,spin,drink,short_blade,sheathed,lag,reach,sway,bare]
 	if key == next:
 		return
 	key = next
@@ -275,6 +278,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 		blade = clampi(roundi((reach+ORIGIN.x-grip.x)/edge.x)-2,14,blade)
 	tip = (grip+edge*blade).round()
 	var tail = point((-21 if big else -14)-lag*0.6,h-9 if big else h+12+lag*0.35)
+	tail += sway
 	tail.y = minf(tail.y,ORIGIN.y-9 if big else ORIGIN.y-3)
 	if big:
 		for radius in [3,2]:
@@ -330,7 +334,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 	if sheathed:
 		bone(grip,grip+Vector2(7,-3),1,Color("694f62"))
 		stroke(grip-Vector2(1,3),grip+Vector2(1,3),0,LIGHT)
-	else:
+	elif not bare:
 		sword(edge)
 		var family = worn("weapon")
 		if family:
@@ -430,5 +434,11 @@ func paint(canvas,pos,face,tint,outline := false):
 	if outline:
 		for d in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			canvas.draw_texture(texture,d-ORIGIN,Color(9,9,9))
-	canvas.draw_texture(texture,-ORIGIN,tint)
+	var deep = pos.y-canvas.f.cfg.floor
+	if deep>1:
+		# Underground parts stay hidden.
+		var rows = clampf(ORIGIN.y-deep+3,0,240)
+		canvas.draw_texture_rect_region(texture,Rect2(-ORIGIN,Vector2(256,rows)),Rect2(0,0,256,rows),tint)
+	else:
+		canvas.draw_texture(texture,-ORIGIN,tint)
 	canvas.draw_set_transform(Vector2.ZERO)

@@ -43,6 +43,28 @@ static func mix_pose(a,b,t):
 		out.append(roundi(lerpf(a[i],b[i],clampf(t,0,1))))
 	return out
 
+# Like mix_pose, but the upper body may swing past its goal; planted feet never do.
+static func beyond(a,b,t):
+	var out = []
+	for i in a.size():
+		out.append(roundi(lerpf(a[i],b[i],t if i<7 else clampf(t,0,1))))
+	return out
+
+# Coil, snap, follow through, settle.
+static func swing(rest,ready,strike,age,wind,active,end):
+	if age<=wind:
+		var x = float(age)/maxf(1,wind)
+		return beyond(rest,ready,(1-pow(1-x,3))*(1+0.07*x))
+	if age<=wind+active:
+		var x = float(age-wind)/active
+		return beyond(ready,strike,0.45+0.55*(1-pow(1-x,2.4)))
+	var y = clampf(float(age-wind-active)/maxf(1,end),0,1)
+	if y<0.3:
+		return beyond(ready,strike,1+0.11*sin(PI*y/0.3))
+	var done = strike.duplicate()
+	done[4] = roundi(rest[4]+wrapf(done[4]-rest[4],-180,180))
+	return beyond(done,rest,smoothstep(0,1,(y-0.3)/0.7))
+
 static func walk(t, moving, base):
 	var p = base.duplicate()
 	if moving:
@@ -107,16 +129,12 @@ static func stance(f,moving,death,hurt,guarding):
 		var pair = w.poses[w.move]
 		var s = w.stats
 		var age = w.age-s.wind
-		if age <= 0:
-			return mix_pose(REST,pair[0],1 if pair[0]==LOW or w.move=="counter" else 0.5+0.5*w.age/s.wind)
-		if age <= s.active:
-			var p = mix_pose(pair[0],pair[1],0.35+0.65*age/s.active)
-			if pair[0]==LOW or w.move=="flash":
-				p = pair[1]
-			return p
-		var finish = pair[1].duplicate()
-		finish[4] = wrapi(finish[4],-180,180)
-		return mix_pose(finish,REST,(age-s.active-2)/(s.end-2))
+		# Draw cuts leave the sheath in a single frame.
+		if age<=0 and (pair[0]==LOW or w.move=="counter"):
+			return pair[0]
+		if age>0 and age<=s.active and (pair[0]==LOW or w.move=="flash"):
+			return pair[1]
+		return swing(REST,pair[0],pair[1],w.age,s.wind,s.active,s.end)
 	if f.drink_until:
 		var i = mini(7,int(8*(1-(f.drink_until-t)/f.cfg.drink)))
 		return mix_pose(REST,[20,-4,10,16,24,1,39,6,0,-6,0],[0.2,0.53,0.82,1,0.96,0.91,0.64,0.35][i])
@@ -154,14 +172,28 @@ static func knight(f,moving,death):
 		var pair = g.poses[attack(g.id,g.index)]
 		if g.warn:
 			var start = g.poses[attack(g.last,g.index-1)][1] if g.index else KNIGHT
-			var rate = 3.0 if g.id=="slam" else 1.6
-			return mix_pose(start,pair[0],(1.0-float(g.warn)/g.duration)*rate)
-		if g.id=="rush":
+			var x = 1.0-float(g.warn)/g.duration
+			var rate = 2.4 if g.id=="slam" else 1.35
+			# He settles into the stance, then coils a little deeper right before the blow.
+			return beyond(start,pair[0],(1-pow(1-minf(1,x*rate),3))*(1+0.1*smoothstep(0.7,1,x)))
+		if g.id=="spin":
+			var p = pair[1].duplicate()
+			var turn = g.active*0.8
+			p[2] = roundi(cos(turn)*17)
+			p[5] = -p[2]
+			p[4] = roundi(rad_to_deg(turn))
+			p[1] = roundi(sin(turn)*6)
+			return p
+		if g.id.begins_with("rush"):
 			var p = pair[1].duplicate()
 			p[7] = roundi(14*cos(g.active*0.7))
 			p[9] = -p[7]
 			return p
-		return mix_pose(pair[0],pair[1],0.42+0.58*g.active/g.beat.active)
-	if f.time-g.finish < 15:
-		return mix_pose(g.poses[attack(g.last,g.index-1)][1],KNIGHT,(f.time-g.finish)/14.0)
+		return beyond(pair[0],pair[1],0.5+0.5*(1-pow(1-minf(1,float(g.active)/mini(6,int(g.beat.active))),2.4)))
+	if f.time-g.finish < 22 and g.last:
+		var pair = g.poses[attack(g.last,g.index-1)]
+		var y = (f.time-g.finish)/22.0
+		if y<0.3:
+			return beyond(pair[0],pair[1],1+0.09*sin(PI*y/0.3))
+		return beyond(pair[1],KNIGHT,smoothstep(0,1,(y-0.3)/0.7))
 	return walk(f.time,moving,KNIGHT)

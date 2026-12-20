@@ -340,13 +340,15 @@ func rigs():
 		var rig = g.create_rig()
 		var states = [func(): pass,func(): g.stun = 9,func(): g.roar = 9,func(): g.reel = 9]
 		for id in g.cfg.beats:
-			if id!="spark":
+			if id not in ["spark","wisp","mirror"]:
 				states.append(func():
 					g.id = id
+					g.beat = g.cfg.beats[id]
 					g.duration = 30
 					g.warn = 12)
 				states.append(func():
 					g.id = id
+					g.beat = g.cfg.beats[id]
 					g.warn = 0)
 		for set_ in states:
 			g.stun = 0

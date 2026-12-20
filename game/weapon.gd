@@ -38,9 +38,6 @@ func sheathed():
 func create_rig():
 	return preload("res://rig.gd").new()
 
-func trail(canvas,pos,face):
-	canvas.smear(pos,face,move,box.size.x)
-
 func movement():
 	return 1.0 if not move and not charging else 0.0
 

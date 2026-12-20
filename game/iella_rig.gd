@@ -29,10 +29,26 @@ static func pose(g,f,death):
 		return p
 	var ready = 1.0-float(g.warn)/maxi(1,g.duration) if g.warn else 1.0
 	match g.id:
-		"spiral","festival": p.merge({"staff":Vector2(8,-50).lerp(Vector2(13,-54),ready),"angle":-90.0+18*sin(t*0.25),"free":Vector2(-19,-40),"lean":-3.0,"light":0.8+ready*0.7},true)
+		"spiral","spiral_back","festival","ring": p.merge({"staff":Vector2(8,-50).lerp(Vector2(13,-54),ready),"angle":-90.0+18*sin(t*0.25),"free":Vector2(-19,-40),"lean":-3.0,"light":0.8+ready*0.7},true)
 		"homing": p.merge({"staff":Vector2(20,-38),"angle":-50.0 if g.warn else -18.0,"free":Vector2(16,-44) if g.warn else Vector2(24,-34),"lean":4.0,"light":1.3},true)
-		"curse","rain": p.merge({"staff":Vector2(14,-46) if g.warn else Vector2(19,-26),"angle":-100.0 if g.warn else -60.0,"free":Vector2(-16,-50),"light":1.2},true)
+		"curse","rain","pillar","collapse": p.merge({"staff":Vector2(14,-46) if g.warn else Vector2(19,-26),"angle":-100.0 if g.warn else -60.0,"free":Vector2(-16,-50),"light":1.2},true)
 		"drain": p.merge({"staff":Vector2(16,-34),"angle":-90.0,"free":Vector2(20,-28),"lean":5.0,"light":1.5},true)
+		"fan":
+			# A wide flick of the staff with every volley.
+			var beat_ = fposmod(g.active/g.beat.every,1.0) if not g.warn else 0.0
+			p.merge({"staff":Vector2(-12,-44) if g.warn else Vector2(22-beat_*10,-36-beat_*10),"angle":-140.0 if g.warn else lerpf(-8,-70,beat_),"free":Vector2(16,-30) if g.warn else Vector2(-16,-34),"lean":-5.0 if g.warn else 7.0-beat_*6,"light":1.2},true)
+		"clones","blink": p.merge({"staff":Vector2(15,-48),"angle":-96.0+8*sin(t*0.3),"free":Vector2(-17,-30),"lean":-2.0,"light":1.4},true)
+		"bounce": p.merge({"staff":Vector2(-6,-52) if g.warn else Vector2(20,-30),"angle":-120.0 if g.warn else -30.0,"free":Vector2(18,-46) if g.warn else Vector2(22,-40),"lean":-5.0 if g.warn else 6.0,"light":1.3},true)
+		"beam":
+			var aim = rad_to_deg(g.ray) if g.face>0 else 180-rad_to_deg(g.ray)
+			p.merge({"staff":Vector2(14,-34),"angle":wrapf(aim,-200,160)*0.4-10,"free":Vector2(18,-28),"lean":5.0*sin(g.active*0.05),"light":1.7},true)
+		"chain": p.merge({"staff":Vector2(10,-48),"angle":-100.0,"free":Vector2(24,-34) if g.warn else Vector2(6,-30),"lean":3.0 if g.warn else -6.0,"light":1.2},true)
+		"glide":
+			p.merge({"staff":Vector2(-14,-30) if g.warn else Vector2(23,-30),"angle":-160.0 if g.warn else -6.0,"free":Vector2(-6,-36) if g.warn else Vector2(-18,-30),"lean":-7.0 if g.warn else 13.0,"light":1.5,"blade":true,"sway":10.0 if not g.warn else 0.0},true)
+		"boomerang":
+			p.merge({"staff":Vector2(-13,-44) if g.warn else Vector2(22,-32),"angle":-155.0 if g.warn else 0.0,"free":Vector2(14,-30) if g.warn else Vector2(-14,-34),"lean":-7.0 if g.warn else 9.0,"light":1.4,"blade":g.warn>0},true)
+		"grab":
+			p.merge({"staff":Vector2(-10,-34),"angle":-100.0,"free":Vector2(-8,-46) if g.warn else Vector2(25,-30),"lean":-6.0 if g.warn else 12.0,"light":0.6},true)
 		"scythe":
 			if g.warn:
 				p.merge({"staff":Vector2(-13,-42),"angle":-150.0,"free":Vector2(-4,-36),"lean":-6.0,"light":1.3,"blade":true},true)

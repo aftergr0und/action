@@ -373,6 +373,5 @@ func create_rig():
 func pose(f,moving,death):
 	return preload("res://poses.gd").knight(f,moving,death)
 
-func trail(_canvas,_pos): pass
 func omen(_canvas,_f): pass
 func scenery(canvas,f): canvas.courtyard(f)

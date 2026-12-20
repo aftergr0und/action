@@ -267,12 +267,6 @@ func pose(f,_moving,death):
 func scenery(canvas,f):
 	preload("res://scenery.gd").lighthouse(canvas,f)
 
-func trail(canvas,pos):
-	if id=="scythe" or (active==0 and last=="scythe"):
-		canvas.draw_set_transform(pos.round(),0,Vector2(face,1))
-		canvas.crescent(Vector2(8,-32),62,-120,48,Color("e6dca0"),16)
-		canvas.draw_set_transform(Vector2.ZERO)
-
 func omen(canvas,f):
 	var P2 = preload("res://telegraph.gd")
 	var ready = 1-float(warn)/duration if warn else 1.0

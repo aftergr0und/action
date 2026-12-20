@@ -184,22 +184,6 @@ func pose(f,moving,death):
 func scenery(canvas,f):
 	preload("res://scenery.gd").summit(canvas,f)
 
-func trail(canvas,pos):
-	var move = id if active else last
-	canvas.draw_set_transform(pos.round(),0,Vector2(face,1))
-	match move:
-		"claw","claw2","hunt":
-			var up = move=="claw2"
-			for i in 3:
-				canvas.crescent(Vector2(22+i*9,-30),46-i*4,40 if up else -80,-70 if up else 46,Color("cfe9f2"),7)
-		"dash":
-			for i in 6:
-				canvas.draw_line(Vector2(-118,-8-i*9),Vector2(-20-i*5,-8-i*9),Color("cfe9f2",0.7),2)
-		"tail":
-			for side in [-1,1]:
-				canvas.crescent(Vector2(side*20,-10),104,180 if side<0 else 0,200 if side<0 else -20,Color("cfe9f2"),10)
-	canvas.draw_set_transform(Vector2.ZERO)
-
 func omen(canvas,f):
 	var D = preload("res://telegraph.gd")
 	if id=="dive" and warn:

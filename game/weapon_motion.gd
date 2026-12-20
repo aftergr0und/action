@@ -74,13 +74,13 @@ static func pose(w,f,guarding,moving):
 		pair = PAIRS[w.move]
 	else:
 		pair = [LIFT[w.level],[13-w.level,7+w.level,16+w.level,14,18,11,16,13+w.level,0,-12,0]]
-	if age<=0:
-		return P.mix_pose(base,pair[0],1 if w.move=="drop" or w.move.begins_with("smash") else 0.55+0.45*w.age/maxf(1,s.wind))
-	if age>s.active:
-		return P.mix_pose(pair[1],base,(age-s.active)/s.end)
+	if age<=0 and (w.move=="drop" or w.move.begins_with("smash")):
+		return pair[0]
+	if age<=0 or age>s.active:
+		return P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end)
 	if id=="hammer" and w.move not in ["h1","h2"]:
 		return pair[1]
-	var p = P.mix_pose(pair[0],pair[1],0.55+0.45*t)
+	var p = P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end)
 	if w.move in ["h1","h2"]:
 		var swing = 0.82+t*0.18 if w.move=="h1" else t*t
 		p = P.mix_pose(pair[0],pair[1],swing)
@@ -105,71 +105,6 @@ static func arc(c,o,r,start,sweep,color,width):
 	c.draw_polyline(points,color,width)
 	c.draw_polyline(points,WHITE,1)
 	c.lights.append([points,Color(color,0.32),width+6])
-
-static func trail(w,c,pos,face):
-	var center = pos-Vector2(0,31)
-	var tip = c.hero.world(pos,face,c.hero.tip)
-	var reach = w.stats.reach
-	var time = w.age-w.stats.wind
-	var axis = Vector2(face,0)
-	match w.move:
-		"h1","h2":
-			var reverse = w.move=="h2"
-			arc(c,center,Vector2(reach*face,22 if reverse else 14),-0.9 if reverse else -2.6,3.7,FIRE,8)
-			c.particles(tip,time,9,FIRE,"ember")
-		"quake":
-			for d in [-1,1]:
-				for i in 9:
-					var at = pos+Vector2(d*minf(reach,(time+3)*18-i*12),0)
-					if time*5+4>i and (time+3)*18>i*12:
-						var peak = at-Vector2(d*6,9+absf(sin(i*3.6))*26)
-						c.draw_colored_polygon(PackedVector2Array([at-Vector2(7,0),peak,at+Vector2(6,0)]),c.INK)
-						c.draw_line(at,peak,c.STONE,4)
-						c.streak(at+Vector2(d*5,0),peak,FIRE,2)
-						c.particles(peak,time,3,c.STONE,"rust")
-		"drop","collapse","tap","smash1","smash2","smash3":
-			var hot = w.move=="collapse"
-			var color = WHITE if hot else FIRE
-			var power = 1 if w.move=="drop" else w.level
-			arc(c,center,Vector2(48*face,45),-2.0,2.5,color,5+power)
-			var ground = Vector2(tip.x,pos.y)
-			arc(c,ground,Vector2(12+power*10+time*4,5+power*3),0,TAU,FIRE,3)
-			c.particles(ground,time,7+power*4,c.STONE,"dust")
-			if hot:
-				for i in 7:
-					var v = Vector2(12,(i%3)-1).rotated(i*0.5)
-					c.streak(ground+Vector2(i*9,0),ground+Vector2(i*9,0)+v,FIRE,2)
-		"d1": c.streak(center-axis*8,center+axis*reach,JADE,4)
-		"d2": arc(c,center,Vector2(reach*face,32),-1.7,2.2,JADE,5)
-		"d3","flurry":
-			for sign_y in [-1,1]:
-				var o = center if w.move=="d3" else c.f.b-Vector2(0,35)
-				c.streak(o-Vector2(8*face,sign_y*25),o+Vector2(45*face,sign_y*24),JADE,4)
-			if w.move=="flurry":
-				for i in 4:
-					var d = 1 if i%2 else -1
-					var at = c.f.b+Vector2(d*(25+i*5),-12+sin(time+i)*16)
-					c.hero.paint(c,at,-d,Color(0.3,2,2,0.48))
-		"d4","spin":
-			for i in 2:
-				arc(c,center+Vector2(0,i*9),Vector2(reach,10+i*5),time*0.6+i*PI,4.9 if w.move=="spin" else 3.1,JADE,4)
-		"d5":
-			for i in 2:
-				c.streak(pos+Vector2(i*11*face,-73),pos+Vector2((30+i*11)*face,-2),JADE,5)
-		"shadow":
-			c.streak(pos-Vector2(14*face,7),pos+Vector2(53*face,-68),JADE,6)
-			for i in 3:
-				c.hero.paint(c,pos+axis*(38+i*13),face,Color(0.3,2,2,0.45-i*0.12))
-		"a1","a2","a3","a4":
-			var i = int(w.move.right(1))
-			var dir = -1 if i%2==0 else 1
-			arc(c,center+Vector2(0,(i-2)*6),Vector2(reach*face,22+i*4),-i*0.9,dir*(3.0+i*0.63),JADE,3+i)
-			if i==4:
-				c.streak(center+Vector2(0,-41),center+Vector2(face*34,31),JADE,3)
-		_:
-			c.halo(tip,LIME,14)
-			if w.move in ["pierce","sky"]:
-				arc(c,tip,Vector2(5,15),0,TAU,LIME,3)
 
 static func arrows(w,c,f):
 	if w.rain_until>f.time:
@@ -209,7 +144,6 @@ static func impact(c,id,at,age):
 		elif id in ["quake","drop"]:
 			c.particles(at+Vector2(0,32),age,12,c.STONE,"dust")
 		c.particles(at,age,5+index,c.STONE,"rust")
-		arc(c,at,Vector2.ONE*(5+index+age*2),0,TAU,WHITE if id=="collapse" else FIRE,3)
 		return
 	index = ["shot1","shot2","pierce","sky","rain","retreat"].find(id)
 	if index>=0:

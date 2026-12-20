@@ -21,9 +21,6 @@ func create_rig():
 func pose(f,guarding,moving):
 	return Motion.pose(self,f,guarding,moving)
 
-func trail(canvas,pos,face):
-	Motion.trail(self,canvas,pos,face)
-
 func cancel():
 	super.cancel()
 	chain = 0

@@ -116,9 +116,16 @@ var knight
 @onready var filter = ColorRect.new()
 
 var lights = []
+var soft = GradientTexture2D.new()
 
 func light_pass():
 	for args in lights:
+		if args.size()==2:
+			glow.draw_primitive(args[0],args[1],PackedVector2Array())
+			continue
+		if args[0] is String:
+			glow.draw_texture_rect(soft,Rect2(args[1]-Vector2.ONE*args[2],Vector2.ONE*args[2]*2),false,args[3])
+			continue
 		if args[0] is PackedVector2Array:
 			glow.draw_polyline(args[0],args[1],args[2])
 		elif args.size()==3:
@@ -127,6 +134,13 @@ func light_pass():
 			glow.draw_line(args[0],args[1],args[2],args[3])
 
 func _ready():
+	# One smooth round glow, reused for every flash.
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5,0.5)
+	soft.fill_to = Vector2(1,0.5)
+	soft.gradient = Gradient.new()
+	soft.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0.4),Color(1,1,1,0)])
+	soft.gradient.offsets = PackedFloat32Array([0,0.4,1])
 	glow.draw.connect(light_pass)
 	overlay.draw.connect(foreground)
 	glow.material = CanvasItemMaterial.new()
@@ -154,81 +168,6 @@ func streak(a,b,c,w):
 	draw_line(a,b,c,w)
 	lights.append([a,b,Color(c,0.16),w+5])
 	lights.append([a,b,Color(c,0.09),w+11])
-
-func crescent(center,r,start,end,c,width):
-	var prev = center+Vector2.RIGHT.rotated(deg_to_rad(start))*r
-	for i in range(1,25):
-		var t = i/24.0
-		var dir = Vector2.RIGHT.rotated(deg_to_rad(lerpf(start,end,t)))
-		var point = center+dir*r
-		var thick = sin(t*PI)*width
-		draw_line(prev.round(),point.round(),Color(c,0.94),1+thick*0.4)
-		draw_line(prev-dir*thick*0.5,point-dir*thick*0.5,Color(c,0.36),1+thick)
-		lights.append([prev,point,Color(c,0.32),5+thick])
-		prev = point
-
-# Work in world coordinates so the additive pass follows the mirrored weapon.
-func slash(pos,face,id,reach):
-	var path = PackedVector2Array()
-	for i in 25:
-		var t = i/24.0
-		var p: Vector2
-		match id:
-			"j1":
-				var a = lerpf(1.13,-0.82,t)
-				p = Vector2(reach*cos(a),-28+23*sin(a)-12*t)
-			"j2":
-				var a = lerpf(-1.49,0.57,t)
-				p = Vector2(reach*cos(a),-32+39*sin(a))
-			"j3":
-				p = Vector2(4+(reach-4)*t,-30+14*sin(t*PI))
-			"upper":
-				var a = lerpf(0.71,-2.03,t)
-				p = Vector2(reach*cos(a),-39+45*sin(a))
-			"counter":
-				var a = lerpf(1.98,-3.64,t)
-				p = Vector2(reach*cos(a),-39+35*sin(a))
-		path.append((pos+p*Vector2(face,1)).round())
-	var w = 6 if id=="j2" else (4 if id=="j3" else 5)
-	var aura = Color("65efd9") if id=="j2" else Color("89cdf8")
-	draw_polyline(path,Color("26324b",0.6),w+4)
-	draw_polyline(path,aura,w+2)
-	draw_polyline(path,Color("f3fcff"),w)
-	if id=="j3":
-		path = path.slice(10)
-	lights.append([path,Color(aura,0.27),w+6])
-	lights.append([path,Color(aura,0.16),w+11])
-	lights.append([path,Color(aura,0.08),w+17])
-	if id=="j3":
-		draw_line(pos+Vector2(-face*12,-30),pos+Vector2(face*reach,-30),Color("f3fcff"),3)
-		halo(path[-1],aura,9)
-
-func smear(pos,face,id,r,level=0):
-	draw_set_transform(pos.round(),0,Vector2(face,1))
-	match id:
-		"draw","charged","flash":
-			var span = 510 if level else r+18
-			var a = Vector2(-span,-29+span*0.07)
-			var b = Vector2(span,-29-span*0.07)
-			draw_line(a,b,Color.WHITE,level*2-1 if level else (6 if id=="charged" else 4))
-			for i in range(1,level+2):
-				draw_line(a+Vector2(0,i*5),b-Vector2(0,i*3),Color(SILVER,0.7))
-		"rush":
-			for i in 5:
-				draw_line(Vector2(-66,-12-i*8),Vector2(23-i*4,-12-i*8),Color(RUST,0.7),2)
-		"slam":
-			draw_line(Vector2(0,-83),Vector2(20,0),GOLD,5)
-			crescent(Vector2(0,-38),38,-70,84,RUST,14)
-		"duel":
-			draw_line(Vector2(0,-39),Vector2(r,-33),GOLD,6)
-			draw_line(Vector2(0,-38),Vector2(r,-33),SILVER,2)
-		"fan":
-			for angle in [-30,-15,0,15,30]:
-				draw_line(Vector2(0,-35),Vector2(0,-35)+Vector2.RIGHT.rotated(deg_to_rad(angle))*32,RUST,2)
-		_:
-			var up = id in ["reverse","rise"]
-			crescent(Vector2(0,-33),r*0.82,24 if up else (-116 if id=="chop" else -54),-85 if up else 20,RUST,13)
-	draw_set_transform(Vector2.ZERO)
 
 func particles(at,age,n,c,kind):
 	for i in n:

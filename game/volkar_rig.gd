@@ -41,12 +41,41 @@ static func pose(g,f,moving,death):
 	match g.id:
 		"claw": p.merge({"pitch":-7.0 if not on else 7.0,"head":Vector2(-5,-4) if not on else Vector2(10,9),"feet":[[6,24*ready],[-4,0],[0,0],[5,0]] if not on else [[34,3],[-12,0],[12,0],[-2,0]],"jaw":0.4,"charge":0.5},true)
 		"claw2": p.merge({"pitch":5.0 if not on else -9.0,"head":Vector2(4,5) if not on else Vector2(6,-8),"feet":[[12,0],[-6,0],[-6,16*ready],[4,0]] if not on else [[4,0],[-10,0],[36,22],[-2,0]],"jaw":0.6,"charge":0.5},true)
-		"dash":
+		"dash","dash2":
 			if on:
 				p.merge({"feet":stride(t*0.09,24,12),"pitch":3.0,"head":Vector2(14,8),"y":4.0,"jaw":0.5,"charge":1.0,"tail":22.0},true)
 			else:
 				p.merge({"y":13*ready,"pitch":6.0*ready,"head":Vector2(6,14*ready),"feet":[[16*ready,0],[-8*ready,0],[20,0],[2,0]],"charge":ready,"tail":14.0},true)
 		"tail": p.merge({"pitch":6.0 if not on else -3.0,"y":8*ready,"head":Vector2(-6,6),"tail":-34.0 if on else 40*ready,"feet":[[12,0],[-10,0],[16,0],[-2,0]],"charge":0.4},true)
+		"bite","bite2","bite3":
+			if on:
+				p.merge({"pitch":6.0,"head":Vector2(19,3),"jaw":0.05,"y":4.0,"feet":[[24,0],[-16,0],[28,0],[-8,0]],"charge":0.5,"tail":14.0},true)
+			else:
+				p.merge({"pitch":-3.0,"head":Vector2(-9,-2),"jaw":1.0,"y":6*ready,"feet":[[4,0],[-2,0],[8,0],[6,0]],"charge":0.4,"tail":-10.0},true)
+		"pounce":
+			if on:
+				p.merge({"pitch":7.0,"y":12.0,"head":Vector2(8,12),"jaw":0.6,"feet":[[20,0],[-10,0],[24,0],[-4,0]],"charge":1.0,"tail":26.0},true)
+			elif ready>0.4:
+				p.merge({"pitch":lerpf(-22,14,(ready-0.4)/0.6),"head":Vector2(8,-2),"jaw":0.8,"feet":[[28,16],[-18,4],[33,10],[-22,8]],"charge":0.8,"tail":-16.0},true)
+			else:
+				p.merge({"y":17*minf(1,ready*3),"pitch":-3.0,"head":Vector2(2,8),"charge":0.6,"feet":[[12,0],[-4,0],[16,0],[2,0]],"tail":12.0},true)
+		"dive":
+			if on:
+				p.merge({"pitch":24.0,"head":Vector2(12,8),"jaw":0.9,"feet":[[30,6],[-20,12],[34,2],[-24,16]],"charge":1.0,"tail":24.0},true)
+			else:
+				p.merge({"pitch":-20.0 if ready<0.5 else 16.0,"head":Vector2(6,-4) if ready<0.5 else Vector2(8,10),"jaw":0.3,"feet":[[22,18],[-14,4],[28,14],[-18,8]],"charge":ready,"tail":-12.0},true)
+		"burrow":
+			if on:
+				p.merge({"pitch":-26.0,"head":Vector2(6,-12),"jaw":1.0,"feet":[[30,26],[-12,0],[34,18],[-18,0]],"charge":1.0,"tail":-18.0},true)
+			else:
+				p.merge({"pitch":14.0,"head":Vector2(8,16),"jaw":0.2,"feet":[[20,8*absf(sin(t*0.6))],[-8,0],[24,8*absf(cos(t*0.6))],[-2,0]],"charge":0.4,"tail":20.0},true)
+		"orbs":
+			var push = fposmod(g.active/g.beat.every,1.0) if on else 0.0
+			p.merge({"head":Vector2(14-push*12,6-push*10) if on else Vector2(-8,-10),"pitch":5.0-push*7 if on else -7.0,"jaw":1.0-push*0.5 if on else 0.4,"y":3.0,"charge":1.0,"tail":8.0},true)
+		"field":
+			var stomp = absf(sin(g.active*PI/g.beat.every)) if on else ready
+			p.merge({"pitch":-15.0*stomp,"head":Vector2(-2,-10*stomp),"jaw":0.5,"feet":[[12,22*stomp],[-8,0],[18,18*stomp],[-2,0]],"charge":1.0,"tail":10.0},true)
+		"charge","tempest": p.merge({"head":Vector2(6,12) if not on else Vector2(-6,-19),"pitch":5.0 if not on else -9.0,"y":9*ready if not on else 0.0,"jaw":0.2 if not on else 1.0,"charge":1.0,"tail":14.0},true)
 		"bolts": p.merge({"head":Vector2(-5,-20),"pitch":-7.0,"jaw":1.0,"charge":1.0,"tail":12.0},true)
 		"storm": p.merge({"head":Vector2(-6,-18) if not on else Vector2(8,-6),"pitch":-8.0 if not on else 0.0,"y":8*ready if not on else 0.0,"jaw":0.3 if not on else 1.0,"charge":1.0,"feet":[[12,0],[-10,0],[18,0],[-2,0]]},true)
 		"hunt":

@@ -83,11 +83,6 @@ func act(f):
 		hitbox = area
 	return active>=beat.get("active",1)
 
-func trail(canvas,pos):
-	var pose_table = preload("res://poses.gd")
-	var key = pose_table.attack(id,index) if active else pose_table.attack(last,index-1)
-	canvas.smear(pos,face,key,beat.width if beat else cfg.beats[last].width)
-
 func cleared(_f):
 	unarmed = false
 	provoked = false
