@@ -75,7 +75,7 @@ const BODY = {
 	"katana":{"j1":[9,0,0],"j2":[10,0,1],"j3":[12,9,0],"upper":[7,6,0],"draw":[14,0,0],"charged":[14,0,0],"scale":[12,5,1],"counter":[10,0,0]},
 	"hammer":{"h1":[10,0,-1],"h2":[12,9,0],"tap":[8,0,0],"smash1":[9,0,0],"smash2":[11,4,0],"smash3":[14,10,1],"collapse":[14,14,1],"uplift":[8,8,0],"crush":[10,0,0],"bulwark":[14,0,1]},
 	"dual":{"d1":[8,0,0],"d2":[8,0,1],"d3":[10,0,0],"d4":[8,0,0],"d5":[12,0,1],"a1":[6,0,0],"a2":[6,0,1],"a3":[6,0,0],"a4":[8,0,1],"shadow":[10,0,1]},
-	"bow":{"shot1":[-6,0,0],"shot2":[-7,3,0],"pierce":[-12,5,0],"snap":[-10,5,1],"scatter":[-13,9,0],"boom":[-14,10,0],"rain":[-6,6,0]},
+	"bow":{"shot1":[-6,0,0],"shot2":[-7,3,0],"pierce":[-12,5,0],"snap":[-10,5,1],"scatter":[-13,9,0],"boom":[-14,10,0],"shot3":[-9,4,0],"brand":[-12,5,1],"gust":[0,0,0],"tap":[-6,0,0],"focus":[-4,0,0]},
 	"great":{"g1":[11,0,-1],"g2":[10,4,0],"tap":[9,0,0],"slash1":[10,0,0],"slash2":[12,5,0],"slash3":[14,10,0],"apex":[14,14,1],"awake":[14,16,1],"quick":[12,0,0],"backcut":[12,0,1],"rift":[14,8,0]},
 	"sickle":{"w1":[8,0,0],"w2":[8,0,1],"w3":[10,8,1],"s1":[8,0,0],"s2":[10,0,1],"a1":[5,0,0],"a2":[5,0,1],"a3":[6,0,1],"throw":[10,0,0],"reap":[12,0,1],"recoil":[-12,6,1]},
 	"knuckle":{"p1":[7,0,0],"p2":[9,0,0],"p3":[10,0,0],"p4":[12,9,0],"blow":[12,0,0],"iron":[14,0,0],"finish":[14,6,1],"cjab":[12,0,0],"cblow":[10,8,0],"ascend":[8,0,1],"stomp":[6,10,0],"release":[14,0,0]}
@@ -83,8 +83,10 @@ const BODY = {
 
 # Where the body stands against its own box, and how far it has turned (one is a full turn).
 static func carry(w):
-	if w.move in Frames.KEYS: return [Frames.sample(w,true),0.0,0.0]
 	var id = w.config.get("id","katana")
+	# On the run the feet already carry the body.
+	if id=="bow" and absf(w.slide)>0.4: return [0.0,0.0,0.0]
+	if w.move in Frames.KEYS: return [Frames.sample(w,true),0.0,0.0]
 	if not w.move or w.move in ["fly","swing"]: return [0.0,0.0,0.0]
 	var s = w.stats
 	var own = BODY[id].get(w.move,[0,0,0])
@@ -353,7 +355,9 @@ static func stance(f,moving,death,hurt,guarding):
 		return mix_pose(REST,[16,-10,2,34,-114,-15,21,10,0,-6,3],ceil(hurt/4.0)/3)
 	if f.miss_until > t:
 		return mix_pose(REST,[15,12,14,9,52,-2,27,14,0,-5,4],ceil((f.miss_until-t)/6.0)/4)
-	if w.move in Frames.KEYS: return Frames.sample(w)
+	if w.move in Frames.KEYS:
+		var p = Frames.sample(w)
+		return preload("res://weapon_motion.gd").run_under(w,f,p) if w.config.get("id")=="bow" else p
 	var special = w.pose(f,guarding,moving)
 	if special:
 		if w.move and w.config.get("id")=="sickle" and not w.thrown and f.grounded:

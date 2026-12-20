@@ -10,7 +10,6 @@ var parry_until = 0
 var at = Vector2.ZERO
 var dir = 1
 var returning = false
-var arrows = []
 var visual = -1
 var started = -100
 var landed = -100
@@ -40,7 +39,7 @@ func factor(f):
 	if f.build.active>=0 and (f.is_skill(f.weapon.hit_kind) or f.weapon.hit_kind=="art"):
 		gain += (f.build.ranks[f.build.active]-1)*K.power
 	var g = f.boss
-	if r.slot==3 and f.time<g.slow_until: gain += K.focus_slow*r.ranks[7]
+	if r.slot==3 and (f.time<g.slow_until or f.time<f.hush_until): gain += K.focus_slow*r.ranks[7]
 	if r.has("fire"): g.burn = f.time+int(E.duration)
 	if r.has("water"):
 		g.wet = f.time+int(E.wet)
@@ -69,7 +68,6 @@ func start(f):
 	dir = f.face
 	stacks = 0
 	returning = false
-	arrows.clear()
 	match id:
 		2: f.vy = K.fall
 		3:
@@ -102,23 +100,11 @@ func tick(f,keys):
 		if not f.grounded: return
 		wait = age
 		landed = f.time
-	if id==15:
-		if age%int(K.interval)==0 and age<K.interval*K.hits[id]:
-			arrows.append({"at":f.p-Vector2(0,20),"hit":[]})
-		for arrow in arrows.duplicate():
-			arrow.at.x += dir*K.step
-			f.weapon.hit_kind = "art"
-			f.weapon.box = Rect2(arrow.at,Vector2.ZERO).grow(K.step/2)
-			if f.strike_box(f.weapon.box,K.damage[id]*edge,K.breaks[id],arrow.hit):
-				log.append(["blow",id,arrow.at,arrow==arrows[-1] and age>=K.interval*(K.hits[id]-1)])
-			if arrow.at.x<0 or arrow.at.x>f.cfg.arena: arrows.erase(arrow)
-		if not arrows and age>=K.interval*K.hits[id]: id = -1
-		return
 	if id==7 and returning:
 		at = at.move_toward(f.p-Vector2(0,20),K.step)
 		if at.distance_to(f.p-Vector2(0,20))<K.step: id = -1
 		return
-	if id in [1,7,13,14]:
+	if id in [1,7]:
 		at = at.move_toward(f.b-Vector2(0,20),K.step)
 		if at.distance_to(f.b-Vector2(0,20))>K.step:
 			since = f.time
@@ -126,15 +112,14 @@ func tick(f,keys):
 	else:
 		at = f.p-Vector2(0,20)
 	if age<wait or int(age-wait)%int(K.interval): return
-	if id in [1,7,10,13,14]: landed = f.time
-	var center = f.b if id in [1,7,10,13,14] else f.p
+	if id in [1,7,10]: landed = f.time
+	var center = f.b if id in [1,7,10] else f.p
 	var g = f.boss
 	if g.hp>0 and f.b.distance_to(center)<=K.range:
 		hit(f,K.damage[id]+stacks*K.stack,K.breaks[id])
 		if id==7:
 			g.reel = int(K.stun)
 			if age>=wait+K.interval: returning = true
-		if id==14: g.slow_until = f.time+int(K.slow)
 	var last = age>=wait+(K.hits[id]-1)*K.interval
 	log.append(["blow",id,g.pos-Vector2(0,g.cfg.height*0.5) if center==f.b else center-Vector2(0,21),last or (id==7 and returning)])
 	if not returning and last: id = -1

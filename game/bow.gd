@@ -1,151 +1,283 @@
 extends "res://action_weapon.gd"
+# The wind archer: never stands still. Moving hits gather wind, close shots bite harder,
+# and every heavy answer throws the archer somewhere else.
+
+const QUICK = ["shot1","shot2","shot3","focus","tap","strafe","snap","scatter","boom","pierce","sky","retreat","dart"]
+const SPINS = {"retreat":-1.0,"kick":-1.0,"flip":1.0,"pinwheel":-1.0}
 
 var arrows := []
 var airborne := false
-var rain_until := 0
-var target := Vector2.ZERO
-var aim := Vector2.ZERO
-var kick_until := 0
+# Sideways speed of a leap, per tick.
+var drift := 0.0
+# How far the body moved this tick; the legs run by it.
+var slide := 0.0
+var last_x = null
+var gale_until := 0
+var spare := false
+var bounce := true
+var landing_shot := -100
+var glide := 1
+var branded_until := 0
+var stacks := 0
 var volley := 0
 var volley_until := 0
+var now := 0
 
 func _init():
 	super("bow")
 
+func side(f): return 1 if f.b.x>=f.p.x else -1
+func gap(f): return absf(f.b.x-f.p.x)-f.boss.cfg.width/2
+func gale(): return gale_until>now
+func share(): return energy/float(config.capacity)
+
 func movement():
-	return config.walk if move in ["shot1","shot2","strafe"] else super.movement()
+	var speed = config.gale_speed if gale() else 1.0
+	if charging: return config.walk*speed
+	return 0.0 if move in ["kick","flip","downpour","pinwheel","gust","dart"] else speed
+
+func nimble(): return move in QUICK and age>stats.wind
+func can_cancel(): return nimble() or super.can_cancel()
 
 func gravity(f):
-	if move=="strafe" and f.vy>=0: return config.hover
-	return 0.0 if charging and airborne else 1.0
+	if f.grounded: return 1.0
+	if charging and f.time-charge_at<config.hang: return config.air_charge_fall
+	if move in ["strafe","downpour","focus"] and f.vy>=0: return config.hover
+	return 1.0
 
-func evaded(_f):
-	energy = mini(config.capacity,energy+1)
+func gather(amount):
+	if not gale(): energy = mini(config.capacity,energy+int(amount))
+
+func evaded(f):
+	gather(config.perfect)
+	boost_until = f.time+int(config.boost)
+	f.hush_until = boost_until
 
 func guarded(f,perfect,_automatic):
-	if perfect:
-		evaded(f)
-	var side = 1 if f.p.x>=f.b.x else -1
-	f.face = -side
-	f.p.x = f.bound(f.p.x+side*config.kick,f.cfg.width)
+	if not perfect: return
+	gather(config.perfect)
 	boost_until = f.time+int(config.boost)
-	kick_until = f.time+int(config.kick_frames)
+	f.face = side(f)
+	facing = f.face
+	loose(f,"snap")
+
+func cancel():
+	var kept = chain
+	super.cancel()
+	chain = kept
+
+func start(f,id,rate=1.0):
+	f.face = side(f)
+	super.start(f,id,rate)
+	glide = facing
+	match id:
+		"flip":
+			f.vy = -config.flip
+			drift = facing*clampf((absf(f.b.x-f.p.x)+f.boss.cfg.width/2+50)/(2*config.flip/f.cfg.gravity*60),2.5,config.flip_speed)
+			spring(f)
+		"pinwheel","downpour":
+			f.vy = -config.rise
+			spring(f)
+		"retreat": landing_shot = f.time
+
+func spring(f):
+	f.grounded = false
+	f.extra = true
 
 func roll_input(f,keys):
-	if not keys.has("light"):
-		return
-	if not move:
-		start(f,"retreat")
-		facing = -f.roll_face
-		f.face = facing
+	if keys.has("light") and not move: start(f,"retreat")
 
 func input(f,keys):
-	if move:
-		return
 	if charging:
-		if f.time-charge_at>=(config.air_charge if airborne else config.charge):
+		f.face = side(f)
+		if keys.has("held") and (f.grounded or f.time-charge_at<config.hang): return
+		var full = drawn(f)>=1
+		airborne = not f.grounded
+		if gale() and not full:
+			start(f,"dart")
+			var axis = int(keys.has("right"))-int(keys.has("left"))
+			glide = axis if axis else -facing
+		else: start(f,("sky" if airborne else "pierce") if full else "tap")
+		return
+	if move: return
+	if keys.has("heavy"):
+		airborne = not f.grounded
+		if f.time<boost_until:
+			boost_until = 0
+			f.announce("바람 저격")
 			start(f,"sky" if airborne else "pierce")
-		elif not keys.has("held"):
-			cancel()
-	elif keys.has("skill") and f.time>=ready_at:
-		aim = f.aim.clamp(Vector2(0,36),Vector2(f.cfg.arena,f.cfg.floor))
-		start(f,"rain")
-	elif keys.has("heavy"):
-		airborne = not f.grounded and not f.extra
-		if f.time>=boost_until and volley>=config.volley and f.time<volley_until:
+		elif f.time-landing_shot<config.after_flip:
+			landing_shot = -100
+			start(f,"snap")
+		elif f.grounded and after_roll(f): start(f,"flip")
+		elif gap(f)<=config.near: start(f,"kick")
+		elif volley>=3 and f.time<volley_until:
 			volley = 0
 			start(f,"scatter")
-		elif energy or f.time<boost_until:
-			if f.time>=boost_until:
-				energy -= 1
-			else:
-				f.announce("차기 속사")
-			boost_until = 0
-			start(f,"sky" if airborne else "pierce")
-		elif f.grounded and after_roll(f):
-			start(f,"snap")
 		else:
 			charge_at = f.time
 			charging = true
-			if airborne:
-				f.vy = 0
+			if airborne: f.vy *= 0.3
 	elif keys.has("light") or keys.has("repeat_light"):
-		if keys.has("light") and f.time<boost_until:
+		if f.time<f.hush_until: start(f,"focus")
+		elif keys.has("light") and f.time<boost_until:
 			boost_until = 0
 			start(f,"boom")
-		elif not f.grounded:
-			start(f,"strafe")
+		elif not f.grounded: start(f,"strafe")
 		else:
-			chain = chain%2+1
+			chain = chain%3+1
 			start(f,"shot"+str(chain))
 			volley = volley+1 if f.time<volley_until else 1
 			volley_until = f.time+int(stats.wind+stats.active+stats.end+config.volley_window)
 
-func shoot(at,velocity,id):
-	arrows.append({"pos":at,"v":velocity,"id":id,"hit":false,"contacts":[]})
+func drawn(f): return clampf((f.time-charge_at)/float(config.air_charge if airborne else config.charge),0,1)
+
+func skill(f,i):
+	if branded_until>f.time and config.skills[i]=="brand":
+		detonate(f)
+		return
+	if f.time<ready_at: return
+	cancel()
+	start(f,config.skills[i])
+	ready_at = f.time+int(config.cooldowns[i])
+
+# The branded arrow has drunk every hit since; now it goes off.
+func detonate(f):
+	branded_until = 0
+	hit_kind = "detonate"
+	box = f.body(f.b,f.boss.cfg)
+	var data = config.moves.detonate
+	if f.strike_box(box,data.damage+stacks*config.brand_stack,data.breaks):
+		f.cast.log.append(["blow",13,center(f),true])
+	stacks = 0
+
+func center(f): return f.b-Vector2(0,f.boss.cfg.height*0.5)
+
+func report(f):
+	if move!="brand": super.report(f)
+
+func shoot(at,velocity,id,more={}):
+	var arrow = {"pos":at,"v":velocity,"id":id,"hit":false,"contacts":[],"power":1.0,"blank":false}
+	arrow.merge(more,true)
+	arrows.append(arrow)
+
+# Straight ahead while that meets the boss, otherwise at its chest.
+func aim_at(f,origin):
+	var body = f.body(f.b,f.boss.cfg)
+	if f.grounded and origin.y>body.position.y and origin.y<body.end.y: return Vector2(facing,0)
+	return origin.direction_to(body.get_center())
+
+func loose(f,id,more={}):
+	var origin = f.p-Vector2(0,config.origin)
+	var blank = gap(f)<=config.near
+	more = more.duplicate()
+	more.merge({"power":more.get("power",1.0)*(config.point_blank if blank else 1.0)*(config.gale_power if gale() else 1.0),"blank":blank},true)
+	if blank and "blank" not in f.events: f.events.append("blank")
+	shoot(origin,aim_at(f,origin).rotated(deg_to_rad(more.get("turn",0)))*config.speed,id,more)
 
 func attack(f):
-	var origin = f.p-Vector2(0,config.origin)
-	var velocity = Vector2(facing*config.speed,0)
 	match move:
+		"kick":
+			super.attack(f)
+			f.vy = -config.kick_up
+			drift = -facing*config.kick_back
+			spring(f)
 		"retreat":
-			for angle in [-config.spread,0,config.spread]:
-				shoot(origin,velocity.rotated(deg_to_rad(angle)),move)
+			for turn in [-config.spread,0,config.spread]: loose(f,move,{"turn":turn})
 		"scatter":
-			for angle in config.fan: shoot(origin,velocity.rotated(deg_to_rad(angle)),move)
-		"strafe":
-			var to = origin.direction_to(f.b-Vector2(0,f.boss.cfg.height/2))
-			if to.y<0.2 or to.x*facing<0: to = Vector2(facing,0.8).normalized()
-			shoot(origin,to*config.speed,move)
-		"rain":
-			rain_until = f.time+int(config.rain_time)
-			target = aim
-			shoot(origin,Vector2.UP*config.speed,"signal")
-		"sky","pierce":
-			if move=="sky":
-				velocity = origin.direction_to(f.b-Vector2(0,config.origin))*config.speed
-			shoot(origin,velocity,move)
-			f.p.x = f.bound(f.p.x-facing*config.recoil,f.cfg.width)
-		_:
-			shoot(origin,velocity,move)
+			for turn in config.fan: loose(f,move,{"turn":turn})
+		"shot3":
+			for turn in [-3,3]: loose(f,move,{"turn":turn})
+		"tap","dart": loose(f,move)
+		"downpour": loose(f,move,{"turn":sin(hits*2.4)*config.pour})
+		"pinwheel":
+			var turn = facing*TAU*hits/stats.hits
+			shoot(f.p-Vector2(0,24),Vector2.RIGHT.rotated(turn)*config.speed*0.5,move,{"home":7,"life":80,"power":config.gale_power if gale() else 1.0})
+		"pierce","sky":
+			loose(f,move)
+			if airborne and bounce:
+				# The string throws the archer back up, once a jump.
+				bounce = false
+				f.vy = minf(f.vy,-config.kickback)
+				f.extra = true
+			drift = -facing*config.recoil if airborne else 0.0
+			if not airborne: f.p.x = f.bound(f.p.x-facing*config.recoil*3,f.cfg.width)
+		_: loose(f,move)
 	return true
 
 func tick(f):
+	now = f.time
+	slide = f.p.x-last_x if last_x!=null else 0.0
+	last_x = f.p.x
+	if f.grounded:
+		bounce = true
+		spare = gale()
+		drift = 0.0
+	elif drift:
+		f.shove += drift
+		drift *= 0.985
+	# Wind under the feet: one more jump.
+	if spare and not f.extra and f.flip_at==f.time:
+		spare = false
+		f.extra = true
+	if gale_until:
+		energy = ceili(config.capacity*maxf(0,gale_until-f.time)/float(config.gale))
+		if f.time>=gale_until:
+			gale_until = 0
+			energy = 0
+	elif energy>=config.capacity:
+		gale_until = f.time+int(config.gale)
+		now = f.time
+		spare = true
+		f.announce("질풍")
+		f.events.append("gale")
+	if branded_until and f.time>=branded_until: detonate(f)
+	if move in ["flip","gust","pinwheel","downpour"]:
+		facing = side(f)
+		f.face = facing
+	if config.glide.has(move) and age>=stats.wind and age<stats.wind+stats.active: f.shove += glide*config.glide[move]
 	super.tick(f)
-	if f.time<rain_until and (rain_until-f.time)%int(config.interval)==0:
-		var phase = (rain_until-f.time)/config.interval
-		shoot(Vector2(target.x+sin(phase*2.4)*config.radius,36),Vector2.DOWN*config.fall,"rain")
+	fly(f)
+
+func fly(f):
 	for arrow in arrows.duplicate():
+		if arrow.has("home"):
+			arrow.home -= 1
+			arrow.life -= 1
+			if arrow.home<=0: arrow.v = arrow.v.lerp(arrow.pos.direction_to(center(f))*config.speed,0.28)
 		var old = arrow.pos
 		arrow.pos += arrow.v
 		var sweep = Rect2(old,arrow.v).abs().grow(config.thickness*(5 if arrow.id=="boom" else 1))
-		if arrow.id!="signal":
-			var data = config.moves[arrow.id]
-			box = sweep
-			hit_kind = arrow.id
-			var close = absf(f.b.x-f.p.x)<=config.near
-			if not f.strike_box(sweep,data.damage*(config.penalty if close else 1.0),data.breaks,arrow.contacts): continue
+		if gale(): f.boss.shots = f.boss.shots.filter(func(x): return x.get("mine",false) or x.data.color!="blue" or not sweep.grow(4).intersects(x.rect))
+		var data = config.moves[arrow.id]
+		box = sweep
+		hit_kind = arrow.id
+		if f.strike_box(sweep,data.damage*arrow.power,data.breaks,arrow.contacts):
 			arrow.hit = true
+			gather((config.gain if data.breaks<3 else config.gain_heavy) if absf(slide)>0.4 or not f.grounded else config.gain_still)
+			if arrow.id=="brand":
+				branded_until = f.time+int(config.brand)
+				stacks = 0
+			elif branded_until>f.time: stacks = mini(stacks+1,int(config.brand_max))
 			if arrow.id=="boom":
 				f.cast.push = int(config.knockback)
 				f.cast.push_dir = 1 if arrow.v.x>0 else -1
-			if arrow.id not in ["pierce","sky"]:
+			if arrow.id not in ["pierce","sky","dart"] and not gale() or arrow.has("home"):
 				arrows.erase(arrow)
-		if not Rect2(0,0,f.cfg.arena,f.cfg.floor).has_point(arrow.pos):
+				continue
+		if arrow.get("life",1)<=0 or not arrow.has("home") and not Rect2(0,0,f.cfg.arena,f.cfg.floor).has_point(arrow.pos):
 			arrows.erase(arrow)
 
 func spin_angle(_f):
-	if move=="retreat":
-		return TAU*age/(stats.active+stats.end)
-	return 0.0
+	if not SPINS.has(move): return 0.0
+	var from = stats.wind if move=="kick" else 0
+	return SPINS[move]*glide*TAU*smoothstep(0,1,clampf((age-from)/float(stats.wind+stats.active+stats.end-from),0,1))
 
 func paint_extra(canvas,f):
 	Motion.arrows(self,canvas,f)
-	if charging:
-		var at = canvas.hero.world(f.p,f.face,canvas.hero.tip)
-		var t = float(f.time-charge_at)/(config.air_charge if airborne else config.charge)
-		canvas.halo(at,Motion.LIME,6+14*t)
-		for i in 6:
-			var dir = Vector2.RIGHT.rotated(i*TAU/6.0)
-			var p = at+dir*(1-t)*22
-			canvas.draw_line(p,p+dir*4,Motion.LIME,2)
+	Motion.wind(self,canvas,f)
+
+func hud(c):
+	c.bar(6,22,66,7,share(),Motion.WHITE if gale() and c.f.time%16<8 else tint)
+	if branded_until>c.f.time:
+		for i in int(config.brand_max): c.overlay.draw_rect(Rect2(6+i*6.6,31,5,3),Color("ff944e") if i<stacks else c.INK)

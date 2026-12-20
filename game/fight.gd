@@ -11,7 +11,7 @@ var cast = preload("res://cast.gd").new()
 var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
 	"crit":0.0,"counter":0.0,"double":0.0,"air":0.0,"vow":0.0,"guard":0.0,"heal":0,"ember":0,"lantern":0,
 	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0,"echo":0,"moon":0.0,"spike":0,"thread":0}
-const SKILLS = ["flash","quake","flurry","rain"]
+const SKILLS = ["flash","quake","flurry"]
 var riposte_until := 0
 var leap_until := 0
 var vow_until := 0
@@ -58,6 +58,8 @@ var dodges := 0
 var poisoned := -100
 var shove := 0.0
 var bound_until := 0
+# The boss and its shots crawl until then.
+var hush_until := 0
 var combo := 0
 var combo_until := 0
 var best_combo := 0
@@ -415,7 +417,8 @@ func step(keys := {}):
 	var axis = int(keys.has("right")) - int(keys.has("left")) if free else 0
 	if axis and weapon.move == "":
 		face = axis
-	var jump = free and keys.has("jump") and not drink_until and weapon.move == ""
+	var jump = free and keys.has("jump") and not drink_until and (weapon.move == "" or weapon.nimble())
+	if jump and weapon.move: weapon.cancel()
 	if free and not drink_until:
 		if keys.has("parry") and weapon.can_cancel() and time - roll_at >= cfg.roll + recovery:
 			weapon.cancel()
@@ -442,7 +445,7 @@ func step(keys := {}):
 	if gear.skill_lanterns and weapon.move != before and is_skill(weapon.move):
 		lanterns(gear.skill_lanterns, 10)
 	if build: cast.tick(self,keys)
-	if boss.hp>0 and (time>=boss.slow_until or boss.warn or time%3):
+	if boss.hp>0 and (time>=hush_until or time%5<2) and (time>=boss.slow_until or boss.warn or time%3):
 		boss.tick(self)
 	if build and hp<=0 and build.has("holy") and not build.saved:
 		hp = 1

@@ -273,6 +273,14 @@ func advance_frame(held := {}):
 				var chest_ = f.b-Vector2(0,minf(40,f.boss.cfg.height*0.5))
 				for i in 3: fx.spray(chest_,Vector2.RIGHT.rotated(i*2.1+f.time),5,8,0.1,Color("ffe3a0"),"spark",18)
 				fx.ring(chest_,30,Color("ffe3a0"),12,1.0,3)
+			"blank":
+				var muzzle = hero.world(f.p,f.face,hero.tip) if hero else f.p
+				fx.flare(muzzle,34,f.weapon.tint,6)
+				fx.spray(muzzle,Vector2(f.face,0),7,7,0.5,fx.WHITE,"spark",12)
+			"gale":
+				sound_requested.emit("combo_milestone")
+				for k in 3: fx.ring(f.p-Vector2(0,6+k*13),40+k*14,f.weapon.tint,18+k*4,0.35,4)
+				fx.spray(f.p,Vector2.UP,20,7,1.4,f.weapon.tint,"spark",30)
 			"vent": sound_requested.emit("steam")
 			"core":
 				sound_requested.emit("core")

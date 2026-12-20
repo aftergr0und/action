@@ -290,7 +290,7 @@ func chains():
 	f.weapon.energy = 0
 	rolled(f)
 	f.step({"heavy":true})
-	lands(f,"snap",18,f.boss.hp)
+	lands(f,"flip",5,f.boss.hp)
 	f = arena(3,100)
 	f.weapon.energy = 0
 	for i in 3:

@@ -32,10 +32,12 @@ func plan(_slot,d,_danger):
 	asked[d.key] = now+d.eta
 	return {"lead":8+rng.randfn(0,JITTER),"miss":rng.randf()<(MISS_CROWDED if crowded else MISS),"block":rng.randf()<0.5}
 
-func stuck(f): return f.weapon.move!=""
+func stuck(f): return f.weapon.move!="" and not f.weapon.nimble()
 
 func may_attack(f,danger):
 	var g = f.boss
+	# Shots come from outside the reach of most warnings.
+	if f.weapon.config.get("slot")==3: return danger.is_empty() or danger[0].eta>20
 	var open = g.stun>0 or g.reel>0 or g.gap>0 or g.pattern.is_empty() or (not g.warn and danger.is_empty())
 	if not open:
 		open_at = -1

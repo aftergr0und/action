@@ -581,8 +581,20 @@ func paint(c,s):
 				c.hero.paint(c,o+Vector2((38+i*15)*face,0),face,Color(0.3,2,2,(0.45-i*0.12)*fade))
 			if first: flare(o+Vector2(10*face,-30),60,JADE,9)
 		# Bow: a snap of air at the string.
-		"shot1","shot2","pierce","sky","retreat","rain","snap","scatter","strafe","boom":
-			var big = s.id in ["pierce","sky","rain","snap","scatter","boom"]
+		"kick":
+			arc.call(16,-34,52,56,1.2,-3.2,20,LIME)
+			arc.call(16,-34,40,42,1.1,-2.9,9,WHITE,0.2)
+			if first:
+				ring(ground+Vector2(18*face,-4),40,LIME,14,0.3,5)
+				spray(ground,Vector2(face,-0.7),14,7,0.7,DUST,"smoke",24)
+		"shot1","shot2","shot3","focus","tap","dart","flip","downpour","brand","detonate","pinwheel","gust","pierce","sky","retreat","snap","scatter","strafe","boom":
+			var big = s.id in ["pierce","sky","snap","scatter","boom","dart","brand","gust"]
+			if s.id in ["flip","retreat","pinwheel"]:
+				# A ribbon of wind where the body turned over.
+				sweep(c,o-Vector2(0,24),Vector2(34,34),-PI/2,TAU*0.9*face,1,out,12*(1-out),LIME,fade)
+				sweep(c,o-Vector2(0,24),Vector2(25,25),PI/2,TAU*0.8*face,1,out,5*(1-out),WHITE,fade)
+			elif s.id in ["dart","gust"]:
+				for k in 4: cut(c,ground+Vector2(-face*8,-8-k*9),c.f.p+Vector2(0,-8-k*9),(7-k)*(1-out),LIME if k%2 else WHITE,fade)
 			if s.id=="scatter":
 				for i in 5:
 					var v = Vector2(face,0).rotated(deg_to_rad(-22+i*11))
@@ -596,7 +608,7 @@ func paint(c,s):
 				spray(ground,Vector2(-face,-0.4),8,5,0.4,DUST,"smoke",18)
 			if first:
 				var at = c.hero.world(s.p,face,c.hero.tip)
-				var dir = Vector2.UP if s.id=="rain" else Vector2(face,0)
+				var dir = Vector2(face,0)
 				ring(at,24 if big else 11,LIME,12 if big else 8,1.0,4 if big else 2)
 				if big:
 					ring(at+dir*12,15,WHITE,10)

@@ -13,7 +13,7 @@
   "flash": 0,
   "h1": 5,
   "h2": 7,
-  "tap": 7,
+  "tap": 2,
   "smash1": 8,
   "smash2": 9,
   "smash3": 10,
@@ -37,7 +37,16 @@
   "retreat": 1,
   "pierce": 6,
   "sky": 6,
-  "rain": 0,
+  "shot3": 1,
+  "focus": 1,
+  "dart": 4,
+  "kick": 8,
+  "flip": 2,
+  "downpour": 1,
+  "brand": 5,
+  "detonate": 14,
+  "pinwheel": 1,
+  "gust": 3,
   "reflect": 6,
   "rune": 0,
   "storm": 2,
@@ -129,7 +138,6 @@
   "shot1",
   "shot2",
   "retreat",
-  "rain",
   "rune",
   "echo",
   "spike",
@@ -153,7 +161,13 @@
   "flow",
   "rush",
   "barrage",
-  "whitehot"
+  "whitehot",
+  "shot3",
+  "focus",
+  "flip",
+  "downpour",
+  "pinwheel",
+  "tap"
  ],
  "finisher": [
   "j3",
@@ -163,7 +177,9 @@
   "w3",
   "reap",
   "yank",
-  "p4"
+  "p4",
+  "gust",
+  "dart"
  ],
  "skill": [
   "art",
@@ -189,7 +205,8 @@
   "whitehot",
   "dragon",
   "stomp",
-  "release"
+  "release",
+  "detonate"
  ],
  "climax": 12,
  "shake_scale": 1,
@@ -235,7 +252,8 @@
   "cblow",
   "ascend",
   "release",
-  "stomp"
+  "stomp",
+  "detonate"
  ],
  "inverts": [
   "smash3",
@@ -250,7 +268,8 @@
   "awake",
   "iron",
   "cblow",
-  "ascend"
+  "ascend",
+  "detonate"
  ],
  "slams": [
   "slash1",

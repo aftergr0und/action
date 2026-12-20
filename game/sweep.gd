@@ -20,10 +20,20 @@ func trial(slot,boss,level,sample,error):
 	a.f.outfit(Profile.recommended(Profile.G.levels[level],Profile.G.weapons.keys()[slot]))
 	Loadout.trained().apply(a.f)
 	var pilot = Human.new(sample) if error<0 else Pilot.new(sample,error)
+	var travel = 0.0
+	var still = 0
+	var lived = 0
 	while not a.result and a.elapsed<21600:
 		var held = pilot.drive(a,slot)
+		var at = a.f.p
+		var then = a.f.time
 		a.advance_frame(held)
-	var row = [int(a.f.boss.hp<=0),a.elapsed/60.0,a.f.hits,a.f.parries,a.f.dodges,a.f.best_combo,a.f.boss.hp/a.f.boss.cfg.hp]
+		travel += at.distance_to(a.f.p)
+		# Hit stops and entrances are nobody's choice.
+		if a.f.time!=then and not a.f.boss.roar:
+			lived += 1
+			still += int(at==a.f.p)
+	var row = [int(a.f.boss.hp<=0),a.elapsed/60.0,a.f.hits,a.f.parries,a.f.dodges,a.f.best_combo,a.f.boss.hp/a.f.boss.cfg.hp,travel*60/a.elapsed,float(still)/lived]
 	for key in a.f.taken:
 		wounds[key] = wounds.get(key,0)+a.f.taken[key]/runs_
 	a.free()
@@ -42,11 +52,11 @@ func _init():
 			for slot in (range(4) if args.size()<5 else [int(args[4])] if int(args[4])>=0 else range(Loadout.TYPES.size())):
 				wounds.clear()
 				runs_ = runs
-				var sum = [0,0.0,0.0,0.0,0.0,0.0,0.0]
+				var sum = [0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]
 				for i in runs:
 					var row = trial(slot,boss,level,i,float(args[3]) if args.size()>3 else 0.05)
 					for k in row.size():
 						sum[k] += row[k]
-				print("%s | %s | %s | %d/%d | %.0fs | hit %.1f | parry %.1f | dodge %.1f | combo %.0f | left %.0f%%" % [Loadout.BOSS_NAMES[boss],Loadout.LEVEL_NAMES[level],Loadout.NAMES[slot],sum[0],runs,sum[1]/runs,sum[2]/runs,sum[3]/runs,sum[4]/runs,sum[5]/runs,100*sum[6]/runs]," | ",JSON.stringify(wounds.keys().reduce(func(d,k): d[k]=roundi(wounds[k]); return d,{})))
+				print("%s | %s | %s | %d/%d | %.0fs | hit %.1f | parry %.1f | dodge %.1f | combo %.0f | left %.0f%% | %.0f px/s | still %.0f%%" % [Loadout.BOSS_NAMES[boss],Loadout.LEVEL_NAMES[level],Loadout.NAMES[slot],sum[0],runs,sum[1]/runs,sum[2]/runs,sum[3]/runs,sum[4]/runs,sum[5]/runs,100*sum[6]/runs,sum[7]/runs,100*sum[8]/runs]," | ",JSON.stringify(wounds.keys().reduce(func(d,k): d[k]=roundi(wounds[k]); return d,{})))
 	print("took %.0fs" % ((Time.get_ticks_msec()-started)/1000.0))
 	quit()

@@ -291,7 +291,7 @@ func weapon_attacks():
 		var rig = w.create_rig()
 		for move in w.config.moves:
 			# Ram and yank are hit events on the charge and tether, not standalone moves.
-			if move in ["ram","yank"]: continue
+			if move in ["ram","yank","detonate"]: continue
 			w.start(f,move)
 			var s = w.stats
 			var total = int(s.wind+s.active+s.end)

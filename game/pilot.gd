@@ -103,6 +103,23 @@ func noticed(_f,list): return list
 # Too deep in a swing to answer at all.
 func stuck(_f): return false
 func may_attack(_f,_danger): return true
+# The archer runs back and forth past the middle distance; below zero means closing in.
+var lane := 1
+func archer_range(f,distance):
+	var edge = f.p.x<34 or f.p.x>f.cfg.arena-34
+	if distance>150 or edge and distance>60: lane = -1
+	elif distance<(30 if f.boss.stun or left(f.boss)>30 else 52): lane = 1
+	return -1 if lane<0 else 999
+
+# String held while running, drawn in the rests, loosed before an answer is due.
+func archer(a,_distance,busy,held):
+	var f = a.f
+	var w = f.weapon
+	if f.time-f.roll_at==1: a.pending.light = true
+	if w.charging:
+		if not busy and w.drawn(f)<1: held.held = true
+	elif not f.boss.intro and not f.boss.roar and f.time>=next: held.repeat_light = true
+
 # Ticks the boss will still rest, as far as this player can tell.
 func left(g): return g.gap
 
@@ -117,6 +134,7 @@ func drive(a,slot):
 	var toward = "right" if f.b.x>=f.p.x else "left"
 	var away = "left" if toward=="right" else "right"
 	var target = 65 if slot==3 else 50 if slot==4 else 78 if slot==5 else 26 if slot==6 else 36
+	if slot==3: target = archer_range(f,distance)
 	var danger = noticed(f,threats(f))
 	var busy = false
 	for d in danger:
@@ -155,8 +173,7 @@ func drive(a,slot):
 			a.pending.dodge = true
 	elif distance>target+3 or f.face*(f.b.x-f.p.x)<0:
 		held[toward] = true
-	elif slot==3 and distance<42 and not g.stun and left(g)<8:
-		held[away] = true
+	elif slot==3: held[toward if target<0 else away] = true
 	if safe==null and f.boss.shots and not w.move and not g.stun and not a.pending.has("dodge"):
 		var best = walk_time(f,0)
 		if best<22:
@@ -172,9 +189,8 @@ func drive(a,slot):
 				held["right" if go>0 else "left"] = true
 	if slot==2 and f.time<w.boost_until:
 		a.pending.light = true
-	if slot==3 and f.time-f.roll_at==1:
-		a.pending.light = true
-	if w.charging and (slot==3 or (slot==1 and f.time-w.charge_at<w.config.charge[2] and not busy and not (g.warn and g.warn<14) and not g.stun)):
+	if slot==3: archer(a,distance,busy,held)
+	if w.charging and ((slot==1 and f.time-w.charge_at<w.config.charge[2] and not busy and not (g.warn and g.warn<14) and not g.stun)):
 		held.held = true
 	if slot==4: held.merge(greatsword(a,distance,busy))
 	if slot==5 and w.hook=="boss": held.merge({"held":f.time>=w.bind_ready} if w.press_at else {})
@@ -188,7 +204,7 @@ func drive(a,slot):
 			a.pending.jump = true
 	if g.id=="stance" and not g.warn and slot!=1:
 		return held
-	if g.intro or g.roar or f.time<next or a.freeze or w.charging or w.move:
+	if g.intro or g.roar or f.time<next or a.freeze or w.charging or (w.move and not (slot==3 and w.nimble())):
 		return held
 	if not may_attack(f,danger):
 		return held
@@ -231,13 +247,15 @@ func drive(a,slot):
 		3:
 			if unlocked and f.time>=w.ready_at and (not g.warn or g.warn>30):
 				a.pending.skill = true
-			elif (w.energy or f.time<w.boost_until or not busy) and level and distance>=38:
+			elif w.move: pass
+			elif f.time<f.hush_until: pass
+			elif f.time<w.boost_until or w.gap(f)<=w.config.near and f.grounded and (g.stun or left(g)>12 or rng.randf()<0.4):
 				a.pending.heavy = true
-				held.held = true
-			elif level:
-				a.pending.light = true
-			elif f.grounded and not busy:
-				a.pending.jump = true
+			elif f.grounded and f.time-f.roll_at<f.cfg.roll+14 and rng.randf()<0.6: a.pending.heavy = true
+			elif (g.stun or left(g)>24 or w.gale()) and rng.randf()<0.45:
+				a.pending.heavy = true
+				held.held = not w.gale()
+			elif not busy and f.grounded and rng.randf()<0.22: a.pending.jump = true
 	if slot==4 and level and f.grounded:
 		if unlocked and f.time>=w.ready_at and distance<110 and w.config.skills[maxi(0,f.build.active if f.build else 0)]!="unleash":
 			a.pending.skill = true

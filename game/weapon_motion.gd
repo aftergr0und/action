@@ -27,7 +27,18 @@ const SHOTS = {
 	"strafe":[16,12,20,20,44,6,27,9,9,-9,7],
 	"boom":[15,-7,17,29,0,-11,24,15,0,-12,0],
 	"rain":[18,-5,4,43,-78,-2,24,7,0,-10,0],
-	"retreat":[14,5,13,19,-12,-3,16,9,5,-10,7]
+	"retreat":[14,5,13,19,-12,-3,16,9,5,-10,7],
+	"shot3":[15,-5,17,31,-4,-10,28,14,0,-12,0],
+	"focus":[18,-3,17,32,0,-11,31,11,0,-9,0],
+	"tap":[18,2,17,30,0,-9,28,12,0,-9,0],
+	"dart":[12,12,20,23,-4,-9,22,17,0,-16,2],
+	"kick":[17,-13,9,32,-58,-9,22,19,15,-7,3],
+	"flip":[14,12,18,17,38,0,15,9,11,-8,12],
+	"downpour":[17,14,18,18,52,2,24,9,11,-11,9],
+	"brand":[15,-9,17,34,-6,-12,27,14,0,-12,0],
+	"pinwheel":[14,4,20,28,0,-8,27,12,9,-12,9],
+	"gust":[12,10,20,26,-2,-10,24,17,0,-15,1],
+	"detonate":[18,3,16,32,0,-4,32,9,0,-6,0]
 }
 const PAIRS = {
 	# Swung flat from behind until it drags its owner round; then a leap and the whole weight from above.
@@ -60,7 +71,7 @@ const PAIRS = {
 static func pose(w,f,guarding,moving):
 	var id = w.config.id
 	var base = READY[id]
-	if id=="bow" and not w.move and (f.guard>=0 or guarding or w.kick_until>f.time):
+	if id=="bow" and not w.move and (f.guard>=0 or guarding):
 		return [19,-6,-10,24,-124,1,32,20,19,-7,0]
 	if w.charging:
 		if id=="hammer":
@@ -68,7 +79,7 @@ static func pose(w,f,guarding,moving):
 				return [12,14,-7,14,152,3,15,14,1,-14,4]
 			return lift_pose(w,f,LIFT)
 		var target = SHOTS.sky if w.airborne else SHOTS.pierce
-		return P.mix_pose(base,target,0.35+0.65*(f.time-w.charge_at)/(w.config.air_charge if w.airborne else w.config.charge))
+		return run_under(w,f,P.mix_pose(base,target,0.35+0.65*w.drawn(f)))
 	if not w.move:
 		if f.grounded and f.guard<0 and not guarding and not f.drink_until and f.time-f.roll_at>=f.cfg.roll and f.time-f.landing>=6:
 			return P.walk(f.time,moving,base,id)
@@ -80,7 +91,7 @@ static func pose(w,f,guarding,moving):
 	if id=="bow":
 		var drawn = SHOTS[w.move]
 		if age<=0:
-			return P.mix_pose(base,drawn,smoothstep(0,1,(w.age+1.0)/(s.wind+1.0)))
+			return run_under(w,f,P.mix_pose(base,drawn,smoothstep(0,1,(w.age+1.0)/(s.wind+1.0))))
 		# A loose string snaps back before the archer lowers the bow.
 		var beat = fposmod(age-1,s.active/float(s.get("hits",1)))
 		var kick = 1.0-smoothstep(0,4,beat) if age<=s.active else 0.0
@@ -90,7 +101,7 @@ static func pose(w,f,guarding,moving):
 		release[4] -= 9*kick
 		release[5] -= 7*kick
 		release[6] += 3*kick
-		return P.mix_pose(release,base,smoothstep(s.active,s.active+s.end,age))
+		return run_under(w,f,P.mix_pose(release,base,smoothstep(s.active,s.active+s.end,age)))
 	elif w.move in PAIRS:
 		pair = PAIRS[w.move]
 	else:
@@ -177,21 +188,19 @@ static func arc(c,o,r,start,sweep,color,width):
 	c.draw_polyline(points,WHITE,1)
 	c.lights.append([points,Color(color,0.32),width+6])
 
+# Shooting on the run: the arms keep aiming, the legs keep going, backwards too.
+static func run_under(w,f,p):
+	if not f.grounded or absf(w.slide)<0.4 or w.move in ["dart","gust","kick"]: return p
+	var legs = P.stride(f.time*(1 if w.slide*f.face>0 else -1),READY.bow,"bow")
+	p = p.duplicate()
+	for i in range(7,11): p[i] = legs[i]
+	return p
+
 static func arrows(w,c,f):
-	if w.rain_until>f.time:
-		for i in 9:
-			var x = w.target.x+sin(i*4.3)*w.config.radius
-			var y = 39+posmod(f.time*9+i*23,185)
-			var point = Vector2(roundf(x),y)
-			c.draw_line(point-Vector2(-2,20),point,c.INK,3)
-			c.draw_line(point-Vector2(-2,20),point,LIME,2)
-			c.draw_line(point-Vector2(0,6),point,c.INK,1)
-			c.draw_line(point-Vector2(2,3),point,WHITE,1)
-		arc(c,Vector2(w.target.x,f.cfg.floor),Vector2(w.config.radius,5),0,TAU,LIME,2)
 	for shot in w.arrows:
 		var at = shot.pos
 		var v = shot.v.normalized()
-		var heavy = shot.id in ["pierce","sky","snap","boom"]
+		var heavy = shot.id in ["pierce","sky","snap","boom","dart","brand","gust"]
 		var length = 52 if heavy else (27 if shot.id=="shot2" else 19)
 		c.streak(at-v*length,at,LIME,5 if heavy else 2)
 		c.draw_line(at-v*length,at,WHITE,1)
@@ -199,21 +208,79 @@ static func arrows(w,c,f):
 		c.draw_line(at-v*4,at,WHITE,1)
 		if heavy:
 			c.halo(at,LIME,10)
+		if w.gale():
+			# Wind wraps the shaft.
+			var n = v.orthogonal()
+			for k in 2:
+				var coil = PackedVector2Array()
+				for i in 9: coil.append(at-v*i*5+n*sin(i*1.1+f.time*0.9+k*PI)*(2+i*0.7))
+				c.draw_polyline(coil,Color(WHITE if k else LIME,0.75),1)
+		if shot.blank: c.halo(at,FIRE,14)
+		if shot.id=="brand": c.halo(at,FIRE,18)
 		if shot.id=="boom":
 			for i in 3:
 				c.draw_circle(at-v*i*9,6-i*1.6,[WHITE,FIRE,Color("c8452f")][i])
 			c.halo(at,FIRE,26)
 			c.fx.spray(at,-v,2,3,0.7,FIRE,"ember",16)
-	if f.guard>=0 or w.kick_until>f.time:
+	if f.guard>=0:
 		arc(c,f.p-Vector2(0,23),Vector2(f.face*34,22),-0.9,1.45,LIME,4)
+
+# The gauge on the body: gusts round the feet, the draw on the string, the brand on the boss.
+static func wind(w,c,f):
+	if w.gale():
+		var fade = minf(1,(w.gale_until-f.time)/40.0)
+		for k in 3:
+			var turn = f.time*0.22+k*TAU/3
+			arc(c,f.p-Vector2(0,4+k*11),Vector2(19-k*3,5),turn,2.2,Color(LIME if k!=1 else WHITE,0.75*fade),1)
+		if absf(w.slide)>0.4:
+			for k in 3:
+				var at = f.p-Vector2(signf(w.slide)*(14+(f.time*3+k*13)%26),8+k*11)
+				c.streak(at-Vector2(signf(w.slide)*16,0),at,Color(LIME,0.6*fade),2)
+	if f.time<f.hush_until:
+		# Time holds its breath round the boss.
+		var left = (f.hush_until-f.time)/float(w.config.boost)
+		var eye = w.center(f)
+		for k in 2: c.draw_arc(eye,30+k*9+left*22,k*PI+left*2,k*PI+left*2+2.4,24,Color(WHITE if k else LIME,0.8),2)
+	if w.branded_until>f.time:
+		var mark = w.center(f)
+		var k = w.stacks/float(w.config.brand_max)
+		for i in 3:
+			var ray = Vector2.RIGHT.rotated(i*TAU/3-f.time*0.06)
+			c.streak(mark+ray*(20-k*6),mark+ray*9,FIRE,2+2*k)
+		c.draw_arc(mark,12+sin(f.time*0.3)*(1+k*2),0,TAU,20,FIRE.lerp(WHITE,k*0.5),1+k*2)
+	if w.charging:
+		var at = c.hero.world(f.p,f.face,c.hero.tip)
+		var t = w.drawn(f)
+		c.halo(at,LIME if t<1 or f.time%8<4 else WHITE,6+14*t)
+		for i in 6:
+			var dir = Vector2.RIGHT.rotated(i*TAU/6.0+f.time*0.05)
+			var p = at+dir*(1-t)*22
+			c.draw_line(p,p+dir*4,LIME,2)
 
 static func impact(c,id,at,age):
 	if age>=10:
 		return
+	var phase = age/10.0
+	var shot = ["shot1","shot2","shot3","pierce","sky","downpour","retreat","snap","scatter","strafe","boom","focus","tap","dart","flip","brand","pinwheel","gust","kick"].find(id)
+	if c.f.weapon.config.id=="bow" and shot>=0:
+		c.particles(at,age,4+shot%8,LIME,"spark")
+		if id=="boom":
+			for i in 10:
+				var ray = Vector2.RIGHT.rotated(i*TAU/10+0.2)
+				var far = (34+i%3*14)*(1-pow(1-phase,3))
+				c.streak(at+ray*far*0.3,at+ray*far,[WHITE,E.LIGHT,FIRE][i%3],6*(1-phase)+1)
+			c.draw_circle(at,26*(1-phase),Color(FIRE,0.8*(1-phase)))
+			c.draw_circle(at,16*(1-phase),WHITE)
+			c.halo(at,FIRE,70*(1-phase))
+		elif id in ["pierce","sky","snap","dart","kick","brand","gust"]:
+			arc(c,at,Vector2(6+age,10+age*2),0,TAU,LIME,2)
+		elif id=="downpour":
+			c.streak(at+Vector2(0,-20),at+Vector2(0,10),LIME,2)
+		c.streak(at,at+Vector2.LEFT.rotated(shot*0.45)*30*(1-phase),LIME,3)
+		return
 	if c.f.weapon.config.has("skills"):
 		c.particles(at,age,10,c.f.weapon.tint,"spark")
 		return
-	var phase = age/10.0
 	var index = ["h1","h2","tap","smash1","smash2","smash3","collapse","drop","quake","uplift","crush","bulwark"].find(id)
 	if index>=0:
 		c.particles(at,age,5+index,FIRE,"spark")
@@ -223,23 +290,6 @@ static func impact(c,id,at,age):
 		elif id in ["quake","drop","crush","bulwark"]:
 			c.particles(at+Vector2(0,32),age,12,c.STONE,"dust")
 		c.particles(at,age,5+index,c.STONE,"rust")
-		return
-	index = ["shot1","shot2","pierce","sky","rain","retreat","snap","scatter","strafe","boom"].find(id)
-	if index>=0:
-		c.particles(at,age,4+index,LIME,"spark")
-		if id=="boom":
-			for i in 10:
-				var ray = Vector2.RIGHT.rotated(i*TAU/10+0.2)
-				var far = (34+i%3*14)*(1-pow(1-phase,3))
-				c.streak(at+ray*far*0.3,at+ray*far,[WHITE,E.LIGHT,FIRE][i%3],6*(1-phase)+1)
-			c.draw_circle(at,26*(1-phase),Color(FIRE,0.8*(1-phase)))
-			c.draw_circle(at,16*(1-phase),WHITE)
-			c.halo(at,FIRE,70*(1-phase))
-		elif id in ["pierce","sky","snap"]:
-			arc(c,at,Vector2(6+age,10+age*2),0,TAU,LIME,2)
-		elif id=="rain":
-			c.streak(at+Vector2(0,-20),at+Vector2(0,10),LIME,2)
-		c.streak(at,at+Vector2.LEFT.rotated(index*0.45)*30*(1-phase),LIME,3)
 		return
 	index = ["d1","d2","d3","d4","d5","a1","a2","a3","a4","spin","flurry","shadow","soar","plunge","cross","flow"].find(id)
 	if index>=0 and age<6:
@@ -274,13 +324,6 @@ static func hud(c,w):
 			var color = c.SILVER if w.energy<w.config.threshold else (JADE if w.energy<w.config.capacity else c.GOLD)
 			c.overlay.draw_arc(at,6,-PI/2,TAU*w.energy/w.config.capacity-PI/2,28,color,3)
 			c.label(26,29,str(w.energy),10,color)
-		"bow":
-			title = "화살비"
-			for i in 3:
-				var at = Vector2(9+i*18,30)
-				var color = LIME if i<w.energy else c.INK
-				c.overlay.draw_line(at,at+Vector2(10,-10),color,2)
-				c.overlay.draw_rect(Rect2(at+Vector2(7,-11),Vector2(5,5)),color)
 	c.label(83,31,preload("res://settings.gd").name_of("skill")+" "+title,12,c.GOLD if w.ready_at<=c.f.time else c.SKY)
 	if w.ready_at>c.f.time:
 		c.label(155,30,"%.1f" % ((w.ready_at-c.f.time)/60.0))

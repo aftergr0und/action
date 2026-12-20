@@ -22,11 +22,11 @@
  "weapons":{"katana":"카타나","hammer":"대형 망치","dual":"쌍검","bow":"장궁","great":"대검","sickle":"사슬낫","knuckle":"너클"},
  "families":{
   "garon":{"prefix":"가론의","attack":1.03,"gear":{
-   "katana":{"guard_energy":1},"hammer":{"guard_energy":25},"dual":{"guard_energy":20},"bow":{"guard_energy":1},"great":{"guard_energy":25},"sickle":{"guard_energy":20},"knuckle":{"guard_energy":12}},
-   "text":{"katana":"완벽 패링 시 기 +1 추가","hammer":"완벽 패링 시 열기 +25","dual":"완벽 패링 시 열기 +20","bow":"완벽 패링 시 관통 화살 +1 추가","great":"완벽 패링 시 투지 +25","sickle":"완벽 패링 시 회전 +20","knuckle":"완벽 패링 시 투기 +12"}},
+   "katana":{"guard_energy":1},"hammer":{"guard_energy":25},"dual":{"guard_energy":20},"bow":{"guard_energy":15},"great":{"guard_energy":25},"sickle":{"guard_energy":20},"knuckle":{"guard_energy":12}},
+   "text":{"katana":"완벽 패링 시 기 +1 추가","hammer":"완벽 패링 시 열기 +25","dual":"완벽 패링 시 열기 +20","bow":"완벽 패링 시 바람 +15","great":"완벽 패링 시 투지 +25","sickle":"완벽 패링 시 회전 +20","knuckle":"완벽 패링 시 투기 +12"}},
   "iella":{"prefix":"이엘라의","attack":1.05,"gear":{
    "katana":{"skill_lanterns":2},"hammer":{"skill_lanterns":4},"dual":{"skill_lanterns":3},"bow":{"skill_lanterns":4},"great":{"skill_lanterns":4},"sickle":{"skill_lanterns":4},"knuckle":{"skill_lanterns":4}},
-   "text":{"katana":"일섬 사용 시 유도 등불 2발","hammer":"지진 강타 시 유도 등불 4발","dual":"잔상 난무 시 유도 등불 3발","bow":"화살비 사용 시 유도 등불 4발","great":"무기 스킬 사용 시 유도 등불 4발","sickle":"무기 스킬 사용 시 유도 등불 4발","knuckle":"무기 스킬 사용 시 유도 등불 4발"}},
+   "text":{"katana":"일섬 사용 시 유도 등불 2발","hammer":"지진 강타 시 유도 등불 4발","dual":"잔상 난무 시 유도 등불 3발","bow":"무기 스킬 사용 시 유도 등불 4발","great":"무기 스킬 사용 시 유도 등불 4발","sickle":"무기 스킬 사용 시 유도 등불 4발","knuckle":"무기 스킬 사용 시 유도 등불 4발"}},
   "volkar":{"prefix":"볼카르의","attack":1.07,"gear":{
    "katana":{"air":0.2,"speed":0.06},"hammer":{"air":0.2,"speed":0.08},"dual":{"air":0.1,"speed":0.05},"bow":{"air":0.12,"speed":0.06},"great":{"air":0.2,"speed":0.08},"sickle":{"air":0.15,"speed":0.06},"knuckle":{"air":0.12,"speed":0.1}},
    "text":{"katana":"공중 공격 피해 +20%, 이동 속도 +6%","hammer":"공중 공격 피해 +20%, 이동 속도 +8%","dual":"공중 공격 피해 +10%, 이동 속도 +5%","bow":"공중 공격 피해 +12%, 이동 속도 +6%","great":"공중 공격 피해 +20%, 이동 속도 +8%","sickle":"공중 공격 피해 +15%, 이동 속도 +6%","knuckle":"공중 공격 피해 +12%, 이동 속도 +10%"}},

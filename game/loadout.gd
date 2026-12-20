@@ -2,7 +2,7 @@ extends RefCounted
 
 const TYPES = [preload("res://katana.gd"),preload("res://hammer.gd"),preload("res://dual.gd"),preload("res://bow.gd"),preload("res://great.gd"),preload("res://sickle.gd"),preload("res://knuckle.gd")]
 const NAMES = ["카타나","대형 망치","쌍검","장궁","대검","사슬낫","너클"]
-const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","이동 연사와 관통 화살, 근접 차기","차지를 이어 갈수록 강해지는 한 방","사슬로 날아다니고 묶어 두는 기동전","맞붙어 받아치는 가장 센 주먹"]
+const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","멈추지 않고 뛰고 돌며 쏘는 바람 사수","차지를 이어 갈수록 강해지는 한 방","사슬로 날아다니고 묶어 두는 기동전","맞붙어 받아치는 가장 센 주먹"]
 const COMMON = "{left} {right} 이동    {jump} 점프 (두 번)    {dodge} 회피    {parry} 패링    {potion} 물약"
 # Keys and name; the last four of each weapon are its chains.
 const CONTROLS = [
@@ -12,8 +12,8 @@ const CONTROLS = [
 		["회피 후 {light}","올려치기"],["{light} {heavy} {heavy}","연속 분쇄"],["차지 중 {dodge}","차지 구르기"],["완벽 패링 후 {light}","방벽 강타"]],
 	[["{light} 다섯 번","5연격"],["{light} {light} {light} {heavy}","긴 회전 베기"],["공중 {light}","4연격"],["공중 {heavy}","떠오르기"],["완벽 회피 후 {light}","그림자 베기"],["회피 중 {light}","회피 끊기"],
 		["{light} 도중 {jump}","공중 연계"],["공중 {light} {heavy}","회전 급강하"],["회피 두 번 {light}","교차 베기"],["완벽 패링 후 {light}","역수 연격"]],
-	[["{light} 누르기","이동 연사"],["{heavy} 길게","관통 화살"],["이단점프 {heavy}","조준 사격"],["회피 중 {light}","후퇴 사격"],["{parry}","차며 물러나기"],["차기 후 {heavy}","즉시 관통"],
-		["회피 후 {heavy}","즉발 사격"],["{light} 세 번 {heavy}","확산 사격"],["공중 {light}","하향 연사"],["차기 후 {light}","폭발 화살"]],
+	[["{light} 누르기","달리며 연사"],["{heavy} 길게","걸으며 관통 화살"],["공중 {heavy} 길게","반동 사격"],["공중 {light}","공중 연사"],["{light} 세 번 {heavy}","확산 사격"],["질풍 중 {heavy}","질주 사격"],
+		["가까이서 {heavy}","활대 차기"],["회피 중 {light} {heavy}","백플립, 착지 강사"],["회피 후 {heavy}","공중제비 사격"],["완벽 회피 후 {light}","느린 시간 연사"],["완벽 패링 후 {light}","폭발 화살"]],
 	[["{light} {light}","2연격"],["{heavy} 길게","3단계 차지"],["베기 직후 {heavy}","차지 이어가기"],["차지 중 {dodge}","몸통 박치기"],["공중 {heavy}","낙하 베기"],["완벽 패링 후 {heavy}","2단계 차지"],
 		["진 베기 후 {light}","되베기"],["박치기 후 {heavy}","밀어붙이기"],["완벽 회피 후 {heavy}","즉발 베기"],["{light} {light} {heavy}","올려 베기"]],
 	[["{light} {light} {light}","사슬 채찍"],["{heavy}","사슬 걸기"],["건 뒤 {heavy}","날아가기"],["건 뒤 {heavy} 길게","휘감기"],["공중 {heavy}","고정점에 매달리기"],["완벽 패링","자동 휘감기"],

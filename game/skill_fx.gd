@@ -11,7 +11,7 @@ const LIME = Color("c8f07a")
 const TINT = {0:Color("a9dcff"),1:Color("cfe4ff"),2:Color("ffe9b0"),3:Color("7f9dff"),
 	4:Color("ff8a3c"),5:Color("ffb25a"),6:Color("ff6a3a"),7:Color("ffd257"),
 	8:Color("65efd9"),9:Color("a6ffe9"),10:Color("c58cf0"),11:Color("d6fff0"),
-	12:Color("c8f07a"),13:Color("ff944e"),14:Color("8fd0ff"),15:Color("e2ff9a"),
+	12:Color("c8f07a"),13:Color("ff944e"),14:Color("a6f0c0"),15:Color("e2ff9a"),
 	16:Color("ffd36b"),17:Color("ffe3a0"),18:Color("ffd36b"),19:Color("fff0c0"),
 	20:Color("f59ac1"),21:Color("ffb3d3"),22:Color("e78cc0"),23:Color("ffd0e4"),
 	24:Color("a8c8ff"),25:Color("8fb8ff"),26:Color("8fb8ff"),27:Color("d6e4ff")}
@@ -328,21 +328,6 @@ func lasting(c,f):
 				streak(c,p+Vector2(0,y)-d*far,p+Vector2(0,y)+d*(34-absf(y)*0.6),7-absi(i-5),WHITE if i%3==0 else JADE)
 			for k in 3: arc(c,p+d*(20-k*16),Vector2((17-k*2)*d.x,44-k*8),-1.45,2.9,1,0,13-k*3,tone,0.95-k*0.25)
 			for k in 4: c.hero.paint(c,f.p-d*(k+1)*19,f.face,Color(0.5,2.2,2,0.55-k*0.12))
-		13,14:
-			for k in 3: streak(c,cast.at-d*(100-k*18)+Vector2(0,(k-1)*8),cast.at,12 if k==1 else 4,tone if k else WHITE)
-			loop(c,cast.at,9,20,t*2,WHITE,0.9,5)
-			if id==13:
-				disc(c,cast.at,10+sin(t*3)*2,FIRE,1)
-				disc(c,cast.at,5,WHITE,1)
-			else:
-				for k in 2: chain(c,cast.at-d*8,cast.at-d*70+Vector2(0,sin(t+k*PI)*20),tone,0.9)
-			glow(c,cast.at,54,tone,0.7)
-		15:
-			for arrow in cast.arrows:
-				streak(c,arrow.at-d*190,arrow.at+d*14,17,tone)
-				streak(c,arrow.at-d*110,arrow.at+d*16,7,WHITE)
-				for k in 3: loop(c,arrow.at-d*(22+k*30),5,15-k*2,t*2,JADE,0.8-k*0.2,4)
-				glow(c,arrow.at,54,tone,0.7)
 
 func tornado(c,foot,high,low,top,t,tone,hot,alpha):
 	for j in 5:
@@ -488,9 +473,9 @@ func body(c,f,s,alpha,k,u):
 		14:
 			for i in 6:
 				var from = [Vector2(-130,-120),Vector2(130,-120),Vector2(-160,-10),Vector2(160,-10),Vector2(-80,60),Vector2(80,60)][i]
-				chain(c,q+from,q,tone,alpha)
-			for i in 3: loop(c,q+Vector2(0,(i-1)*22),lerpf(70,31,k),11,turn*3+i,WHITE if i==1 else tone,alpha,9)
-			c.Glyph.paint(c,"lock",q,Color(WHITE,alpha),5)
+				# Every arrow of the wheel comes home.
+				streak(c,q+from*(1.2-u),q+from*0.2*(1-u),11,tone if i%2 else WHITE,alpha)
+			for i in 3: loop(c,q,lerpf(30,92,k)-i*14,lerpf(24,70,k)-i*11,turn*2+i,WHITE if i==1 else tone,alpha,9)
 			star(c,q,8,26,88*k,9,tone,alpha*(1-u))
 		15:
 			for i in 3:

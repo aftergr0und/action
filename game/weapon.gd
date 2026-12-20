@@ -49,6 +49,9 @@ func after_parry(f):
 	f.face = 1 if f.b.x>=f.p.x else -1
 	return true
 
+# Whether a jump may cut the current move short.
+func nimble(): return false
+
 # A dodge drops whatever the weapon was doing.
 func roll(_f):
 	cancel()

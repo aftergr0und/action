@@ -184,65 +184,121 @@ func dual():
 		check(f.weapon.hits==(10 if enhanced else 6) and f.boss.cfg.hp-f.boss.hp==(60 if enhanced else 36),"flurry hits")
 
 func bow():
+	# Never rooted: full speed while shooting, 70% while drawing.
 	var f = fresh(3,150)
-	f.step({"light":true,"right":true})
-	check(is_equal_approx(f.p.x,f.cfg.spawn+f.cfg.speed*0.7/60),"moving fire")
+	var c = f.weapon.config
+	f.step({"light":true,"left":true})
+	check(is_equal_approx(f.p.x,f.cfg.spawn-f.cfg.speed/60) and f.face==1,"moving fire keeps facing the boss")
 	var count = 0
 	for i in 60:
-		if f.weapon.age==1:
-			count += 1
-		f.step({"repeat_light":true})
-	check(count==4 and f.boss.hp<f.boss.cfg.hp,"four shots per second")
-	for delay in [8,10]:
-		f = fresh(3)
-		var x = f.p.x
-		f.step({"parry":true})
-		ticks(f,delay)
-		f.receive(f.boss.cfg.beats.cut)
-		check(f.p.x<x and f.weapon.energy==int(delay==8),"kick window")
-		f.step({"heavy":true})
-		check(f.weapon.move=="pierce" and f.weapon.energy==int(delay==8),"kick free K")
-	f = fresh(3)
-	roll(f)
-	check(f.weapon.energy==1,"bow dodge charge")
-	for i in 4:
-		f.weapon.evaded(f)
-	check(f.weapon.energy==3,"focus cap")
-	ticks(f,14)
-	f.step({"heavy":true})
-	check(f.weapon.energy==2 and f.weapon.move=="pierce","focus immediate")
-	f = fresh(3)
-	f.step({"dodge":true,"left":true})
-	f.step({"light":true})
-	check(f.weapon.arrows.size()==3 and f.weapon.arrows[0].v.x>0 and f.weapon.arrows[0].v.y!=0,"retreat fan")
+		if f.weapon.age==1: count += 1
+		f.step({"repeat_light":true,"left":true})
+	check(count>=4 and f.boss.hp<f.boss.cfg.hp,"rapid fire on the run %d" % count)
 	for air in [false,true]:
 		f = fresh(3,145)
 		if air:
 			f.step({"jump":true})
-			ticks(f,6)
-			f.step({"jump":true})
-		var p = f.p
+			ticks(f,10)
 		f.step({"heavy":true})
-		ticks(f,29 if air else 47,{"held":true,"right":true})
-		check(f.weapon.charging and f.p==p,"charge lock")
-		f.step({"held":true})
-		check(f.weapon.move==("sky" if air else "pierce") and f.p.x<p.x,"charge release")
-		ticks(f,13)
-		check(f.weapon.arrows.size()==1 and f.weapon.arrows[0].hit,"pierce continues")
-		ticks(f,20)
-		check(f.boss.cfg.hp-f.boss.hp==f.weapon.stats.damage,"one hit per arrow")
-	f = fresh(3)
+		var x = f.p.x
+		var y = f.p.y
+		ticks(f,20,{"held":true,"left":true})
+		check(f.weapon.charging and is_equal_approx(x-f.p.x,20*f.cfg.speed*0.7/60),"draws on the move")
+		if air: check(not f.grounded and f.p.y<y+12,"hangs in the air")
+		ticks(f,int(c.charge)-18 if not air else 4,{"held":true})
+		f.step()
+		check(f.weapon.move==("sky" if air else "pierce"),"full draw")
+		if air: check(f.vy<=-c.kickback+30,"the shot lifts the archer")
+		ticks(f,40)
+		check(f.boss.hp<f.boss.cfg.hp,"drawn arrow hits")
+	f = fresh(3,145)
+	f.step({"heavy":true})
+	f.step()
+	check(f.weapon.move=="tap","a short press is a quick shot")
+	# Dodge shot, then the landing shot.
+	f = fresh(3,145)
+	f.step({"dodge":true,"left":true})
 	f.step({"light":true})
-	finish(f)
-	check(is_equal_approx(f.boss.cfg.hp-f.boss.hp,0.7*f.weapon.stats.damage),"close penalty")
-	f = fresh(3,170)
-	f.aim = f.b
-	f.step({"skill":true})
-	check(f.weapon.ready_at-f.time==720,"rain cooldown")
-	ticks(f,7)
-	check(f.weapon.target==f.b and f.weapon.rain_until-f.time==180,"mouse rain duration")
-	ticks(f,200)
-	check(f.boss.cfg.hp-f.boss.hp==45,"rain total")
+	check(f.weapon.move=="retreat" and f.weapon.arrows.size()==3 and f.weapon.arrows.all(func(a): return a.v.x>0) and f.face==1,"backflip fan")
+	ticks(f,18)
+	f.step({"heavy":true})
+	ticks(f,2)
+	check(f.weapon.move=="snap","landing shot")
+	# A dodge cuts a shot short, and so does a jump.
+	for key in ["dodge","jump"]:
+		f = fresh(3,145)
+		f.step({"light":true})
+		ticks(f,5)
+		f.step({key:true})
+		check(f.roll_at==f.time if key=="dodge" else not f.grounded,"shot gives way to "+key)
+	# Close in: the kick, the recoil and point blank.
+	f = fresh(3,40)
+	f.step({"heavy":true})
+	check(f.weapon.move=="kick","kick up close")
+	var p = f.p
+	ticks(f,14)
+	check(not f.grounded and f.extra and f.p.x<p.x-10 and f.boss.hp<f.boss.cfg.hp,"kicks off the boss into the air")
+	var dealt = []
+	for distance in [40,150]:
+		f = fresh(3,distance)
+		f.step({"light":true})
+		ticks(f,25)
+		dealt.append(f.boss.cfg.hp-f.boss.hp)
+	check(is_equal_approx(dealt[0],dealt[1]*c.point_blank),"point blank")
+	# Over the boss's head.
+	f = fresh(3,60)
+	f.step({"dodge":true,"left":true})
+	ticks(f,int(f.cfg.roll))
+	f.step({"heavy":true})
+	check(f.weapon.move=="flip","somersault after a dodge")
+	for i in 90:
+		if not f.grounded: f.step()
+	check(f.p.x>f.b.x and f.face==-1,"lands behind the boss")
+	# Perfect dodge: the boss crawls, the archer does not.
+	f = fresh(3,145)
+	f.boss.gap = 9000
+	f.weapon.evaded(f)
+	var rest = f.boss.gap
+	ticks(f,40,{"repeat_light":true})
+	check(rest-f.boss.gap==16 and f.weapon.move=="focus","time slows to two fifths")
+	# Perfect parry: an arrow straight back.
+	f = fresh(3)
+	f.step({"parry":true})
+	ticks(f,8)
+	f.receive(f.boss.cfg.beats.cut)
+	check(f.weapon.arrows.size()==1 and f.weapon.energy==c.perfect,"parry returns an arrow")
+	# Wind gathers on the move only, then becomes a gale.
+	var winds = []
+	for keys in [{},{"left":true}]:
+		f = fresh(3,145)
+		for i in 60: f.step({"repeat_light":true}.merged(keys))
+		winds.append(f.weapon.energy)
+	check(winds[1]>=winds[0]*3+6,"standing still gathers no wind "+str(winds))
+	f = fresh(3,145)
+	f.weapon.energy = c.capacity
+	f.step()
+	p = f.p.x
+	f.step({"left":true})
+	check(f.weapon.gale() and is_equal_approx(p-f.p.x,f.cfg.speed*c.gale_speed/60),"gale")
+	f.step({"jump":true})
+	var jumps = 0
+	for i in 3:
+		ticks(f,12)
+		f.step({"jump":true})
+		jumps += int(f.flip_at==f.time)
+	check(jumps==2,"one more jump in the gale %d" % jumps)
+	ticks(f,int(c.gale))
+	check(not f.weapon.gale() and f.weapon.energy<c.capacity,"gale passes")
+	# The branded arrow drinks hits and goes off on R.
+	f = fresh(3,145)
+	f.weapon.skill(f,1)
+	ticks(f,30)
+	check(f.weapon.branded_until>f.time,"brand sticks")
+	ticks(f,60,{"repeat_light":true})
+	var stacks = f.weapon.stacks
+	var hp = f.boss.hp
+	f.weapon.skill(f,1)
+	check(stacks>=4 and hp-f.boss.hp>=(c.moves.detonate.damage+stacks*c.brand_stack)*0.99 and not f.weapon.branded_until,"brand goes off")
 
 func run():
 	hammer()
