@@ -1,5 +1,34 @@
 {
- "treasure":0.4, "rare":0.5, "loss":0.6, "rest":0.4, "heal":0.5,
- "prices":[35,55,45,60,85,30,40], "boost":0.15, "upgrade":10, "max_upgrade":3,
- "gold":[10,30,25], "waves":[2,3], "hp":[450,1850], "gap":58
+ "treasure": 0.4,
+ "rare": 0.5,
+ "loss": 0.6,
+ "rest": 0.4,
+ "heal": 0.5,
+ "prices": [
+  35,
+  55,
+  45,
+  60,
+  85,
+  30,
+  40
+ ],
+ "boost": 0.15,
+ "upgrade": 10,
+ "max_upgrade": 3,
+ "gold": [
+  8,
+  25,
+  18
+ ],
+ "waves": 3,
+ "hard_waves": 2,
+ "transition": 12,
+ "death": 22,
+ "visit_seconds": 25,
+ "hp": [
+  710,
+  2340
+ ],
+ "gap": 72
 }

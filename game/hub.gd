@@ -32,6 +32,14 @@ func fresh_fight():
 	f.b = Vector2(52,f.cfg.floor)
 	f.boss.face = 1
 	L.suit_up(f)
+	# Two practice casts are local to the dummy and never enter a stage.
+	var practice = preload("res://run.gd").new()
+	practice.slot = L.slot
+	practice.ranks[0] = 1
+	practice.active = 0
+	practice.elements = {0:{"grade":1,"nodes":[1]},2:{"grade":1,"nodes":[1]}}
+	practice.equipped = [[0,1],[2,1]]
+	practice.apply(f)
 
 func _ready():
 	super()
@@ -118,6 +126,8 @@ func _physics_process(_delta):
 	if Input.is_action_pressed("heavy"):
 		held.held = true
 	if f.p.x<ZONE:
+		for action in ["element1","element2"]:
+			if Input.is_action_just_pressed(action): pending[action] = true
 		if Input.is_action_just_pressed("potion"):
 			reset()
 	elif near() and Input.is_action_just_pressed("interact"):
@@ -287,6 +297,7 @@ func hud():
 		plate(8,52,"훈련 구역",GOLD)
 		plate(8,68,"DPS %.1f    10초 %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],SILVER)
 		plate(8,83,S.text("{potion} 초기화"),SKY)
+		plate(8,99,S.text("{element1} 화염  {element2} 낙뢰"),GOLD)
 		var lines = L.controls(L.slot)
 		for i in lines.size():
 			plate(150,52+i*15,lines[i],SILVER)

@@ -36,7 +36,7 @@ static func rebind(action,code):
 		return false
 	for other in keys:
 		if keys[other]==code and other!=action and not shared(action,other):
-			if keys[action] in keys.values() and keys.values().count(keys[action])>1:
+			if keys.values().count(keys[action])>1 or keys.values().count(code)>1:
 				return false
 			keys[other] = keys[action]
 	keys[action] = code
@@ -87,6 +87,8 @@ static func restore():
 	music = number(raw,"music",10,5)
 	size = number(raw,"size",3,1)
 	var saved = raw.get("keys")
+	keys = defaults.duplicate()
+	apply_keys()
 	if saved is Dictionary and saved.has("tree"):
 		var fixed = keys.duplicate()
 		var unique = {}

@@ -454,6 +454,8 @@ func door(o):
 	var mine = P.power()
 	text(26,172,L.BOSS_NAMES[tab],GOLD)
 	text(26,190,"내 전투력   %d" % mine)
+	text(26,210,P.info(P.data.equipped.weapon).name,GOLD)
+	text(26,225,S.text("{map} 지도   {tree} 트리   열쇠 획득 후 보스에 도전"),DIM)
 	for i in 3:
 		var id = P.G.levels[i]
 		var y = 52+i*34

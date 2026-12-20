@@ -12,13 +12,14 @@ func _init(stage,type,difficulty):
 	cfg.height *= M.size[kind]
 	cfg.width = roundf(cfg.width*M.size[kind])
 	mod.damage *= M.damage
+	cfg.beats.fan.speed *= M.shot_speed
 	limit = M.limit[int(type>=3)]
 	cfg.limit = limit
 	cfg.beats.bash.merge({"color":"purple","parry":false},true)
 	cfg.beats.fan.angles = [0] if kind in [1,7] else [-16,0,16]
 	cfg.beats.fan.reflect = M.reflect
 	if kind in [6,11]: cfg.beats.slam.wave = 0
-	hp = roundf(rules.hp[int(type>=3)]*preload("res://data/difficulty.json").data[level].hp)
+	hp = roundf(rules.hp[int(type>=3)]*M.health[kind]*preload("res://data/difficulty.json").data[level].hp)
 	cfg.hp = hp
 	intro = 0
 	phases = []
@@ -26,13 +27,17 @@ func _init(stage,type,difficulty):
 func choose(f=null):
 	pattern = {"beats":M.moves[kind],"gap":preload("res://run.gd").C.gap}
 	index = 0
-	if kind in [7,8]:
-		f.b.x = f.bound(f.p.x+M.range*(1 if f.p.x<240 else -1),cfg.width)
+	if kind==8 or (kind==7 and absf(f.p.x-f.b.x)>M.range):
+		f.b.x = f.bound(f.p.x+M.blink*(1 if f.p.x<240 else -1),cfg.width)
 	if kind in [8,10]:
-		decoys = [Vector2(f.cfg.arena-f.b.x,f.b.y)]
+		decoys = [Vector2(f.bound(f.p.x-signf(f.b.x-f.p.x)*M.blink,cfg.width),f.b.y)]
 		if kind==10: decoys.append(Vector2(f.bound(f.b.x+face*60,cfg.width),f.b.y))
 
 func approach(f):
+	if kind in [5,8,14] and absf(f.b.x-f.p.x)>M.blink:
+		face = 1 if f.p.x>=f.b.x else -1
+		f.b.x = move_toward(f.b.x,f.p.x,cfg.speed/60)
+		return true
 	if kind==1 and absf(f.b.x-f.p.x)<M.range:
 		var x = f.bound(f.b.x+signf(f.b.x-f.p.x)*cfg.speed/60,cfg.width)
 		if x!=f.b.x:
@@ -49,7 +54,7 @@ func always(f):
 				f.bound_until = f.time+int(M.slow)
 
 func pool(f):
-	zone(Rect2(f.p.x-54,f.cfg.floor-10,108,10),M.pool,M.wait,M.life)
+	zone(Rect2(f.p.x-26,f.cfg.floor-10,52,10),M.pool,M.wait,M.life)
 
 func prepare(f):
 	if kind==8 and index and decoys:
@@ -59,14 +64,17 @@ func prepare(f):
 		origin = f.b.x
 		face = 1 if f.p.x>=origin else -1
 	super(f)
+	if id=="rush":
+		target = roundf(f.bound(f.p.x+face*M.overrun,cfg.width))
+		area.position.x = minf(origin,target)-beat.width/2
+		area.size.x = absf(target-origin)+beat.width
 	if id=="fan":
 		beat.color = "yellow" if kind==7 or (kind==1 and randf()<M.fire) else "blue"
 		beat.parry = beat.color=="yellow"
 		area = Rect2(f.b-Vector2(6,cfg.height/2+6),Vector2(12,12))
-	if kind==9: pool(f)
 
 func fire(f):
-	if kind in [6,14]: pool(f)
+	if kind in [6,9] or (kind==14 and not zones): pool(f)
 	if id!="fan":
 		super(f)
 		return
@@ -77,15 +85,18 @@ func fire(f):
 	for angle in beat.angles:
 		shoot(at,at.direction_to(f.p-Vector2(0,18)).rotated(deg_to_rad(angle))*beat.speed,beat.duplicate(),{"turn":M.turn} if kind==7 else {})
 
+func damage_scale(slot):
+	return 1.0-M.resistance[kind/5][slot]
+
 func deflect(f,power):
 	if kind not in [2,12] or broken or stun: return false
-	if power>=M.shield or f.weapon.config.get("id")=="hammer" or (f.p.x-f.b.x)*face<0:
+	if f.weapon.hit_kind in ["charged","draw","upper","spin","pierce","sky"] or power>=M.shield or f.weapon.config.get("id")=="hammer" or (f.p.x-f.b.x)*face<0:
 		broken = true
 		f.events.append("crack")
 		if kind==12: buildup(f,limit)
 		return false
 	f.events.append("clang")
-	buildup(f,power)
+	buildup(f,maxf(power,M.chip))
 	return true
 
 func scenery(canvas,f):

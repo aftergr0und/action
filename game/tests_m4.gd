@@ -244,6 +244,11 @@ func saving():
 
 func settings():
 	S.path = "user://test_settings.json"
+	var legacy = FileAccess.open(S.path,FileAccess.WRITE)
+	legacy.store_string(JSON.stringify({"keys":{"parry":KEY_Q,"skill":KEY_L,"potion":KEY_R,"interact":KEY_E}}))
+	legacy.close()
+	S.restore()
+	check(S.keys==S.defaults and S.keys.skill==KEY_R and S.keys.potion==KEY_C and S.keys.element2==S.keys.interact,"legacy controls migrate")
 	check(S.text("{light}/{parry}")=="J/F","hints show keys")
 	check(S.rebind("light",KEY_Z) and InputMap.action_get_events("light").any(func(e): return e is InputEventKey and e.physical_keycode==KEY_Z),"rebinding")
 	check(InputMap.action_get_events("light").any(func(e): return e is InputEventMouseButton),"mouse stays")
@@ -335,7 +340,7 @@ func journey():
 	press(KEY_E)
 	await settle()
 	check(current_scene.scene_file_path=="res://arena.tscn" and current_scene.f.boss.level=="easy" and current_scene.f.weapon.config.id=="hammer","into the arena")
-	await slay()
+	await slay(true)
 	check(current_scene.prize.first and P.amount("garon1")>=8 and P.open("iella"),"loot and unlock")
 	Input.action_press("interact")
 	current_scene._physics_process(0)
@@ -509,20 +514,43 @@ func keyboard():
 	DirAccess.remove_absolute(P.path)
 	DirAccess.remove_absolute(S.path)
 
-func slay():
+func fight_wave(a):
+	var pilot = preload("res://pilot.gd").new(1)
+	for frame in 14400:
+		a.advance_frame(pilot.drive(a,L.slot))
+		if a.result or a.panel: break
+	check(a.f.boss.hp<=0 and a.f.hp>0,"pilot cleared "+a.f.boss.cfg.name)
+
+func slay(play=false):
 	var a = current_scene
 	a.set_physics_process(false)
 	while a.f.boss.get("kind")!=null:
-		a.f.boss.hp = 0
-		a.advance_frame()
+		if play:
+			fight_wave(a)
+			if a.result or not a.panel: return
+		else:
+			a.f.boss.hp = 0
+			a.advance_frame()
 		while a.transition: a._physics_process(0)
 		if a.panel=="map":
 			var path = [5,a.run.rooms.find_key("key"),6,7]
-			a.travel(path.filter(func(i): return i not in a.run.cleared).front())
+			var target = path.filter(func(i): return i not in a.run.cleared).front()
+			if play:
+				a.run.learn(0)
+				a.run.learn(4)
+				a.cursor = a.options().find(target)
+				Input.action_press("ui_accept")
+				a.navigate()
+				Input.action_release("ui_accept")
+			else:
+				a.travel(target)
 			while a.transition: a._physics_process(0)
-	a.f.boss.intro = 0
-	a.f.boss.hp = 0
-	a.advance_frame()
+	if play:
+		fight_wave(a)
+	else:
+		a.f.boss.intro = 0
+		a.f.boss.hp = 0
+		a.advance_frame()
 	check(a.result=="승리" and not a.prize.is_empty(),"victory")
 	for i in 120:
 		a._physics_process(0)

@@ -10,6 +10,8 @@ var parry = 0.0
 var parry_until = 0
 var at = Vector2.ZERO
 var dir = 1
+var returning = false
+var arrows = []
 
 func factor(f):
 	if id==10: stacks += 1
@@ -19,6 +21,7 @@ func factor(f):
 		gain += (f.run.ranks[f.run.active]-1)*K.power
 	if r.has(0,0): burn = f.time+int(E.duration)
 	if r.has(1,0): slow = maxi(slow,f.time+int(E.slow*r.scale_of(1,true)))
+	if r.slot==3 and f.time<slow: gain += K.focus_slow*r.ranks[7]
 	if r.has(1,3) and f.boss.stun: gain += E.freeze
 	if r.has(2,0):
 		count += 1
@@ -32,7 +35,7 @@ func factor(f):
 	return minf(K.cap,1+gain)
 
 func start(f):
-	if f.time<f.weapon.ready_at or (f.run.slot==0 and f.run.active==2 and f.grounded): return
+	if id>=0 or f.time<f.weapon.ready_at or (f.run.slot==0 and f.run.active==2 and f.grounded): return
 	id = f.run.slot*4+f.run.active
 	f.weapon.ready_at = f.time+int(K.delay)
 	f.announce(K.names[f.run.slot][f.run.active])
@@ -41,6 +44,8 @@ func start(f):
 	at = f.p-Vector2(0,20)
 	dir = f.face
 	stacks = 0
+	returning = false
+	arrows.clear()
 	match id:
 		2: f.vy = K.fall
 		3:
@@ -72,7 +77,22 @@ func tick(f,keys):
 	if id in [2,6]:
 		if not f.grounded: return
 		wait = age
-	if id in [1,7,13,14,15]:
+	if id==15:
+		if age%int(K.interval)==0 and age<K.interval*K.hits[id]:
+			arrows.append({"at":f.p-Vector2(0,20),"hit":false})
+		for arrow in arrows.duplicate():
+			arrow.at.x += dir*K.step
+			if not arrow.hit and f.body(f.b,f.boss.cfg).grow(K.step/2).has_point(arrow.at):
+				hit(f,K.damage[id],K.breaks[id])
+				arrow.hit = true
+			if arrow.at.x<0 or arrow.at.x>f.cfg.arena: arrows.erase(arrow)
+		if not arrows and age>=K.interval*K.hits[id]: id = -1
+		return
+	if id==7 and returning:
+		at = at.move_toward(f.p-Vector2(0,20),K.step)
+		if at.distance_to(f.p-Vector2(0,20))<K.step: id = -1
+		return
+	if id in [1,7,13,14]:
 		at = at.move_toward(f.b-Vector2(0,20),K.step)
 		if at.distance_to(f.b-Vector2(0,20))>K.step:
 			since = f.time
@@ -80,11 +100,13 @@ func tick(f,keys):
 	else:
 		at = f.p-Vector2(0,20)
 	if age<wait or int(age-wait)%int(K.interval): return
-	if id in [1,7,10,13,14,15] or f.p.distance_to(f.b)<=K.range:
+	if id in [1,7,10,13,14] or f.p.distance_to(f.b)<=K.range:
 		hit(f,K.damage[id]+stacks*K.stack,K.breaks[id])
-		if id==7: f.boss.reel = int(K.stun)
+		if id==7:
+			f.boss.reel = int(K.stun)
+			if age>=wait+K.interval: returning = true
 		if id==14: slow = f.time+int(K.slow)
-	if age>=wait+(K.hits[id]-1)*K.interval: id = -1
+	if not returning and age>=wait+(K.hits[id]-1)*K.interval: id = -1
 
 const E = preload("res://data/elements.json").data
 var burn = 0

@@ -8,7 +8,7 @@
  "flurry_end":10, "parry":10, "guard":3, "hurt":6, "stagger":14, "stagger_slow":30,
  "light":["j1","j2","h1","d1","d2","d3","d4","a1","a2","a3","spin","flurry","shot1","shot2","retreat","rain","rune"],
  "finisher":["j3","h2","d5","a4"],
- "skill":["flash","quake","collapse","shadow"],
+ "skill":["art","flash","quake","collapse","shadow"],
  "shake_scale":1.0,
  "shake":{"weak":[5,1],"medium":[9,3],"strong":[15,5]},
  "big_hurt":18, "split":10,

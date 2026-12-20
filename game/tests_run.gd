@@ -42,9 +42,29 @@ func _init():
 			f.p.y -= 10
 			f.step({"skill":true})
 			assert(f.weapon.move or f.cast.id>=0 or f.weapon.ready_at>0,str([slot,active]))
-			for tick in 200: f.step()
+			var returned = false
+			for tick in 200:
+				f.step()
+				if f.cast.id==7 and f.cast.returning: returned = true
+			if slot==1 and active==3: assert(returned and f.cast.id==-1)
 			r.learn((active+1)%4)
 			assert(r.active==(active+1)%4)
+	var shop = Run.new()
+	var hero = preload("res://fight.gd").new()
+	hero.hp = 20
+	shop.waves = [0]
+	for i in 40: shop.gain(hero)
+	assert(shop.level==30 and shop.points==64 and hero.max_hp==158)
+	hero.hp = 20
+	shop.cleared = [4,5,6,shop.rooms.find_key("key")]
+	assert(shop.enter(shop.rooms.find_key("rest"),hero))
+	var healed = hero.hp
+	assert(healed>20 and shop.enter(4,hero) and shop.enter(shop.rooms.find_key("rest"),hero) and hero.hp==healed)
+	assert(not shop.buy(0,hero))
+	shop.gold = 1000
+	for i in 7: assert(shop.buy(i,hero))
+	assert(shop.boost and hero.potions==4 and shop.upgrades==1 and shop.chests==1)
+	assert(not shop.buy(6,hero))
 	var run = Run.new()
 	for hard in [false,true]:
 		var counts = [0,0,0,0]

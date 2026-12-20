@@ -134,7 +134,7 @@ func drive(a,slot):
 		held[toward] = true
 	elif slot==3 and distance<42 and not g.stun and g.gap<8:
 		held[away] = true
-	if safe==null and f.boss.shots and not w.move and not g.stun and not a.pending.has("dodge"):
+	if (not f.run or distance<90) and safe==null and f.boss.shots and not w.move and not g.stun and not a.pending.has("dodge"):
 		var best = walk_time(f,0)
 		if best<22:
 			var go = 0
@@ -169,17 +169,18 @@ func drive(a,slot):
 	var windup = [8,14,5,5][slot]
 	if not danger.is_empty() and danger[0].eta<=windup+7:
 		return held
+	var unlocked = not f.run or f.run.active>=0
 	var level = not above and f.p.y>body_top
 	match slot:
 		0:
-			if w.energy==3 and distance<110 and level:
+			if unlocked and w.energy==3 and distance<110 and level:
 				a.pending.skill = true
 			elif level and w.chain==2 and distance<55 and (g.stun or g.gap>24):
 				a.pending.heavy = true
 			elif level and (distance<65 or f.time<w.counter_until):
 				a.pending.light = true
 		1:
-			if f.time>=w.ready_at and distance<150 and f.b.y>=f.cfg.floor and f.grounded:
+			if unlocked and f.time>=w.ready_at and distance<150 and f.b.y>=f.cfg.floor and f.grounded:
 				a.pending.skill = true
 			elif distance<78 and level:
 				if f.grounded and (w.energy==w.config.capacity or (w.chain==2 and (g.stun or g.gap>30)) or f.time<w.boost_until or g.gap>70):
@@ -190,12 +191,12 @@ func drive(a,slot):
 		2:
 			if f.time<w.boost_until:
 				a.pending.light = true
-			elif distance<145 and level and f.time>=w.ready_at and w.energy==100:
+			elif unlocked and distance<145 and level and f.time>=w.ready_at and w.energy==100:
 				a.pending.skill = true
 			elif distance<58 and level:
 				a.pending["heavy" if w.chain==3 and (g.stun or g.gap>48) else "light"] = true
 		3:
-			if f.time>=w.ready_at and (not g.warn or g.warn>30):
+			if unlocked and f.time>=w.ready_at and (not g.warn or g.warn>30):
 				a.pending.skill = true
 			elif (w.energy or f.time<w.boost_until or not busy) and level and distance>=38:
 				a.pending.heavy = true

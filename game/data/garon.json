@@ -1,5 +1,5 @@
 {
- "name":"녹슨 기사 가론","hp":3060,"spawn":345,"width":45,"height":72,
+ "name":"녹슨 기사 가론","hp":3500,"spawn":345,"width":45,"height":72,
  "speed":81,"engage":63,"min_gap":36,"salute":72,"phase":0.5,"roar":60,
  "limit":100,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
  "normal":{"warning":1,"damage":0.72,"gap":1,"link":0.18},

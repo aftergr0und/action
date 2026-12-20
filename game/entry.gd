@@ -1,5 +1,5 @@
 extends "res://arena.gd"
-# A boss fight started from the camp, with its rewards.
+# A stage keeps progression between encounters. Only materials and boss records persist.
 
 const L = preload("res://loadout.gd")
 const P = preload("res://profile.gd")
@@ -16,6 +16,8 @@ var origin_panel = ""
 var cursor = 0
 var transition = 0
 var spent = 0
+var notice = 0
+var totals = [0,0,0,0]
 var prize := {}
 var shown := 0
 var drops := []
@@ -35,7 +37,7 @@ func look():
 
 func start_room():
 	run.slot = L.slot
-	run.prepare()
+	run.prepare(L.level==2)
 	next_wave()
 
 func next_wave():
@@ -61,7 +63,7 @@ func next_wave():
 	slow = 0
 	drain_boss = f.boss.hp
 	panel = ""
-	transition = 12
+	transition = int(Run.C.transition)
 	queue_redraw()
 
 func travel(i):
@@ -133,7 +135,9 @@ func navigate():
 	queue_redraw()
 
 func _physics_process(delta):
+	if notice and not paused: notice -= 1
 	if transition:
+		spent += 1
 		transition -= 1
 		if not transition and panel=="wave":
 			if run.waves: next_wave()
@@ -150,7 +154,7 @@ func _physics_process(delta):
 		else:
 			navigate()
 		return
-	if paused and not result and Input.is_action_just_pressed("interact"):
+	if f.run and paused and not result and Input.is_action_just_pressed("interact"):
 		paused = false
 		panel = ""
 		result = "포기"
@@ -175,10 +179,16 @@ func _physics_process(delta):
 func concluded():
 	var win = result=="승리"
 	if win and f.boss is Mob:
+		var previous = run.level
 		run.gain(f)
+		if previous!=run.level: notice = 100
+		totals[0] += f.hits
+		totals[1] += f.parries
+		totals[2] += f.dodges
+		totals[3] = maxi(totals[3],f.best_combo)
 		run.kill(L.boss_id())
 		panel = "wave"
-		transition = 22
+		transition = int(Run.C.death)
 		result = ""
 		return
 	var earned = run.earned(win)
@@ -205,8 +215,31 @@ func feedback():
 			draw_arc(target,12+(f.cast.until-f.time)*2,0,TAU,20,c,3)
 	if f.time<f.cast.shield: draw_arc(f.p-Vector2(0,18),32,0,TAU,24,GOLD,2)
 	if f.cast.id>=0:
-		var at = f.b if f.cast.id==10 else f.cast.at
-		draw_arc(at,16+f.time%7,f.time*0.4,f.time*0.4+4,16,GOLD,3)
+		var at = f.cast.at
+		var angle = f.time*0.4
+		match f.cast.id:
+			10:
+				at = f.b-Vector2(0,26)
+				for d in [-1,1]: draw_line(at-Vector2(9,9*d),at+Vector2(9,9*d),GOLD,2)
+			15:
+				for arrow in f.cast.arrows:
+					draw_line(arrow.at-Vector2(f.cast.dir*28,0),arrow.at,SILVER,2)
+					T.star(self,arrow.at,GOLD,4)
+			13,14:
+				var side = Vector2(f.cast.dir,0)
+				draw_line(at-side*28,at,SILVER,2)
+				T.star(self,at,SKY if f.cast.id==14 else GOLD,6)
+			7:
+				var side = Vector2.RIGHT.rotated(angle)
+				draw_line(at-side*12,at+side*7,SILVER,3)
+				draw_line(at+side*7-side.orthogonal()*8,at+side*7+side.orthogonal()*8,GOLD,8)
+			_:
+				var radius = 36 if f.cast.id in [5,9] else 19
+				for d in [0,PI]:
+					draw_arc(at,radius,angle+d,angle+d+2.5,16,GOLD,3)
+					draw_arc(at,radius-2,angle+d,angle+d+2.1,16,SILVER,1)
+	if f.time<f.cast.field_end:
+		draw_arc(f.b,32,PI,TAU,16,Color(E.colors[f.cast.field]),2)
 	var start = f.b-Vector2(0,30)
 	var ground = f.cfg.floor-5
 	for drop in drops:
@@ -230,8 +263,8 @@ func results():
 	overlay.draw_rect(panel.grow(-2),Color("2e2c42"))
 	label(66,72,"승리" if won else result,24,GOLD if won else SILVER)
 	label(126,70,"%s   %s" % [L.BOSS_NAMES[L.boss],L.LEVEL_NAMES[L.level]],12,SILVER)
-	var lines = [["시간","%d:%02d" % [(spent+elapsed)/3600,(spent+elapsed)/60%60]],["피격",str(f.hits)],["완벽 패링",str(f.parries)],["완벽 회피",str(f.dodges)],["최대 콤보",str(f.best_combo)]]
-	if not won:
+	var lines = [["시간","%d:%02d" % [(spent+elapsed)/3600,(spent+elapsed)/60%60]],["피격",str(totals[0]+f.hits)],["완벽 패링",str(totals[1]+f.parries)],["완벽 회피",str(totals[2]+f.dodges)],["최대 콤보",str(maxi(totals[3],f.best_combo))]]
+	if not won and not f.boss is Mob:
 		lines.append(["남은 보스 체력","%d%%" % ceili(100*f.boss.hp/f.boss.cfg.hp)])
 	for i in lines.size():
 		label(66,96+i*17,lines[i][0],12,SKY)
@@ -263,6 +296,8 @@ func pin(i):
 func foreground():
 	super()
 	if not result and not paused:
+		if notice: label(16,72,"LEVEL UP   +SP",12,GOLD)
+		if f.boss is Mob: label(300,51,"%d G   ·   남은 적 %d" % [run.gold,run.waves.size()],12,GOLD)
 		label(178,12,"Lv.%d  %d SP" % [run.level,run.points],10,GOLD)
 		for i in 2:
 			var pair = run.equipped[i]
@@ -274,7 +309,7 @@ func foreground():
 		label(left,31,S.name_of("skill")+" "+title,12,GOLD if f.time>=f.weapon.ready_at else SKY)
 		if not run.slot: label(142,31,S.name_of("potion")+" ×%d" % f.potions,12)
 	if panel and not paused and panel!="wave":
-		overlay.draw_rect(Rect2(0,0,480,270),Color("121322f5"))
+		overlay.draw_rect(Rect2(0,0,480,270),Color("141526"))
 		label(28,30,L.BOSS_NAMES[L.boss]+"   /   "+Run.NAMES[run.rooms[run.here]],12,GOLD)
 		label(287,30,"HP %d   약 %d   %d G" % [f.hp,f.potions,run.gold],12)
 		overlay.draw_line(Vector2(28,42),Vector2(452,42),SHADE)
@@ -285,6 +320,23 @@ func foreground():
 		label(30,252,S.text(hint),12,SKY)
 	if transition:
 		overlay.draw_rect(Rect2(0,0,480,270),Color(0,0,0,transition/14.0 if panel!="wave" else 0.0))
+
+const MARKS = {
+	"start":[64,124,126,124,64,64,64],
+	"fight":[65,99,54,28,62,42,65],
+	"key":[56,68,68,56,16,28,24],
+	"chest":[62,65,127,119,127,65,127],
+	"shop":[62,127,85,0,65,93,127],
+	"rest":[8,12,46,62,119,119,62],
+	"boss":[65,73,107,127,62,42,62],
+	"gold":[28,62,107,107,107,62,28]
+}
+
+func mark(at,kind,color):
+	for y in 7:
+		for x in 7:
+			if MARKS[kind][y] & (64>>x):
+				overlay.draw_rect(Rect2(at+Vector2(x,y)*2,Vector2(2,2)),color)
 
 func draw_panel():
 	var list = options()
@@ -312,7 +364,14 @@ func draw_panel():
 			var status = E.grade[int(E.tier[i])-1] if grade<E.tier[i] else ("%d SP" % E.cost[i])
 			if run.has(id,i): status = "완료" if key<0 else S.name_of("element"+str(key+1))
 			label(x+143,y,status,12,SKY)
+		var effects = [
+			["공격 시 지속 피해","화염 장판","화염 돌진","화상 처치 후 다음 적에게 폭발"],
+			["감속 · 그로기 강화","둔화와 그로기","냉기 장판","그로기 중 피해 증가"],
+			["3타마다 추가 전격","즉시 낙뢰","무적 돌진","완벽 회피 시 낙뢰"],
+			["중첩마다 받는 피해 증가","독 장판","독침 3회 발사","최대 중첩 시 폭발"],
+			["완벽 패링 시 회복","적 탄을 지우는 방벽","빛으로 심판","치명 피해를 한 번 견딤"]]
 		label(40,222,"속성  %d / %d" % [page,run.elements.size()],12,JADE)
+		label(164,222,effects[id][cursor] if cursor<4 else "해당 효과 강화",12,SILVER)
 	elif panel=="tree":
 		label(42,65,"%s    Lv.%d    XP %d / %d    %d SP" % [L.NAMES[run.slot],run.level,run.xp,Run.K.threshold+run.level*Run.K.slope,run.points],12,GOLD)
 		for i in list.size():
@@ -324,6 +383,13 @@ func draw_panel():
 			label(x+146,y,"%d / 3" % rank,12,SKY)
 		var n = run.ranks[cursor]
 		var cost = "최대" if n==Run.K.rank else "%d SP" % Run.K.cost[n]
+		var desc = [
+			["기 소모 돌진 베기","날아가며 적 탄을 지움","공중에서 사용 · 착지 충격","후퇴 3연격 · 다음 패링 강화"],
+			["지면 충격파","이동 다단 공격 · 경직 방지","도약 강타 · 높은 그로기","왕복 투척 · 적 경직"],
+			["무적 연격","회오리로 적 탄을 지움","3초간 타격을 쌓아 폭발","무적 관통 돌진"],
+			["마우스 위치에 사격","폭발 · 높은 그로기","2초간 둔화","화살 3발 직선 관통"]]
+		var details = desc[run.slot]+["공격 피해 증가","공격 거리 증가","공격 준비와 회수 단축","차기 속사 연장 · 둔화 적 피해 증가" if run.slot==3 else "무기 특성 강화"]
+		label(183,222,details[cursor],12,SILVER)
 		label(40,222,"장착" if cursor<4 and n and cursor!=run.active else "해금 / 강화   "+cost,12,JADE)
 	elif panel=="map":
 		for i in list:
@@ -336,12 +402,18 @@ func draw_panel():
 			var locked = run.rooms[i]=="boss" and run.rooms.find_key("key") not in run.cleared
 			overlay.draw_rect(rect,Color("254342") if i in run.cleared else SHADE)
 			overlay.draw_rect(rect,GOLD if i==list[cursor] else SKY,false,2)
-			label(at.x-22,at.y+4,("◆ " if i==run.here else "◇ ")+Run.NAMES[run.rooms[i]],12,JADE if i in run.cleared else SILVER)
+			mark(at-Vector2(25,7),run.rooms[i],JADE if i in run.cleared else GOLD)
+			label(at.x-6,at.y+4,Run.NAMES[run.rooms[i]],12,JADE if i in run.cleared else SILVER)
+			if i==run.here:
+				overlay.draw_colored_polygon(PackedVector2Array([at+Vector2(-5,-23),at+Vector2(5,-23),at+Vector2(0,-18)]),JADE)
 			if locked:
 				overlay.draw_rect(Rect2(at.x+19,at.y-4,10,9),GOLD)
 				overlay.draw_rect(Rect2(at.x+21,at.y-9,6,7),GOLD,false)
+		label(328,229,"Lv.%d   %d SP" % [run.level,run.points],12,JADE)
+		if notice: label(177,229,"LEVEL UP",12,GOLD)
 		label(30,229,"열쇠 획득" if run.rooms.find_key("key") in run.cleared else "열쇠가 필요합니다",12,GOLD)
 	elif panel=="shop":
+		label(76,231,"약 강화 %d/3     재굴림 %d     %d SP" % [run.upgrades,run.rerolls,run.points],12,JADE)
 		for i in list.size():
 			var y = 68+i*24
 			if cursor==i: overlay.draw_rect(Rect2(74,y-15,326,21),SHADE)

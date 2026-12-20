@@ -224,8 +224,8 @@ func fonts():
 
 func bindings():
 	var actions = {"left":KEY_A,"right":KEY_D,"down":KEY_S,"jump":KEY_SPACE,
-		"dodge":KEY_SHIFT,"parry":KEY_Q,"light":KEY_J,"heavy":KEY_K,"skill":KEY_L,
-		"potion":KEY_R,"pause":KEY_ESCAPE,"interact":KEY_E,"debug_view":KEY_F1}
+		"dodge":KEY_SHIFT,"parry":KEY_F,"light":KEY_J,"heavy":KEY_K,"skill":KEY_R,
+		"element1":KEY_Q,"element2":KEY_E,"tree":KEY_T,"map":KEY_TAB,"potion":KEY_C,"pause":KEY_ESCAPE,"interact":KEY_E,"debug_view":KEY_F1}
 	for action in actions:
 		check(InputMap.action_get_events(action)[0].physical_keycode == actions[action],action)
 	check(InputMap.action_get_events("parry")[1].button_index == MOUSE_BUTTON_RIGHT,"right click")

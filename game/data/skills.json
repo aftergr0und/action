@@ -34,7 +34,7 @@
  "xp": [
   100,
   250,
-  175
+  160
  ],
  "threshold": 90,
  "slope": 2,
@@ -52,6 +52,7 @@
  "attack": 0.07,
  "reach": 0.09,
  "speed": 0.035,
+ "focus_slow": 0.06,
  "style_gain": [
   0.01,
   0.12,

@@ -700,7 +700,7 @@ func hud():
 	resource(w)
 	if training:
 		label(260,14,"DPS %.1f   10s %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],10,GOLD)
-		label(260,29,"%.1fs   %d   R 초기화   Esc 메뉴" % [elapsed/60.0,total])
+		label(260,29,Hints.text("%.1fs   %d   {potion} 초기화   Esc 메뉴") % [elapsed/60.0,total])
 		bar(260,32,210,2,boss.meter/boss.limit,GOLD)
 		if paused:
 			pause_panel()

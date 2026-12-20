@@ -12,7 +12,8 @@ var active = -1
 
 func gain(f):
 	var elite = waves.front()>=3
-	xp += int(K.xp[2 if rooms[here]=="gold" else int(elite)])
+	var reward = K.xp[2 if rooms[here]=="gold" else int(elite)]
+	xp += roundi(reward*C.waves/C.hard_waves if short_room else reward)
 	if elite: points += 1
 	while level<K.max_level and xp>=K.threshold+level*K.slope:
 		xp -= int(K.threshold+level*K.slope)
@@ -32,6 +33,8 @@ func learn(i):
 
 func apply(f):
 	f.run = self
+	if f.boss.has_method("damage_scale"):
+		f.gear.attack *= f.boss.damage_scale(slot)
 	f.max_hp += (level-1)*K.health
 	var w = f.weapon.config
 	for move in w.moves.values():
@@ -46,6 +49,7 @@ func apply(f):
 		2: w.heat += style
 		3: w.boost += style
 
+var short_room = false
 var rooms = {}
 var cleared = []
 var here = 4
@@ -69,7 +73,7 @@ func _init():
 	rooms[bottom[2]] = "chest"
 	rooms[[top[2],bottom[0]].pick_random()] = "rest"
 	if randi()%2:
-		rooms[[3,11].pick_random()] = "fight"
+		rooms[bottom[2]+1] = "fight"
 	if randf()<C.treasure:
 		rooms[rooms.keys().filter(func(i): return rooms[i]=="fight").pick_random()] = "gold"
 
@@ -90,7 +94,8 @@ func enter(i,f):
 			f.hp = minf(f.max_hp,f.hp+f.max_hp*C.rest)
 	return true
 
-func prepare():
+func prepare(hard=false):
+	short_room = hard and here in [4,6]
 	var kind = rooms[here]
 	if kind in ["key","chest"]:
 		waves = [3 if kind=="key" else 4]
@@ -99,7 +104,7 @@ func prepare():
 	else:
 		var order = [0,1,2]
 		order.shuffle()
-		waves = order.slice(0,int(C.waves.pick_random()))
+		waves = order.slice(0,int(C.hard_waves if short_room else C.waves))
 
 func kill(boss):
 	var elite = waves.pop_front()>=3
