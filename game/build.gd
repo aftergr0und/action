@@ -32,6 +32,8 @@ func apply(f):
 		2: w.heat += style
 		3: w.boost += style
 		5: w.stronger += style
+		6:
+			for id in ["cjab","cblow","flow","rush","ascend","barrage"]: w.moves[id].damage *= 1+style
 		4: w.charge = w.charge.map(func(x): return roundi(x*(1-style)))
 	if has("wind"):
 		f.gear.speed += E.speed*power("wind")

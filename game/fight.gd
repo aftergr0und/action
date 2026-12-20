@@ -214,7 +214,7 @@ func receive(data):
 		return
 	var automatic = weapon.stance_until > time
 	var grade = 2 if automatic and data.color == "red" else parry_grade()
-	var damage = data.damage * boss.mod.damage / gear.defense
+	var damage = data.damage * boss.mod.damage / gear.defense * weapon.config.get("frail",1.0)
 	var direction = 1 if p.x >= b.x else -1
 	if grade and data.parry:
 		guard = -1
@@ -239,7 +239,7 @@ func receive(data):
 			events.append("block")
 			boss.buildup(self, cfg.block_break * weapon.config.get("guard_scale",1))
 			if data.color == "red":
-				hp = maxf(0, hp - damage * minf(cfg.block_scale, 1 - gear.guard))
+				hp = maxf(0, hp - damage * minf(weapon.config.get("block",cfg.block_scale), 1 - gear.guard))
 				p.x = bound(p.x + direction * cfg.block_push, cfg.width)
 		return
 	var brace = weapon.config.armor if cast.armor>time else weapon.brace()
@@ -282,7 +282,7 @@ func motion(axis, jump, down):
 			grounded = false
 			vy = -sqrt(2 * cfg.gravity * height)
 	if time - roll_at < cfg.roll:
-		p.x += roll_face * cfg.distance / cfg.roll
+		p.x += roll_face * cfg.distance * weapon.config.get("weave",1.0) / cfg.roll
 	elif weapon.stance_until <= time:
 		p.x += axis * weapon.movement() * gear.speed * cfg.speed / 60.0 * (cfg.drink_speed if drink_until else 1.0) * (0.4 if time < bound_until else 1.0)
 	p.x += shove

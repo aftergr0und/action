@@ -4,6 +4,7 @@ var id: String
 var white_hot := false
 const JADE = Color("65efd9")
 const LIME = Color("b5df75")
+const AZURE = Color("8fb8ff")
 const ROSE = Color("f59ac1")
 const FIRE = Color("f48b39")
 
@@ -30,6 +31,7 @@ func scabbard(h,_sheathed):
 				var end = point(-12,h-5-i*5)
 				bone(point(0,h),end,1,Color("26324b"))
 				stroke(end,end,1,JADE)
+		"knuckle": gauntlet(off,joints[0].j,false)
 		"hammer":
 			bone(point(-4,h),point(-8,h-4),2,Color("694f62"))
 			stroke(point(-8,h-4),point(-8,h-4),1,FIRE)
@@ -42,8 +44,30 @@ func dagger(hand,axis):
 	bone(hand+axis*3-cross*3,hand+axis*3+cross*3,0,LIGHT)
 	stroke(hand,hand,1,Color("ab947a"))
 
+# Iron glove over hand and forearm.
+func gauntlet(hand,elbow,front):
+	var back = (elbow-hand).limit_length(12)
+	var plate = Color("7d8aa5") if front else Color("50596d")
+	var shine = STEEL if front else Color("7d8aa5")
+	tube(hand,hand+back,[3.5,3.0],INK,1)
+	disc(hand,6.0,INK)
+	tube(hand,hand+back,[3.5,3.0],plate.darkened(0.2))
+	stroke(hand+back*0.5+Vector2(0,-2),hand+back+Vector2(0,-2),0,shine)
+	disc(hand,5.0,plate)
+	disc(hand+Vector2(0,-1.5),3.0,shine)
+	var dir = -back.normalized()
+	var side = dir.orthogonal()
+	for i in 3:
+		var at = hand+dir*4.5+side*(i-1)*3
+		stroke(at,at,1,INK)
+		stroke(at,at,0,Color.WHITE if front else STEEL)
+	stroke(hand+back*0.45-side*3,hand+back*0.45+side*3,0,AZURE)
+
 func sword(edge):
 	match id:
+		"knuckle":
+			tip = (grip+(grip-joints[-1].j).normalized()*6).round()
+			gauntlet(grip,joints[-1].j,true)
 		"sickle":
 			# Handle, hooked blade, and the chain looped over the other hand.
 			var n = Vector2(-edge.y,edge.x)

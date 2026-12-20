@@ -49,7 +49,7 @@
   "soar": 4,
   "plunge": 3,
   "cross": 6,
-  "flow": 2,
+  "flow": 3,
   "snap": 5,
   "scatter": 2,
   "strafe": 2,
@@ -85,7 +85,24 @@
   "tempest": 3,
   "plummet": 10,
   "cage": 5,
-  "ricochet": 6
+  "ricochet": 6,
+  "p1": 3,
+  "p2": 3,
+  "p3": 3,
+  "p4": 6,
+  "blow": 7,
+  "iron": 12,
+  "finish": 10,
+  "cjab": 9,
+  "cblow": 12,
+  "rush": 4,
+  "barrage": 3,
+  "dunk": 8,
+  "whitehot": 3,
+  "dragon": 7,
+  "stomp": 10,
+  "release": 10,
+  "ascend": 14
  },
  "flurry_end": 10,
  "parry": 10,
@@ -123,7 +140,14 @@
   "throw",
   "wheel",
   "lash",
-  "tempest"
+  "tempest",
+  "p1",
+  "p2",
+  "p3",
+  "flow",
+  "rush",
+  "barrage",
+  "whitehot"
  ],
  "finisher": [
   "j3",
@@ -132,7 +156,8 @@
   "a4",
   "w3",
   "reap",
-  "yank"
+  "yank",
+  "p4"
  ],
  "skill": [
   "art",
@@ -153,7 +178,12 @@
   "tempest",
   "plummet",
   "cage",
-  "ricochet"
+  "ricochet",
+  "ascend",
+  "whitehot",
+  "dragon",
+  "stomp",
+  "release"
  ],
  "climax": 12,
  "shake_scale": 1,
@@ -193,7 +223,13 @@
   "apex",
   "awake",
   "skyfall",
-  "unleash"
+  "unleash",
+  "iron",
+  "finish",
+  "cblow",
+  "ascend",
+  "release",
+  "stomp"
  ],
  "inverts": [
   "smash3",
@@ -205,7 +241,10 @@
   "boom",
   "slash3",
   "apex",
-  "awake"
+  "awake",
+  "iron",
+  "cblow",
+  "ascend"
  ],
  "slams": [
   "slash1",
@@ -217,6 +256,9 @@
   "rift",
   "skyfall",
   "plumb",
-  "plummet"
+  "plummet",
+  "dunk",
+  "stomp",
+  "release"
  ]
 }

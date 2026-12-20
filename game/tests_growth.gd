@@ -312,6 +312,7 @@ func chains():
 	check(f.b.x>x+30,"the blast pushes the boss")
 	great()
 	sickle()
+	knuckle()
 	for slot in L.TYPES.size(): check(L.controls(slot).size()>=9,"the lists name them")
 
 # Holds K for n ticks, then lets go.
@@ -543,6 +544,103 @@ func sickle():
 	f.step({"skill":true})
 	wait(f,20)
 	check(f.boss.shots.is_empty(),"the storm sweeps shots away")
+
+func weaved(f):
+	f.step({"dodge":true})
+	wait(f,3)
+	f.receive(f.boss.cfg.beats.cut)
+	check(f.dodges==1,"weaves under the blow")
+
+func knuckle():
+	var m = arena(6,36).weapon.config.moves
+	var f = arena(6,36)
+	for i in 4:
+		var before = f.boss.hp
+		f.step({"light":true})
+		lands(f,"p"+str(i+1),m.p4.damage,before) if i==3 else idle(f)
+	f = arena(6,36)
+	for i in 4:
+		f.step({"light":true})
+		idle(f)
+	f.step({"heavy":true})
+	lands(f,"finish",m.finish.damage,f.boss.hp)
+	f = arena(6,36)
+	f.step({"heavy":true})
+	f.step()
+	lands(f,"blow",m.blow.damage,f.boss.hp)
+	f = arena(6,36)
+	f.step({"heavy":true,"held":true})
+	wait(f,36,{"held":true})
+	f.step()
+	lands(f,"iron",m.iron.damage,f.boss.hp)
+	# Weaving.
+	f = arena(6,200)
+	var x = f.p.x
+	rolled(f)
+	var other = arena(0,200)
+	var y = other.p.x
+	rolled(other)
+	check(absf((f.p.x-x)*2-(other.p.x-y))<2,"half the distance of a dodge")
+	for row in [["light","cjab"],["heavy","cblow"]]:
+		f = arena(6,60)
+		weaved(f)
+		check(f.weapon.counter_until-f.time>=20,"0.4 seconds to answer")
+		f.b.x = f.p.x+34
+		f.step({row[0]:true})
+		lands(f,row[1],m[row[1]].damage,f.boss.hp)
+	f = arena(6,60)
+	weaved(f)
+	f.b.x = f.p.x+34
+	f.step({"light":true})
+	idle(f)
+	f.step({"light":true})
+	lands(f,"flow",m.flow.damage*5,f.boss.hp)
+	f = arena(6,60)
+	rolled(f)
+	f.step({"light":true})
+	check(f.weapon.move=="p1","no counter without a blow to duck")
+	# Parries.
+	f = arena(6,36)
+	parried(f,1)
+	f.step({"light":true})
+	lands(f,"rush",m.rush.damage*5,f.boss.hp)
+	f = arena(6,36)
+	parried(f,1)
+	var meter = f.boss.meter
+	var hp = f.boss.hp
+	f.step({"heavy":true})
+	check(f.weapon.move=="ascend","ascends")
+	while f.weapon.move=="ascend": f.step()
+	check(hp-f.boss.hp>=m.ascend.damage and (f.boss.stun or f.boss.meter>=meter+m.ascend.breaks) and not f.grounded,"a great blow that lifts off")
+	hp = f.boss.hp
+	f.step({"light":true})
+	lands(f,"barrage",m.barrage.damage*3,hp)
+	f = arena(6,36)
+	f.step({"jump":true})
+	wait(f,12)
+	f.step({"heavy":true})
+	lands(f,"dunk",m.dunk.damage,f.boss.hp)
+	# Risk: more damage taken, weak blocks.
+	f = arena(6,36)
+	other = arena(0,36)
+	for one in [f,other]: one.receive(one.boss.cfg.beats.cut)
+	check(is_equal_approx(f.max_hp-f.hp,(other.max_hp-other.hp)*1.15),"+15% damage taken")
+	f = arena(6,36)
+	f.step({"parry":true})
+	wait(f,12)
+	hp = f.hp
+	f.receive(f.boss.cfg.beats.cut)
+	check(f.weapon.energy==0 and is_equal_approx(hp-f.hp,f.boss.cfg.beats.cut.damage*f.boss.mod.damage*1.15*0.5),"a plain block stops half")
+	# Frenzy.
+	f = arena(6,36)
+	f.weapon.energy = 99
+	f.step({"light":true})
+	idle(f)
+	check(f.weapon.frenzied,"full spirit breaks loose")
+	f.weapon.start(f,"iron")
+	check(is_equal_approx(f.weapon.stats.breaks,f.weapon.config.moves.iron.breaks*1.5),"more stagger")
+	wait(f,600)
+	check(not f.weapon.frenzied and f.weapon.energy==0,"for ten seconds")
 
 func click(at,button=MOUSE_BUTTON_LEFT):
 	var e = InputEventMouseButton.new()

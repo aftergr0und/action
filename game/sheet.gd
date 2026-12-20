@@ -96,7 +96,7 @@ func _init():
 		use.rig = type.new().create_rig()
 		var all = type.get_script_constant_map()
 		for i in 5: add.call(Pose.walk(i*8,i>0,all.READY))
-		for p in all.get("LIFT",[])+["RAM","HANG","FLY"].filter(func(x): return all.has(x)).map(func(x): return all[x]): add.call(p)
+		for p in all.get("LIFT",[])+["RAM","HANG","FLY","WEAVE"].filter(func(x): return all.has(x)).map(func(x): return all[x]): add.call(p)
 		for pair in all.PAIRS.values():
 			for p in pair: add.call(p)
 		save(folder+"/"+type.resource_path.get_file().get_basename()+".png",cells,7)
