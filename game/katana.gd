@@ -1,5 +1,7 @@
 extends "res://weapon.gd"
 
+const poses = preload("res://poses.gd").MOVES
+var level := 0
 var chain := 0
 var chain_until := 0
 var counter_until := 0
@@ -44,6 +46,7 @@ func start(f, id: String, extended := false):
 		f.face = 1 if f.b.x >= f.p.x else -1
 		stats.travel = maxf(0, absf(f.b.x - f.p.x) - stats.offset)
 	if id == "flash":
+		level = energy
 		stats.damage = config.skill_damage[energy - 1]
 		if energy == config.capacity:
 			stats.breaks = config.full_break
@@ -97,7 +100,10 @@ func tick(f):
 	var stop = stats.wind + stats.active
 	if age >= stats.wind and age < stop:
 		var old = f.p.x
-		f.p.x = f.bound(old + facing * stats.travel / stats.active, f.cfg.width)
+		var distance = stats.travel / stats.active
+		if stats.get("instant",false):
+			distance = stats.travel if age == stats.wind else 0
+		f.p.x = f.bound(old + facing * distance, f.cfg.width)
 		var tip = f.p.x + facing * stats.reach
 		box = Rect2(minf(old, tip), f.p.y - f.cfg.height, absf(tip - old), f.cfg.height)
 		if not connected and box.intersects(f.body(f.b, f.boss.cfg)):
@@ -108,3 +114,15 @@ func tick(f):
 		start(f, "flash", true)
 	elif age >= stop + stats.end:
 		move = ""
+
+func sheathed():
+	return charging or (move in ["draw","charged","flash"] and age<=stats.wind)
+
+func trail(canvas,pos,face):
+	var tier = level if move=="flash" else 0
+	for i in tier:
+		canvas.hero.paint(canvas,pos-Vector2(face*15*(i+1),0),face,Color(2,2,2,0.45-i*0.11))
+	canvas.smear(pos,face,move,stats.reach,tier)
+	if tier or move in ["draw","charged"]:
+		var r = 510 if tier else stats.reach
+		canvas.lights.append([pos+Vector2(-face*r,-19+r*0.07),pos+Vector2(face*r,-19-r*0.07),Color(canvas.SILVER,0.3),9+tier*3])

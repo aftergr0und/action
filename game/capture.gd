@@ -3,82 +3,91 @@ extends SceneTree
 func _init():
 	call_deferred("capture")
 
-func snap(scene, label):
-	scene.queue_redraw()
-	await RenderingServer.frame_post_draw
-	var image = root.get_texture().get_image()
-	var path = ProjectSettings.globalize_path("res://../docs/reports/media/") + label + ".png"
-	if image.save_png(path) != OK:
-		quit(1)
-	print(label," ",image.get_size())
-
 func capture():
-	var a = load("res://arena.tscn").instantiate()
-	root.add_child(a)
-	a.set_physics_process(false)
-	await process_frame
-	await snap(a,"opening")
-	for kind in ["perfect_parry","perfect_dodge","stagger","phase_transition"]:
-		a.f = a.Fight.new()
-		var f = a.f
-		f.boss.intro = 0
-		f.p.x = 130
-		f.b.x = 164
-		a.effects.clear()
-		a.ghosts.clear()
-		a.freeze = 0
-		a.slow = 0
-		a.shake = 0
-		a.pulse = 0
-		if kind == "phase_transition":
-			f.boss.hp = f.boss.cfg.hp * f.boss.cfg.phase
-			for i in range(11):
-				a.advance_frame()
-		else:
-			var dodge = kind == "perfect_dodge"
-			f.boss.pattern = f.boss.cfg.patterns[1 if dodge else 0]
-			if kind == "stagger":
-				f.boss.meter = f.boss.limit-f.cfg.perfect_break
-			for i in range(65):
-				if f.boss.warn == 6:
-					a.pending["dodge" if dodge else "parry"] = true
-				a.advance_frame()
-				if f.parries or f.dodges:
-					break
-			assert(f.dodges if dodge else f.parries)
-			for i in range(14 if dodge else (27 if kind == "stagger" else 5)):
-				a.advance_frame({"right":true} if dodge else {})
-		await snap(a,kind)
-	a.free()
-	for win in [true,false]:
-		a = load("res://arena.tscn").instantiate()
+	var path = ProjectSettings.globalize_path("res://../docs/reports/media/V1/")
+	DirAccess.make_dir_recursive_absolute(path)
+	var cases = {
+		"combo":[3,6,11,19,22,27,37,41,46],
+		"draw":[24,34,38,43],"flash1":[2,4,11],"flash2":[2,4,13],"flash3":[2,4,9,16],
+		"parry":[33,41,49],"dodge":[43,51,59],"hurt":[36,39,45],"break":[35,42,55],
+		"cut":[20,37,40,62,77,80,100,117,120],"rush":[22,46,51],"slam":[27,55,59],
+		"upper":[35,41,47],"counter":[31,39,50],"guard":[35,39,45],
+		"duel":[30,61,69],"fan":[26,41,55],"fury":[15,25,42,52,68,81],
+		"roll":[2,9,16],"tap":[6,12,20],
+		"idle":[1,15,25],"drink":[1,15,26,41,58],"miss":[10,16,24,32],
+		"jump":[2,15,18,21,24,27,30,47,60],"run":[1,5,9,13,17,21,25,29],"phase":[1,30,59],"defeat":[40,72,99],"victory":[6,37,67]
+	}
+	for kind in cases:
+		var a = load("res://arena.tscn").instantiate()
 		root.add_child(a)
 		a.set_physics_process(false)
 		var f = a.f
-		f.boss.intro = 0
-		f.p.x = 130
-		f.b.x = 158
-		f.boss.phase = 2
-		f.boss.pattern = f.boss.cfg.patterns[0]
-		# Sample counters exercise the result panel with multi-digit values.
-		a.elapsed = 5400
-		f.hits = 10
-		f.parries = 23
-		f.dodges = 12
-		if win:
-			f.boss.hp = 1
-			a.pending.light = true
-		else:
+		var g = f.boss
+		g.intro = 0
+		f.p.x = 182
+		f.b.x = 240
+		g.gap = 999
+		if kind in ["cut","rush","slam","parry","dodge","hurt","break","guard","counter","defeat"]:
+			g.gap = 0
+			g.pattern = g.cfg.patterns[1 if kind in ["rush","dodge"] else (2 if kind=="slam" else 0)]
+		if kind in ["combo","upper","run","jump","idle","drink","miss","tap","roll"]:
+			f.b.x = 310 if kind=="roll" else 278
+		if kind in ["duel","fan","fury"]:
+			g.phase = 2
+			g.gap = 0
+			g.pattern = g.cfg.patterns[3+["duel","fan","fury"].find(kind)]
+		if kind=="draw":
+			f.b.x = 283
+		if kind=="roll":
+			a.pending.dodge = true
+		if kind=="tap":
+			a.pending.heavy = true
+		if kind=="drink":
+			f.hp = 60
+			a.pending.potion = true
+		if kind=="miss":
+			a.pending.parry = true
+		if kind=="break":
+			g.meter = g.limit-f.cfg.perfect_break
+		if kind=="defeat":
 			f.hp = 1
-		for i in range(50):
-			if a.result == "":
-				a.advance_frame()
-			else:
+		if kind=="victory":
+			g.phase = 2
+			g.hp = 1
+			a.pending.light = true
+		if kind=="phase":
+			g.hp *= g.cfg.phase
+		if kind.begins_with("flash"):
+			f.weapon.energy = int(kind.right(1))
+			f.weapon.decay_at = 999
+			a.pending.skill = true
+		var frames = cases[kind]
+		var sheet = Image.create(480,270*frames.size(),false,Image.FORMAT_RGB8)
+		for i in range(1,frames.back()+1):
+			if kind in ["combo","upper"] and i in [1,17,33]:
+				a.pending["heavy" if kind=="upper" and i==33 else "light"] = true
+			if kind=="draw" and i==1:
+				a.pending.heavy = true
+			if kind=="guard" and g.warn==11:
+				a.pending.parry = true
+			if kind in ["parry","break","counter","dodge"] and g.warn==6:
+				a.pending["dodge" if kind=="dodge" else "parry"] = true
+			if kind=="jump" and i in [1,15]:
+				a.pending.jump = true
+			if kind=="run":
+				a.pending.left = true
+			if a.result:
 				a._physics_process(0)
-		assert(a.result == ("승리" if win else "패배"))
-		await snap(a,"victory" if win else "defeat")
+			else:
+				a.advance_frame({"held":true} if (kind=="draw" and i<=30) or kind=="counter" else {})
+			if i in frames:
+				await RenderingServer.frame_post_draw
+				var img = root.get_texture().get_image()
+				assert(img.get_size()==Vector2i(480,270))
+				img.convert(Image.FORMAT_RGB8)
+				sheet.blit_rect(img,Rect2i(0,0,480,270),Vector2i(0,270*frames.find(i)))
+		var err = sheet.save_png(path+kind+".png")
+		assert(err==OK)
+		print(kind," ",frames," ",err)
 		a.free()
-	var w = load("res://warnings.tscn").instantiate()
-	root.add_child(w)
-	await snap(w,"warnings")
 	quit()

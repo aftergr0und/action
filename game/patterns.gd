@@ -1,5 +1,6 @@
 extends RefCounted
 
+const poses = preload("res://poses.gd").BEATS
 var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/garon.json"))
 var hp := float(cfg.hp)
 var phase := 1
@@ -19,6 +20,8 @@ var id := ""
 var beat := {}
 var face := -1
 var warn := 0
+var finish := -100
+var last := ""
 var active := 0
 var duration := 0
 var target := 0.0
@@ -61,12 +64,12 @@ func begin(f):
 	var edge = target + face * beat.width
 	area = Rect2(minf(origin, edge), ground - beat.height, absf(edge - origin), beat.height)
 	if id == "rush":
-		target = f.bound(320 if face > 0 else 0, cfg.width)
+		target = f.bound(f.cfg.arena if face > 0 else 0, cfg.width)
 		area = Rect2(minf(origin, target) - beat.width / 2, ground - beat.height, absf(target - origin) + beat.width, beat.height)
 	elif id == "slam":
 		target = f.bound(f.p.x, cfg.width)
 		area = Rect2(target - beat.width / 2, ground - beat.height, beat.width, beat.height)
-		wave = Rect2(0, ground - beat.wave, 320, beat.wave)
+		wave = Rect2(0, ground - beat.wave, f.cfg.arena, beat.wave)
 	elif id == "fan":
 		area = Rect2(origin - beat.width / 2, ground - beat.origin - beat.height / 2, beat.width, beat.height)
 
@@ -98,7 +101,7 @@ func update_shots(f):
 		if stun:
 			return
 		shot.rect.position += shot.velocity
-		if not shot.rect.intersects(Rect2(0, 0, 320, f.cfg.floor)):
+		if not shot.rect.intersects(Rect2(0, 0, f.cfg.arena, f.cfg.floor)):
 			shots.erase(shot)
 		elif shot.rect.intersects(f.body(f.p, f.cfg)):
 			shots.erase(shot)
@@ -174,6 +177,8 @@ func tick(f):
 		if stun:
 			return
 	if done:
+		finish = f.time
+		last = id
 		index += 1
 		id = ""
 		active = 0
@@ -185,3 +190,11 @@ func tick(f):
 				gap = int(cfg.min_gap)
 			linked = link
 			pattern = {}
+
+func create_rig():
+	return preload("res://rig.gd").new(true)
+
+func trail(canvas,pos):
+	var pose = preload("res://poses.gd")
+	var key = pose.attack(id,index) if active else pose.attack(last,index-1)
+	canvas.smear(pos,face,key,beat.width)

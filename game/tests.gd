@@ -80,7 +80,7 @@ func combat():
 		check(f.boss.meter == 0 and f.boss.limit == mini(125+25*i,200),"growth")
 	check(f.boss.hp == f.boss.cfg.hp-65,"stun damage")
 	check(f.weapon.energy == 3,"capacity")
-	f.b.x = f.p.x + 25
+	f.b.x = f.p.x + 37.5
 	f.step({"skill":true})
 	advance(f,6)
 	check(f.boss.hp == f.boss.cfg.hp-145 and f.weapon.energy == 0 and f.boss.meter == 30,"flash")
@@ -106,12 +106,12 @@ func combat():
 
 func links():
 	var f = fresh()
-	f.b.x = f.p.x + 24
+	f.b.x = f.p.x + 36
 	for i in range(3):
 		f.step({"light":true})
 		check(f.weapon.move == "j"+str(i+1),"combo")
 		advance(f,15)
-	check(f.boss.hp == f.boss.cfg.hp-30 and f.p.x == 90,"finisher")
+	check(f.boss.hp == f.boss.cfg.hp-30 and f.p.x == 135,"finisher")
 	f = fresh()
 	for i in range(2):
 		f.step({"light":true})
@@ -140,22 +140,22 @@ func links():
 		if remaining == 1:
 			check(f.weapon.move != "flash","expired energy")
 		else:
-			check(f.weapon.move == "flash" and f.weapon.stats.travel == 90,"extended flash")
+			check(f.weapon.move == "flash" and f.weapon.stats.travel == 135,"extended flash")
 	f = fresh()
-	f.p = Vector2(20,130)
+	f.p = Vector2(30,195)
 	f.step({"jump":true,"down":true})
-	check(f.p.y > 130,"drop")
+	check(f.p.y > 195,"drop")
 	advance(f,20)
 	f.step({"jump":true})
 	advance(f,18)
-	check(absf(f.p.y-114)<1,"jump height")
+	check(absf(f.p.y-171)<1,"jump height")
 	f.step({"jump":true})
 	advance(f,16)
-	check(absf(f.p.y-82)<1,"double height")
+	check(absf(f.p.y-123)<1,"double height")
 
 func rhythm():
 	var f = fresh()
-	f.b.x = f.p.x+36
+	f.b.x = f.p.x+54
 	f.boss.gap = 0
 	f.boss.pattern = f.boss.cfg.patterns[0]
 	for i in range(220):
@@ -164,7 +164,7 @@ func rhythm():
 			break
 	check(f.parries == 3 and f.weapon.energy == 3 and f.hp == 100 and f.boss.meter == 54,"three timed parries")
 	f = fresh()
-	f.b.x = f.p.x+36
+	f.b.x = f.p.x+54
 	f.boss.gap = 0
 	f.boss.pattern = f.boss.cfg.patterns[1]
 	for i in range(60):
@@ -193,7 +193,7 @@ func patterns():
 		boss = f.boss
 		boss.pattern = item
 		boss.gap = 0
-		f.b.x = f.p.x + 32
+		f.b.x = f.p.x + 48
 		f.immune_until = 999
 		f.step()
 		for beat in item.beats:
@@ -238,7 +238,7 @@ func arena_actions():
 		a.pending.light = true
 		a.advance_frame()
 	check(not f.boss.intro and f.time == 0 and f.weapon.move == "","salute before combat")
-	f.b.x = f.p.x+36
+	f.b.x = f.p.x+54
 	f.boss.pattern = f.boss.cfg.patterns[0]
 	for i in range(50):
 		if f.boss.warn == 6:
@@ -256,7 +256,7 @@ func arena_actions():
 	a = preload("res://arena.tscn").instantiate()
 	f = a.f
 	f.boss.intro = 0
-	f.b.x = f.p.x+36
+	f.b.x = f.p.x+54
 	f.boss.pattern = f.boss.cfg.patterns[1]
 	for i in range(60):
 		if f.boss.warn == 6:
@@ -277,7 +277,7 @@ func results():
 		arena.set_physics_process(false)
 		var f = arena.f
 		f.boss.intro = 0
-		f.b.x = f.p.x+28
+		f.b.x = f.p.x+42
 		if win:
 			f.boss.phase = 2
 			f.boss.hp = 1
@@ -297,7 +297,7 @@ func results():
 		await process_frame
 		check(current_scene != arena and current_scene.f.hp == 100 and current_scene.f.boss.intro > 0,"R reload")
 	current_scene.result = "패배"
-	print("M1 checks = ",checks," failures = ", failures)
+	print("M1 + V1 checks = ",checks," failures = ", failures)
 	if failures:
 		quit(1)
 		return
@@ -310,6 +310,7 @@ func results():
 
 func run():
 	seed(101)
+	visuals()
 	defense()
 	combat()
 	links()
@@ -324,3 +325,57 @@ func run():
 
 func _init():
 	call_deferred("run")
+
+func visuals():
+	var pose = preload("res://poses.gd")
+	var f = fresh()
+	check(f.cfg.arena==480 and f.cfg.floor==231 and f.cfg.distance==84,"native arena")
+	check(f.cfg.speed==135 and f.boss.cfg.speed==81 and f.weapon.config.moves.j1.reach==45,"movement scale")
+	for action in ["idle","run","jump","flip","landing","dodge","guard","miss","hurt","death","drink"]:
+		f = fresh()
+		var seen = []
+		for t in 60:
+			f.time = t
+			match action:
+				"jump":
+					f.grounded = false
+					f.vy = 10*t-300
+				"flip":
+					f.grounded = false
+					f.flip_at = 0
+				"landing": f.landing = 0
+				"dodge": f.roll_at = 0
+				"guard": f.guard = 0
+				"miss": f.miss_until = 21
+				"drink": f.drink_until = 60
+			var frame = pose.hero(f,action=="run",mini(t+1,8) if action=="death" else 0,maxi(0,12-t) if action=="hurt" else 0,false)
+			if not seen.has(frame):
+				seen.append(frame)
+		var minimum = {"idle":6,"run":8,"jump":6,"flip":6,"landing":3,"dodge":6,"guard":4,"miss":4,"hurt":3,"death":8,"drink":8}
+		check(seen.size()>=minimum[action],"poses "+action)
+	for id in ["draw","charged"]:
+		f = fresh()
+		var w = f.weapon
+		w.start(f,id)
+		f.b.x = f.p.x+w.stats.travel/2
+		advance(f,int(w.stats.wind)+1)
+		check(f.p.x==f.cfg.spawn+w.stats.travel and w.connected,"instant sweep "+id)
+		advance(f,int(w.stats.active))
+		check(f.p.x==f.cfg.spawn+w.stats.travel,"single displacement "+id)
+	for level in range(1,4):
+		var a = preload("res://arena.gd").new()
+		a.f = fresh()
+		var w = a.f.weapon
+		w.energy = level
+		w.decay_at = 999
+		a.pending.skill = true
+		for tick in int(w.config.moves.flash.wind)+1:
+			a.advance_frame()
+		check(w.level==level and w.energy==0 and a.freeze==w.config.flash_stop[level-1],"flash tier")
+		check((a.invert>0)==(level==3),"inversion")
+		a.free()
+	for item in f.boss.cfg.patterns:
+		for i in item.beats.size():
+			check(f.boss.poses.has(pose.attack(item.beats[i],i)),"beat pose")
+	for id in f.weapon.config.moves:
+		check(f.weapon.poses.has(id),"move pose "+id)

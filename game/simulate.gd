@@ -24,7 +24,7 @@ func trial(level, sample):
 			var reaction = rng.randi_range(12,18) if level == 5 else rng.randi_range(15,24)
 			var lead = 5 + rng.randi_range(-spread,spread)
 			response = "parry" if g.beat.color == "red" else "dodge"
-			if g.id == "fan" or (g.id == "rush" and distance > 65):
+			if g.id == "fan" or (g.id == "rush" and distance > 97.5):
 				response = "jump"
 				lead += 6
 			if rng.randf() < miss:
@@ -33,16 +33,16 @@ func trial(level, sample):
 		previous_warn = g.warn
 		if a.elapsed == next_guard and response != "":
 			a.pending[response] = true
-		if distance > 23 or f.face * (f.b.x-f.p.x) < 0:
+		if distance > 34.5 or f.face * (f.b.x-f.p.x) < 0:
 			held["right" if f.b.x > f.p.x else "left"] = true
 		if not g.intro and a.elapsed >= next_attack:
 			next_attack = a.elapsed + rng.randi_range(6,10) + (5-level)
 			if f.hp <= 65 and f.potions and (g.gap or g.stun or g.roar):
 				a.pending.potion = true
 			elif not g.roar and (not g.warn or g.warn > 22):
-				if f.weapon.energy == 3 and distance < 66:
+				if f.weapon.energy == 3 and distance < 99:
 					a.pending.skill = true
-				elif distance < 40 or f.weapon.counter_until > f.time:
+				elif distance < 60 or f.weapon.counter_until > f.time:
 					a.pending.light = true
 		a.advance_frame(held)
 	var won = f.boss.hp <= 0

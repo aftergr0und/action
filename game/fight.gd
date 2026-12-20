@@ -10,6 +10,8 @@ var potions := int(cfg.potions)
 var face := 1
 var vy := 0.0
 var grounded := true
+var flip_at := -100
+var landing := -100
 var extra := true
 var time := 0
 var drink_until := 0
@@ -30,7 +32,7 @@ func _init(equipped = preload("res://katana.gd").new()):
 	weapon = equipped
 
 func bound(x: float, width: float):
-	return clampf(x, width / 2, 320 - width / 2)
+	return clampf(x, width / 2, cfg.arena - width / 2)
 
 func body(pos: Vector2, data: Dictionary):
 	return Rect2(pos.x - data.width / 2, pos.y - data.height, data.width, data.height)
@@ -126,6 +128,8 @@ func motion(axis, jump, down):
 			grounded = false
 		elif grounded or extra:
 			var height = cfg.jump * (1 if grounded else cfg.double)
+			if not grounded:
+				flip_at = time
 			extra = grounded
 			grounded = false
 			vy = -sqrt(2 * cfg.gravity * height)
@@ -140,6 +144,8 @@ func motion(axis, jump, down):
 			floor_y = ledge[2]
 	p.y += (vy + cfg.gravity / 120.0) / 60.0
 	vy += cfg.gravity / 60.0
+	if not grounded and p.y >= floor_y:
+		landing = time
 	grounded = p.y >= floor_y
 	if grounded:
 		p.y = floor_y
