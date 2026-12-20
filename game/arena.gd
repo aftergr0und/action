@@ -205,8 +205,9 @@ func advance_frame(held := {}):
 				sound_requested.emit("bolt")
 				burst("thunder",f.b,12)
 			"reflected": sound_requested.emit("hit_heavy")
-			"bolt","spark": sound_requested.emit("bolt")
-			"lantern","curse_on": sound_requested.emit("lantern")
+			"bolt","spark","blade","current": sound_requested.emit("bolt")
+			"clang","crack": sound_requested.emit("parry_guard")
+			"lantern","curse_on","flame": sound_requested.emit("lantern")
 			_: sound_requested.emit("boss_attack")
 		if event in ["perfect","block"]:
 			guarding = 4

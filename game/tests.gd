@@ -202,7 +202,8 @@ func patterns():
 			check(T.flash(boss.warn) and T.flash(boss.warn-1) and not T.flash(boss.warn-2),"flash")
 			advance(f,9)
 			check(beat in f.events,"impact " + beat)
-			for i in range(60):
+			boss.provoked = beat=="stance"
+			for i in range(200):
 				if boss.warn or boss.gap:
 					break
 				f.step()
@@ -396,7 +397,8 @@ func visuals():
 		check((a.invert>0)==(level==3),"inversion")
 		a.free()
 	for item in f.boss.cfg.patterns:
-		for i in item.beats.size():
-			check(f.boss.poses.has(pose.attack(item.beats[i],i)),"beat pose")
+		for beats in [item.beats]+item.get("variants",[]):
+			for i in beats.size():
+				check(f.boss.poses.has(pose.attack(beats[i],i)),"beat pose")
 	for id in f.weapon.config.moves:
 		check(f.weapon.poses.has(id),"move pose "+id)

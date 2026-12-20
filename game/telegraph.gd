@@ -81,3 +81,78 @@ static func zone(canvas,item,tick):
 	canvas.draw_polyline(points,c,7)
 	canvas.draw_polyline(points,Color.WHITE,3)
 	canvas.draw_rect(Rect2(r.position.x,r.end.y-3,r.size.x,3),Color.WHITE)
+
+# A round blast: the disc fills as the moment comes closer.
+static func circle(canvas,at,r,warn,total,tick):
+	var c = Color.WHITE if warn and flash(warn) else COLORS.purple
+	if not warn:
+		return
+	var ready = 1-float(warn)/total
+	canvas.draw_circle(at,r,Color(c,0.2))
+	canvas.draw_circle(at,r*ready,Color(c,0.28))
+	for x in range(-int(r),int(r),7):
+		var half = sqrt(r*r-x*x)
+		canvas.draw_line(at+Vector2(x,-half),at+Vector2(x,-half).lerp(Vector2(x,half),0.18),Color(c,0.7))
+		canvas.draw_line(at+Vector2(x,half),at+Vector2(x,half).lerp(Vector2(x,-half),0.18),Color(c,0.7))
+	canvas.draw_arc(at,r,0,TAU,56,c,2)
+	canvas.draw_arc(at,r*ready,0,TAU,48,Color(c,0.8),1)
+	canvas.draw_arc(at,r+3,tick*0.05,tick*0.05+1.2,12,c,2)
+
+# The floor splits where something is about to come up or run along.
+static func crack(canvas,from,to,y,ready,kind,warn):
+	var c = Color.WHITE if flash(warn) else COLORS[kind]
+	var end = lerpf(from,to,ready)
+	var points = PackedVector2Array([Vector2(from,y)])
+	var n = maxi(2,int(absf(end-from)/9))
+	for i in range(1,n+1):
+		points.append(Vector2(lerpf(from,end,float(i)/n),y+[0,3,-2,4,1][i%5]).round())
+	canvas.draw_polyline(points,Color("181d30"),6)
+	canvas.draw_polyline(points,c,3)
+	for i in range(1,n,2):
+		canvas.draw_line(points[i],points[i]+Vector2(0,-4-(i*7)%8),Color(c,0.6),1)
+
+static func lane(canvas,a,b,width,warn,ready):
+	var c = Color.WHITE if flash(warn) else COLORS.purple
+	var side = (b-a).normalized().orthogonal()*width/2
+	canvas.draw_colored_polygon(PackedVector2Array([a+side,b+side,b-side,a-side]),Color(c,0.16+0.2*ready))
+	canvas.draw_line(a+side,b+side,c)
+	canvas.draw_line(a-side,b-side,c)
+	var length = a.distance_to(b)
+	for i in range(0,int(length),14):
+		var p = a.lerp(b,i/length)
+		canvas.draw_line(p-side,p+side+(b-a).normalized()*8,Color(c,0.6))
+
+static func dotted(canvas,points,kind,tick):
+	var c = COLORS[kind]
+	for i in range(0,points.size()-3,6):
+		if (i/6+tick/3)%4:
+			canvas.draw_line(points[i],points[i+3],Color(c,0.9*(1-float(i)/points.size())+0.1),1)
+
+static func beam(canvas,from,to,angle,warn,ready,tick,thick):
+	var c = COLORS.blue
+	if warn:
+		# A thin line first, with an arrow for the way it will turn.
+		canvas.draw_line(from,to,Color.WHITE if flash(warn) else Color(c,0.35+0.5*ready),1 if not flash(warn) else 3)
+		var way = 1 if angle<PI/2 else -1
+		canvas.draw_arc(from,46,angle,angle+way*1.1*ready,16,c,2)
+		star(canvas,from+Vector2.RIGHT.rotated(angle+way*1.1*ready)*46,c,3)
+		return
+	var pulse = 1+0.18*sin(tick*0.9)
+	canvas.draw_line(from,to,Color("2e222f"),thick+4)
+	canvas.draw_line(from,to,c,thick*pulse+1)
+	canvas.draw_line(from,to,Color.WHITE,maxf(2,thick*0.4))
+
+static func links(canvas,a,b,kind,tick):
+	var n = maxi(2,int(a.distance_to(b)/8))
+	for i in n:
+		var p = a.lerp(b,(i+0.5)/n)+Vector2(0,sin(i*0.8+tick*0.2)*2+sin(PI*i/n)*10)
+		canvas.draw_rect(Rect2((p-Vector2(3,2)).round(),Vector2(6,4) if i%2 else Vector2(3,5)),Color("181d30"))
+		canvas.draw_rect(Rect2((p-Vector2(2,1)).round(),Vector2(4,2) if i%2 else Vector2(1,3)),COLORS[kind])
+
+static func crumble(canvas,ledge,ready,tick):
+	var shake_ = roundf(sin(tick*1.9)*2*ready)
+	canvas.draw_rect(Rect2(ledge[0]+shake_,ledge[2]-1,ledge[1]-ledge[0],3),Color(COLORS.green,0.5+0.5*ready))
+	for i in 7:
+		var x = lerpf(ledge[0]+6,ledge[1]-6,i/6.0)
+		canvas.draw_line(Vector2(x,ledge[2]),Vector2(x+3*(i%3-1),ledge[2]+8*ready),Color("181d30"),2)
+		canvas.draw_rect(Rect2(x+shake_,ledge[2]+8+posmod(tick*2+i*9,30),2,2),Color("ab947a"))

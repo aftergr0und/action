@@ -18,14 +18,29 @@ func threats(f):
 	var out = []
 	if g.warn and g.area.has_area():
 		var eta = g.warn
-		if g.id in ["dash","rush"]:
+		if g.id in ["dash","dash2","rush","rush2","glide"]:
 			eta += maxf(0,absf(f.b.x-f.p.x)-g.cfg.width/2)/g.beat.speed
 		if g.area.grow_individual(6,0,6,0).intersects(body):
 			out.append({"key":"beat%d" % (f.time+g.warn),"eta":eta,"color":g.beat.color,"id":g.id})
-	elif g.id=="dash" and not g.warn:
-		out.append({"key":"dash%d" % (f.time-g.active),"eta":maxf(0,absf(f.b.x-f.p.x)-50)/g.beat.speed,"color":"purple","id":"dash"})
+	elif g.id in ["dash","dash2","glide"] and not g.warn:
+		out.append({"key":"dash%d" % (f.time-g.active),"eta":maxf(0,absf(f.b.x-f.p.x)-50)/g.beat.speed,"color":g.beat.color,"id":g.id})
 	if g.id=="slam" and g.warn and not g.area.intersects(body):
 		out.append({"key":"wave%d" % (f.time+g.warn),"eta":g.warn,"color":"jump","id":"slam"})
+	if g.id=="blast" and g.warn and g.in_circle(f,f.b-Vector2(0,34),g.beat.radius+6):
+		out.append({"key":"blast%d" % (f.time+g.warn),"eta":g.warn,"color":"purple","id":"blast"})
+	if g.id=="chain" and g.warn:
+		out.append({"key":"chain%d" % (f.time+g.warn),"eta":g.warn,"color":"purple","id":"chain"})
+	if g.id=="dive":
+		var dist = f.b.distance_to(f.p)-40
+		if absf(g.mark.x-f.p.x)<60:
+			out.append({"key":"dive%d" % (f.time+g.warn-g.active),"eta":g.warn+maxf(0,dist)/g.beat.speed,"color":"purple","id":"dive"})
+	if g.id=="beam" and not g.warn and not g.landed:
+		var to = (f.p-Vector2(0,18)-g.lantern_at(f)).angle()
+		for n in range(1,14):
+			var later = lerpf(g.origin,PI-g.origin,smoothstep(0,1,float(g.active+n)/g.beat.active))
+			if (later-to)*(g.ray-to)<=0 or absf(later-to)<0.09:
+				out.append({"key":"beam%d" % (f.time-g.active),"eta":n,"color":"blue","id":"beam"})
+				break
 	if g.id=="storm":
 		var dist = (f.p-Vector2(0,18)).distance_to(f.b-Vector2(0,30))-11
 		var eta = g.warn+(dist-(g.ring if not g.warn else 0.0))/g.beat.speed
@@ -36,11 +51,11 @@ func threats(f):
 			continue
 		for n in range(1,13):
 			if Rect2(shot.rect.position+shot.velocity*n,shot.rect.size).intersects(body):
-				out.append({"key":"shot%d" % shot.get_or_add("tag",rng.randi()),"eta":n,"color":shot.data.color,"id":"shot"})
+				out.append({"key":"shot%d" % shot.get_or_add("tag",rng.randi()),"eta":n,"color":"jump" if shot.data.color=="purple" else shot.data.color,"id":"shot"})
 				break
 	for item in g.zones:
-		if item.data.color!="green" and not item.has("drop") and item.rect.grow_individual(3,0,3,0).intersects(body) and item.warn<=6:
-			out.append({"key":"zone%d" % item.get_or_add("tag",rng.randi()),"eta":item.warn,"color":"blue","id":"zone"})
+		if item.data.color!="green" and not item.has("drop") and item.rect.grow_individual(3,0,3,0).intersects(body) and item.warn<=(18 if item.data.color=="purple" else 6):
+			out.append({"key":"zone%d" % item.get_or_add("tag",rng.randi()),"eta":item.warn,"color":"jump" if item.data.color=="purple" else "blue","id":"zone"})
 	out.sort_custom(func(x,y): return x.eta<y.eta)
 	return out
 
@@ -94,7 +109,7 @@ func drive(a,slot):
 			continue
 		if d.eta<=plan.lead+12:
 			busy = true
-		if plan.miss or d.eta>plan.lead:
+		if plan.miss or d.eta>plan.lead+(5 if d.color=="jump" else 0):
 			continue
 		plan.done = true
 		if d.color=="jump":
@@ -143,6 +158,8 @@ func drive(a,slot):
 	if above and slot!=3 and distance<60 and not busy and safe==null and not w.charging and not w.move:
 		if f.grounded or (f.extra and f.vy>-60):
 			a.pending.jump = true
+	if g.id=="stance" and not g.warn and slot!=1:
+		return held
 	if g.intro or g.roar or f.time<next or a.freeze or w.charging or w.move:
 		return held
 	next = f.time+rng.randi_range(3,7)

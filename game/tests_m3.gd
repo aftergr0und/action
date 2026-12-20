@@ -215,6 +215,124 @@ func volkar():
 		f.step({"dodge":true} if close else {})
 	check(f.hits==0 and f.dodges>=1,"storm ring can be dodged")
 
+# Plays one attack string over and over; returns the hits taken in 25 seconds.
+func exposure(boss,beats,bot,slot=0):
+	var hits = 0
+	var count = 0
+	for sample in 3:
+		var a = Arena.new()
+		a.f = fight(boss,"normal",slot)
+		var f = a.f
+		f.cfg.immune = 12
+		var g = f.boss
+		g.phase = 2
+		g.phases = []
+		g.cfg.patterns = [{"name":"x","phase":1,"weight":1,"gap":70,"beats":beats}]
+		var pilot = preload("res://pilot.gd").new(sample,0.0)
+		for i in 1500:
+			g.recent.clear()
+			g.hp = g.cfg.hp
+			g.meter = 0
+			f.hp = 100
+			f.potions = 0
+			a.advance_frame(pilot.drive(a,slot) if bot else {})
+		hits += f.hits+int(f.poisoned>0 and not bot)
+		count += 1
+		a.free()
+	return float(hits)/count
+
+func fairness():
+	for boss in 3:
+		for item in fight(boss).boss.cfg.patterns:
+			for beats in [item.beats]+item.get("variants",[]):
+				var still = exposure(boss,beats,false)
+				var skilled = exposure(boss,beats,true)
+				print("%d %s %s standing %.1f skilled %.1f" % [boss,item.name,beats,still,skilled])
+				if beats[0]!="stance":
+					check(still>0,"%s must threaten a standing player %s" % [item.name,beats])
+
+func variety():
+	for boss in 3:
+		var f = fight(boss)
+		var g = f.boss
+		var normal = g.cfg.patterns.filter(func(x): return x.phase<3)
+		check(normal.size()>=12,"twelve patterns on normal %d" % boss)
+		check(normal.filter(func(x): return x.get("easy",true)).size()>=9,"nine on easy %d" % boss)
+		check(normal.filter(func(x): return x.has("variants")).size()>=4,"four branching patterns %d" % boss)
+		check(normal.filter(func(x): return x.get("combo",false)).size()>=4,"four combos %d" % boss)
+		g.phase = 2
+		var past = []
+		for i in 400:
+			g.choose(f)
+			check(g.previous not in past.slice(-3),"no repeat within four %d" % boss)
+			past.append(g.previous)
+		check(normal.all(func(x): return x.name in past),"every pattern comes up %d" % boss)
+		for item in normal:
+			for where in item.get("favor",{}):
+				f.p = Vector2(240,f.cfg.floor)
+				f.grounded = true
+				g.parrying = 0.0
+				g.dodging = 0.0
+				g.face = -1
+				f.b.x = 240+g.cfg.width/2+100
+				var plain = g.weight(item,f)/item.favor.get("mid",1)
+				match where:
+					"near": f.b.x = 250+g.cfg.width/2
+					"far": f.b.x = 450+g.cfg.width/2
+					"air": f.grounded = false
+					"behind": g.face = 1
+					"parry": g.parrying = 4.0
+					"dodge": g.dodging = 4.0
+				var now = g.weight(item,f)/(1.0 if where in ["near","far","mid"] else item.favor.get("mid",1))
+				check((now>plain)==(item.favor[where]>1),"%s reacts to %s" % [item.name,where])
+
+# The knight's raised shield: light hits are countered, heavy ones break it.
+func shield():
+	for heavy in [false,true]:
+		var f = fight(0,"normal",1 if heavy else 0)
+		use(f,"방패 반격 자세")
+		f.p.x = 200
+		f.b.x = 250
+		until(f,func(): return f.boss.id=="stance" and not f.boss.warn)
+		var hp = f.boss.hp
+		f.weapon.hit_kind = "smash1" if heavy else "j1"
+		f.strike(20,14 if heavy else 2)
+		if heavy:
+			check(f.boss.hp<hp and f.boss.meter>=28 and f.boss.gap>0,"heavy blow breaks the shield")
+		else:
+			check(f.boss.hp==hp,"light hit bounces off")
+			f.step()
+			f.step()
+			check(f.boss.id=="riposte","then he counters")
+	var f = fight(0)
+	use(f,"방패 반격 자세")
+	f.p.x = 200
+	f.b.x = 250
+	check(until(f,func(): return f.boss.gap>0),"waiting it out")
+	check(f.hits==0 and f.boss.last=="stance","no counter without a hit")
+
+func witch_tricks():
+	var f = fight(1)
+	use(f,"발판 붕괴")
+	f.p = Vector2(100,176)
+	until(f,func(): return f.cfg.ledges.size()==2)
+	check(not f.cfg.ledges.any(func(x): return x[0]==54),"the platform under the player falls")
+	check(until(f,func(): return f.cfg.ledges.size()==3,300),"and comes back")
+	f = fight(1)
+	use(f,"등불 분신")
+	check(until(f,func(): return f.boss.shots.size()==3),"three casters")
+	check(f.boss.shots.filter(func(x): return x.data.color=="yellow").size()==1,"only the real one throws yellow")
+	f.boss.reflect(f,f.boss.cfg.beats.mirror)
+	check(until(f,func(): return f.boss.decoys.is_empty(),90),"reflection ends the trick")
+	f = fight(1)
+	use(f,"저주 사슬")
+	until(f,func(): return f.bound_until>f.time)
+	var x = f.p.x
+	f.step({"right":true})
+	check(f.p.x-x<1.2,"the chain slows")
+	f.step({"dodge":true})
+	check(f.bound_until==0,"a dodge breaks it")
+
 func rigs():
 	for boss in [1,2]:
 		var f = fight(boss,"hard")
@@ -276,6 +394,10 @@ func _init():
 	difficulty()
 	iella()
 	volkar()
+	variety()
+	shield()
+	witch_tricks()
+	fairness()
 	rigs()
 	endings()
 	print("M3 checks = ",checks," failures = ",failures)

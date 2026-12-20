@@ -36,6 +36,11 @@ var hitbox := Rect2()
 var landed := false
 var shots := []
 var zones := []
+var recent := []
+# How often the player has parried or dodged lately.
+var parrying := 0.0
+var dodging := 0.0
+var ring := 0.0
 
 func data_file():
 	return "res://data/garon.json"
@@ -56,10 +61,26 @@ func _init(difficulty := "normal"):
 	phases = scale.phases if level=="hard" else [cfg.phase]
 
 func allowed(item):
-	return item.phase<=phase and not (level=="easy" and item.get("easy",true)==false) and not (previous==item.name and repeats>=2)
+	return item.phase<=phase and not (level=="easy" and item.get("easy",true)==false) and item.name not in recent
 
-func weight(item,_f):
-	return item.weight
+# Distance, position and the player's habits make some attacks likelier.
+func weight(item,f):
+	var out = float(item.weight)
+	if f==null or not item.has("favor"):
+		return out
+	var gap_ = absf(f.p.x-f.b.x)-cfg.width/2
+	var now = ["near" if gap_<60 else ("mid" if gap_<170 else "far")]
+	if not f.grounded or f.p.y<f.cfg.floor-20:
+		now.append("air")
+	if signf(f.p.x-f.b.x)==-face:
+		now.append("behind")
+	if parrying>2.5:
+		now.append("parry")
+	if dodging>2.5:
+		now.append("dodge")
+	for key in now:
+		out *= item.favor.get(key,1.0)
+	return out
 
 func choose(f=null):
 	var pool := []
@@ -74,8 +95,17 @@ func choose(f=null):
 		if roll<=0:
 			pattern = entry[0]
 			break
+	# The same attack can continue in different ways.
+	if pattern.has("variants"):
+		var options = [pattern.beats]+pattern.variants
+		pattern = pattern.duplicate()
+		pattern.beats = options.pick_random()
 	repeats = repeats+1 if previous==pattern.name else 1
 	previous = pattern.name
+	# Each attack shows up at most once in any four.
+	recent.append(pattern.name)
+	if recent.size()>3:
+		recent.pop_front()
 	index = 0
 
 func begin(f):
@@ -92,6 +122,7 @@ func begin(f):
 	prepare(f)
 
 func reset_attack(f):
+	cleared(f)
 	pattern = {}
 	id = ""
 	beat = {}
@@ -126,10 +157,43 @@ func rest(_f): pass
 func approach(_f): return false
 func fallen(_f): pass
 func finished(_f): pass
+func cleared(_f): pass
+func always(_f): pass
+# True when a hit bounces off.
+func deflect(_f,_buildup): return false
+func mirrored(_f): pass
+
+func in_circle(f,center,radius):
+	var body = f.body(f.p,f.cfg)
+	return center.distance_to(center.clamp(body.position,body.end))<radius
+
+# One step of a shot that bounces off walls, floor and platforms.
+func bounce(f,shot):
+	var r = shot.rect
+	var v = shot.velocity
+	if shot.has("weight"):
+		v.y += shot.weight
+	var next = Rect2(r.position+v,r.size)
+	var hit = false
+	if (next.position.x<0 and v.x<0) or (next.end.x>f.cfg.arena and v.x>0):
+		v.x = -v.x
+		hit = true
+	var ground = f.cfg.floor
+	for ledge in f.cfg.ledges:
+		if r.end.y<=ledge[2] and next.end.y>=ledge[2] and next.get_center().x>ledge[0] and next.get_center().x<ledge[1]:
+			ground = ledge[2]
+	if (next.end.y>ground and v.y>0) or (next.position.y<38 and v.y<0):
+		v.y = -shot.get("hop",absf(v.y)) if v.y>0 else -v.y
+		hit = true
+	if hit and not shot.has("weight"):
+		shot.bounces -= 1
+		if shot.bounces<0:
+			shot.erase("bounces")
+	shot.velocity = v
 
 func shoot(at,velocity,data,extra={}):
-	var size = data.get("size",9)
-	var shot = {"rect":Rect2(at-Vector2.ONE*size/2,Vector2.ONE*size),"velocity":velocity,"data":data}
+	var size = Vector2(data.width,data.tall) if data.has("tall") else Vector2.ONE*data.get("size",9)
+	var shot = {"rect":Rect2(at-size/2,size),"velocity":velocity,"data":data}
 	shot.merge(extra)
 	shots.append(shot)
 
@@ -163,11 +227,33 @@ func update_shots(f):
 				f.weapon.box = shot.rect
 				f.strike(shot.data.get("reflect",shot.data.damage)*(1.0 if own else f.gear.reflect),shot.data.get("reflect_break",0))
 				if not own:
+					mirrored(f)
 					f.events.append("reflected")
 			continue
+		# Left behind in the air, then it wakes and flies at the player.
+		if shot.has("delay"):
+			shot.delay -= 1
+			if not shot.delay:
+				shot.velocity = shot.rect.get_center().direction_to(f.p-Vector2(0,18))*shot.data.speed
+				shot.erase("delay")
 		if shot.has("turn"):
 			var want = shot.rect.get_center().direction_to(f.p-Vector2(0,18))*shot.velocity.length()
 			shot.velocity = shot.velocity.slerp(want,shot.turn) if shot.velocity.dot(want)>-0.99*want.length_squared() else shot.velocity.rotated(0.05)
+		if shot.has("bounces"):
+			bounce(f,shot)
+		if shot.has("back"):
+			# Thrown blades slow down, turn and come home.
+			if shot.back.has("home"):
+				var home = f.b-Vector2(0,cfg.height*0.55)
+				shot.velocity = shot.rect.get_center().direction_to(home)*minf(7,shot.velocity.length()+0.18)
+				if shot.rect.get_center().distance_to(home)<14:
+					shots.erase(shot)
+					continue
+			else:
+				shot.velocity -= shot.back.dir*shot.back.pull
+				if shot.velocity.dot(shot.back.dir)<=0:
+					shot.back.home = true
+					shot.data = cfg.beats[shot.back.data]
 		if shot.has("life"):
 			shot.life -= 1
 		shot.rect.position += shot.velocity
@@ -182,7 +268,8 @@ func update_zones(f):
 		if item.warn:
 			item.warn -= 1
 			if not item.warn:
-				f.events.append(item.get("cue","bolt"))
+				if not item.get("quiet",false):
+					f.events.append(item.get("cue","bolt"))
 				if item.has("drop"):
 					shoot(Vector2(item.rect.get_center().x,42),Vector2(0,item.drop),item.data)
 					zones.erase(item)
@@ -200,6 +287,9 @@ func update_zones(f):
 
 func tick(f):
 	hitbox = Rect2()
+	parrying = parrying*0.995+float(f.guard==f.time)
+	dodging = dodging*0.995+float(f.roll_at==f.time)
+	always(f)
 	if intro:
 		intro -= 1
 		return
@@ -251,6 +341,8 @@ func tick(f):
 		fire(f)
 	active += 1
 	var done = act(f)
+	if stun:
+		return
 	var player = f.body(f.p,f.cfg)
 	if not landed and (hitbox.intersects(player) or wave.intersects(player)):
 		landed = true

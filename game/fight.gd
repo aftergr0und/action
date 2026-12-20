@@ -41,6 +41,7 @@ var parries := 0
 var dodges := 0
 var poisoned := -100
 var shove := 0.0
+var bound_until := 0
 var combo := 0
 var combo_until := 0
 var best_combo := 0
@@ -87,6 +88,7 @@ func dodge_grade():
 	return 2 if elapsed < cfg.inv_start + cfg.perfect_roll else 1
 
 func dodge():
+	bound_until = 0
 	while rolls and time - rolls.front() >= cfg.chain_window:
 		rolls.pop_front()
 	rolls.append(time)
@@ -116,6 +118,8 @@ func announce(title):
 
 func strike(amount, buildup):
 	if boss.intro or boss.roar or boss.hp <= 0:
+		return
+	if weapon.hit_kind not in ["reflect","rune","storm"] and boss.deflect(self, buildup):
 		return
 	var tier = combo_tier()
 	combo += 1
@@ -197,7 +201,7 @@ func receive(data):
 			if data.color == "red":
 				boss.reel = int(cfg.reel)
 			boss.buildup(self, (data.fraction * boss.limit if data.has("fraction") else data.get("breaks", cfg.perfect_break)) * weapon.config.get("guard_scale",1))
-			if data.color == "yellow":
+			if data.color == "yellow" or data.has("returns"):
 				boss.reflect(self, data)
 		else:
 			events.append("block")
@@ -248,7 +252,7 @@ func motion(axis, jump, down):
 	if time - roll_at < cfg.roll:
 		p.x += roll_face * cfg.distance / cfg.roll
 	elif weapon.stance_until <= time:
-		p.x += axis * weapon.movement() * gear.speed * cfg.speed / 60.0 * (cfg.drink_speed if drink_until else 1.0)
+		p.x += axis * weapon.movement() * gear.speed * cfg.speed / 60.0 * (cfg.drink_speed if drink_until else 1.0) * (0.4 if time < bound_until else 1.0)
 	p.x += shove
 	shove = 0.0
 	p.x = bound(p.x, cfg.width)
