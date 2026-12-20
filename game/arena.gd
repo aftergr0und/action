@@ -18,6 +18,8 @@ var dead := 0
 var effects := []
 var ghosts := []
 var log_hits := []
+var training := false
+var total := 0.0
 var recent := 0.0
 var walking := false
 var marching := false
@@ -30,6 +32,12 @@ var elapsed := 0
 var pending := {}
 
 func _physics_process(_delta):
+	if Input.is_action_just_pressed("interact"):
+		get_tree().change_scene_to_file("res://arena.tscn")
+		return
+	if training and Input.is_action_just_pressed("potion"):
+		get_tree().reload_current_scene()
+		return
 	if Input.is_action_just_pressed("debug_view"):
 		debug = not debug
 		queue_redraw()
@@ -46,6 +54,7 @@ func _physics_process(_delta):
 			effects.clear()
 		queue_redraw()
 		if Input.is_action_just_pressed("potion"):
+			get_tree().set_meta("retry",true)
 			get_tree().reload_current_scene()
 		elif Input.is_action_just_pressed("pause"):
 			get_tree().quit()
@@ -63,12 +72,15 @@ func _physics_process(_delta):
 	for action in ["left","right","down"]:
 		if Input.is_action_pressed(action):
 			held[action] = true
+	f.aim = get_viewport().get_mouse_position()
+	if Input.is_action_pressed("light"):
+		held.repeat_light = true
 	if Input.is_action_pressed("heavy"):
 		held.held = true
 	advance_frame(held)
 
 func advance_frame(held := {}):
-	if not f.boss.intro:
+	if not f.boss.intro and (not training or elapsed or pending or held.has("repeat_light")):
 		elapsed += 1
 	while log_hits and elapsed - log_hits.front().x >= 600:
 		recent -= log_hits.pop_front().y
@@ -98,8 +110,16 @@ func advance_frame(held := {}):
 		pulse = 10
 	if f.boss.hp < health:
 		var damage = health - f.boss.hp
+		total += damage
+		if training:
+			f.boss.hp = health
 		recent += damage
 		log_hits.append(Vector2(elapsed,damage))
+		if f.weapon.config.has("id") and effects and log_hits.size()>1 and elapsed-log_hits[-2].x<=12:
+			for fx in effects.duplicate():
+				if fx.kind=="damage":
+					damage += fx.amount
+					effects.erase(fx)
 		effects.append({"at":f.b-Vector2(35*f.boss.face if f.weapon.move=="counter" else 6,96),"life":25,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter"})
 	if f.time - f.roll_at < f.cfg.roll:
 		ghosts.push_front(old_p)
@@ -107,6 +127,9 @@ func advance_frame(held := {}):
 			ghosts.pop_back()
 	else:
 		ghosts.clear()
+	if f.weapon.move and f.weapon.config.get("id")=="hammer" and f.weapon.age==f.weapon.stats.wind+1 and f.weapon.move not in ["h1","h2"]:
+		shake = 4+f.weapon.level*3
+		burst("slam",f.p+Vector2(f.face*32,0))
 	if f.time == f.roll_at or f.time == f.landing:
 		burst("dust",old_p)
 	if f.weapon.move in ["draw","charged","flash","counter","upper"] and f.weapon.age==f.weapon.stats.wind+1:
@@ -127,6 +150,13 @@ func advance_frame(held := {}):
 		match event:
 			"strike":
 				blink = true
+				if f.weapon.config.has("id"):
+					var id = f.weapon.hit_kind
+					freeze = maxi(freeze,int(f.weapon.config.stop))
+					burst(id,f.b-Vector2(0,35))
+					if f.weapon.config.id=="hammer":
+						shake = 4+f.weapon.level*3
+					continue
 				var strong = not f.weapon.move.begins_with("j")
 				if f.weapon.move!="flash":
 					freeze = maxi(freeze,5 if strong else 2)
@@ -148,6 +178,8 @@ func advance_frame(held := {}):
 		if event in ["perfect","block"]:
 			guarding = 4
 			var contact = Vector2(Pose.GUARD[2],-Pose.GUARD[3])*preload("res://rig.gd").HERO_SCALE + Vector2.RIGHT.rotated(deg_to_rad(Pose.GUARD[4]))*12
+			if f.weapon.config.get("id")=="bow":
+				contact = Vector2(30,-28)
 			contact.x *= f.face
 			burst(event,f.p+contact.round(),24)
 		elif event in ["miss","slam","roar","stun"]:
@@ -190,27 +222,39 @@ func _draw():
 	courtyard(f)
 	var stage = mini(8,1+floori(dead/7.5))
 	var spin = 0.0
-	if not f.grounded and f.time-f.flip_at<18 and not w.move and not ghosts and not hurt and not result:
+	if not f.grounded and f.time-f.flip_at<18 and not w.move and not w.charging and not ghosts and not hurt and not result:
 		spin = TAU*floor((f.time-f.flip_at)/3.0)/6
+	if not dead and w.move:
+		spin = w.spin_angle(f)
 	var face = f.face
 	var reach = 0.0
 	if w.move.begins_with("j") and w.age>w.stats.wind:
 		var recovery = maxf(0,w.age-w.stats.wind-w.stats.active)
 		reach = w.stats.reach+recovery*3
+	if w.config.has("id"):
+		hero.white_hot = w.move=="collapse"
 	hero.bake(Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),reach)
 	knight.bake(Pose.knight(f,marching,stage if result=="승리" else 0),f.time-g.intro,0,false,false)
 	if not dead and (g.active or f.time==g.finish):
 		g.trail(self,f.b)
-	knight.paint(self,f.b,g.face,Color(10,10,10) if blink else Color.WHITE)
+	if training:
+		draw_dummy()
+	else:
+		knight.paint(self,f.b,g.face,Color(10,10,10) if blink else Color.WHITE)
 	if ghosts and not dead:
 		var n = 4 if slow else 2
 		for i in range(n,0,-1):
 			var pos = ghosts[mini(ghosts.size()-1,2*i-1)]
 			hero.paint(self,pos,face,Color(0.25,2.5,2.4,0.68-i*0.12))
-	if w.box.has_area() and w.move and dead<9:
+	w.paint_extra(self,f)
+	if w.move and w.age>w.stats.wind and w.age<=w.stats.wind+w.stats.active and dead<9:
 		w.trail(self,f.p,face)
-	hero.paint(self,f.p,face,Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else Color.WHITE,f.dodge_grade()>0)
-	if (w.charging or w.stance_until>f.time) and not result:
+	if w.move!="shadow" or w.age>w.stats.wind:
+		var lift = Vector2.ZERO
+		if w.move=="d5":
+			lift.y = -roundf(14*sin(PI*minf(1,w.age/(w.stats.wind+w.stats.active))))
+		hero.paint(self,f.p+lift,face,Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else Color.WHITE,f.dodge_grade()>0)
+	if (w.charging or w.stance_until>f.time) and not result and not w.config.has("id"):
 		var at = hero.world(f.p,face,hero.grip if w.charging else hero.tip)
 		var size = 3+f.time%5
 		if w.charging:
@@ -218,6 +262,9 @@ func _draw():
 		halo(at,SILVER,size*2)
 		T.star(self,at,SILVER,size)
 	feedback()
+
+func draw_dummy():
+	pass
 
 func caption(at,word,c):
 	var font = SMALL if word.is_valid_int() else TEXT
@@ -293,6 +340,9 @@ func feedback():
 					T.star(self,at,c,maxi(2,11-age))
 				caption(at-Vector2(0,43),"PARRY" if perfect else "GUARD",c)
 
+			_:
+				preload("res://weapon_motion.gd").impact(self,fx.kind,at,age)
+
 func foreground():
 	var g = f.boss
 	if result=="":
@@ -319,20 +369,33 @@ func hud():
 	var boss = f.boss
 	var w = f.weapon
 	overlay.draw_rect(Rect2(0,0,480,36), Color("3e3546"))
+	label(201,13,"E SELECT",10,SKY)
 	bar(6,5,108,8,f.hp/f.cfg.hp,Color("b33831"))
 	label(122,13,"%d/%d" % [ceili(f.hp),f.cfg.hp])
-	for i in range(int(w.config.capacity)):
-		var a = Vector2(10+i*10,23 if pulse and i == w.energy-1 else 27)
-		overlay.draw_colored_polygon(PackedVector2Array([a+Vector2(-4,0),a+Vector2(0,-4),a+Vector2(4,0),a+Vector2(0,4)]), SILVER if i < w.energy else INK)
-	label(39,31,"L 일섬",12,GOLD if w.energy else SKY)
-	label(82,31,"R 약",12)
-	label(109,31,"×%d" % f.potions)
+	if w.config.has("id"):
+		preload("res://weapon_motion.gd").hud(self,w)
+	else:
+		for i in range(int(w.config.capacity)):
+			var a = Vector2(10+i*10,23 if pulse and i == w.energy-1 else 27)
+			overlay.draw_colored_polygon(PackedVector2Array([a+Vector2(-4,0),a+Vector2(0,-4),a+Vector2(4,0),a+Vector2(0,4)]), SILVER if i < w.energy else INK)
+		label(39,31,"L 일섬",12,GOLD if w.energy else SKY)
+		if not training:
+			label(82,31,"R 약",12)
+			label(109,31,"×%d" % f.potions)
+	if training:
+		label(260,14,"DPS %.1f   10s %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],10,GOLD)
+		label(260,29,"%.1fs   %d   R RESET   E EXIT" % [elapsed/60.0,total])
+		bar(260,32,210,2,boss.meter/boss.limit,GOLD)
+		if paused:
+			overlay.draw_rect(Rect2(170,108,140,36),INK)
+			label(188,130,"Esc   RESUME",12,GOLD)
+		return
 	label(279,12,boss.cfg.name,12)
 	label(444,11,str(ceili(boss.hp)))
 	bar(280,15,194,6,boss.hp/boss.cfg.hp,RUST)
 	overlay.draw_rect(Rect2(280+roundf(194*boss.cfg.phase),15,1,6),INK)
 	bar(280,25,194,5,boss.meter/boss.limit,Color.WHITE if boss.stun and f.time%10 < 5 else GOLD)
-	if w.ready_at > f.time:
+	if not w.config.has("id") and w.ready_at > f.time:
 		label(134,31,"KQ %.1f" % ((w.ready_at-f.time)/60.0))
 
 	if paused or dead >= 60:

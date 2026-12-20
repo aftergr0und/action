@@ -23,6 +23,7 @@ var rolls := []
 var roll_at := -1000
 var roll_face := 1
 var inv_end := 0.0
+var aim = b
 var events := []
 var hits := 0
 var parries := 0
@@ -72,12 +73,12 @@ func miss(duration):
 func strike(amount, buildup):
 	if boss.intro or boss.roar or boss.hp <= 0:
 		return
-	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable if boss.stun else 1.0))
+	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
 	events.append("strike")
 	boss.buildup(self, buildup)
 
 func receive(data):
-	if time < immune_until or hp <= 0:
+	if time < immune_until or hp <= 0 or weapon.invulnerable():
 		return
 	if dodge_grade() and data.color != "green":
 		if dodge_grade() == 2:
@@ -97,16 +98,19 @@ func receive(data):
 			parries += 1
 			events.append("perfect")
 			boss.reel = int(cfg.reel)
-			boss.buildup(self, data.get("fraction", 0) * boss.limit if data.has("fraction") else cfg.perfect_break)
+			boss.buildup(self, (data.fraction * boss.limit if data.has("fraction") else cfg.perfect_break) * weapon.config.get("guard_scale",1))
 			if data.color == "yellow":
 				strike(damage, 0)
 		else:
 			events.append("block")
-			boss.buildup(self, cfg.block_break)
+			boss.buildup(self, cfg.block_break * weapon.config.get("guard_scale",1))
 			if data.color == "red":
 				hp = maxf(0, hp - damage * cfg.block_scale)
 				p.x = bound(p.x + direction * cfg.block_push, cfg.width)
 		return
+	var armored = weapon.charging and weapon.config.has("armor")
+	if armored:
+		damage *= weapon.config.armor
 	if time < miss_until:
 		damage *= cfg.penalty
 	if automatic or grade:
@@ -115,10 +119,11 @@ func receive(data):
 	hp = maxf(0, hp - damage)
 	drink_until = 0
 	roll_at = -1000
-	weapon.cancel()
+	weapon.hurt()
 	immune_until = time + int(cfg.immune)
-	locked = maxi(locked, time + int(cfg.hurt))
-	p.x = bound(p.x + direction * cfg.knock, cfg.width)
+	if not armored:
+		locked = maxi(locked, time + int(cfg.hurt))
+		p.x = bound(p.x + direction * cfg.knock, cfg.width)
 	events.append("hurt")
 
 func motion(axis, jump, down):
@@ -135,15 +140,16 @@ func motion(axis, jump, down):
 			vy = -sqrt(2 * cfg.gravity * height)
 	if time - roll_at < cfg.roll:
 		p.x += roll_face * cfg.distance / cfg.roll
-	elif weapon.move == "" and not weapon.charging and weapon.stance_until <= time:
-		p.x += axis * cfg.speed / 60.0 * (cfg.drink_speed if drink_until else 1.0)
+	elif weapon.stance_until <= time:
+		p.x += axis * weapon.movement() * cfg.speed / 60.0 * (cfg.drink_speed if drink_until else 1.0)
 	p.x = bound(p.x, cfg.width)
 	var floor_y = cfg.floor
 	for ledge in cfg.ledges:
 		if p.x >= ledge[0] and p.x <= ledge[1] and p.y <= ledge[2]:
 			floor_y = ledge[2]
-	p.y += (vy + cfg.gravity / 120.0) / 60.0
-	vy += cfg.gravity / 60.0
+	var gravity = cfg.gravity * weapon.gravity(self)
+	p.y += (vy + gravity / 120.0) / 60.0
+	vy += gravity / 60.0
 	if not grounded and p.y >= floor_y:
 		landing = time
 	grounded = p.y >= floor_y
@@ -165,20 +171,23 @@ func step(keys := {}):
 	if drink_until and time >= drink_until:
 		hp = minf(cfg.hp, hp + cfg.heal)
 		drink_until = 0
+	if time - roll_at < cfg.roll and (keys.has("light") or keys.has("heavy")):
+		weapon.roll_input(self,keys)
+	var recovery = weapon.config.get("recovery",cfg.recovery)
 	var free = time >= locked and guard < 0 and time >= weapon.stance_until and time - roll_at >= cfg.roll
 	var axis = int(keys.has("right")) - int(keys.has("left")) if free else 0
 	if axis and weapon.move == "":
 		face = axis
 	var jump = free and keys.has("jump") and not drink_until and weapon.move == ""
 	if free and not drink_until:
-		if keys.has("parry") and weapon.can_cancel() and time - roll_at >= cfg.roll + cfg.recovery:
+		if keys.has("parry") and weapon.can_cancel() and time - roll_at >= cfg.roll + recovery:
 			weapon.cancel()
 			if keys.has("held") and weapon.config.has("stance") and time >= weapon.ready_at:
 				weapon.stance_until = time + int(weapon.config.stance)
 				weapon.ready_at = time + int(weapon.config.cooldown)
 			else:
 				guard = time
-		elif keys.has("dodge") and weapon.can_cancel() and time - roll_at >= cfg.roll + cfg.recovery:
+		elif keys.has("dodge") and weapon.can_cancel() and time - roll_at >= cfg.roll + recovery:
 			dodge()
 		elif keys.has("potion") and potions and hp < cfg.hp and weapon.move == "" and not weapon.charging:
 			potions -= 1

@@ -1,0 +1,75 @@
+extends "res://weapon.gd"
+
+var chain := 0
+var chain_until := 0
+var boost_until := 0
+var level := 0
+var charge_at := 0
+var stats := {}
+var next_hit := 0
+var hits := 0
+var facing := 1
+const Motion = preload("res://weapon_motion.gd")
+
+func _init(id):
+	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/"+id+".json"))
+
+func create_rig():
+	return preload("res://equipment.gd").new(config.id)
+
+func pose(f,guarding,moving):
+	return Motion.pose(self,f,guarding,moving)
+
+func trail(canvas,pos,face):
+	Motion.trail(self,canvas,pos,face)
+
+func cancel():
+	super.cancel()
+	chain = 0
+
+func can_cancel():
+	return not move or age >= stats.wind+stats.active+stats.end-config.cancel
+
+func start(f,id,rate=1.0):
+	move = id
+	stats = config.moves[id].duplicate()
+	var duration = roundi((stats.wind+stats.active+stats.end)/rate)
+	stats.wind = roundi(stats.wind/rate)
+	stats.active = roundi(stats.active/rate)
+	stats.end = duration-stats.wind-stats.active
+	age = 0
+	hits = 0
+	next_hit = stats.wind
+	facing = f.face
+	charging = false
+	if config.has("combo"):
+		chain_until = f.time+int(config.combo)
+	if id in ["quake","flurry","rain"]:
+		ready_at = f.time+int(config.cooldown)
+
+func tick(f):
+	box = Rect2()
+	if not move:
+		return
+	var stop = stats.wind+stats.active
+	if age>=next_hit and age<stop and hits<stats.get("hits",1):
+		if attack(f):
+			hits += 1
+			next_hit = stats.wind+floori(hits*stats.active/stats.get("hits",1))
+	age += 1
+	if age>=stop+stats.end:
+		move = ""
+
+func attack(f):
+	var r = stats.reach
+	var both = stats.get("both",false)
+	var x = f.p.x-r if both or facing<0 else f.p.x
+	box = Rect2(x,f.p.y-f.cfg.height,r*2 if both else r,f.cfg.height)
+	if stats.get("ground",false) and f.b.y<f.cfg.floor:
+		return false
+	if not box.intersects(f.body(f.b,f.boss.cfg)) or f.boss.roar or f.boss.intro:
+		return false
+	hit_kind = move
+	f.strike(stats.damage,stats.breaks)
+	energy = mini(config.capacity,energy+int(stats.get("gain",config.get("heat",0))))
+	return true

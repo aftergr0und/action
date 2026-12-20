@@ -9,6 +9,7 @@ const ORIGIN = Vector2(128,156)
 var atlas = PARTS.get_image()
 var page = Image.create(256,240,false,Image.FORMAT_RGBA8)
 var texture
+var off: Vector2
 var grip: Vector2
 var tip: Vector2
 var big: bool
@@ -105,7 +106,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 	var hip = point(0,h)
 	var shoulder = neck.lerp(hip,0.2).round()
 	grip = point(p[2],p[3])
-	var off = point(p[5],p[6])
+	off = point(p[5],p[6])
 	var edge = Vector2.RIGHT.rotated(deg_to_rad(p[4])+spin)
 	if not spin and edge.y>0:
 		var limit = clampf((ORIGIN.y-grip.y-2)/(53 if big else 42),0,1)

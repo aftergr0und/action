@@ -1,0 +1,31 @@
+{
+ "bonus": 0,
+ "capacity": 3,
+ "charge": 48,
+ "air_charge": 30,
+ "kick_frames": 9, "thickness": 2, "kick": 58,
+ "boost": 36,
+ "recoil": 10,
+ "near": 60,
+ "penalty": 0.7,
+ "walk": 0.7,
+ "cooldown": 720,
+ "cancel": 5,
+ "stop": 0,
+ "speed": 14,
+ "spread": 14,
+ "rain_time": 180,
+ "interval": 12,
+ "radius": 24,
+ "fall": 16,
+ "origin": 33,
+ "id": "bow",
+ "moves":{
+  "shot1":{"wind":3,"active":3,"end":9,"reach":0,"damage":3,"breaks":0},
+  "shot2":{"wind":3,"active":3,"end":9,"reach":0,"damage":3,"breaks":0},
+  "pierce":{"wind":0,"active":5,"end":5,"reach":0,"damage":28,"breaks":4},
+  "sky":{"wind":0,"active":5,"end":5,"reach":0,"damage":28,"breaks":4},
+  "retreat":{"wind":0,"active":5,"end":9,"reach":0,"damage":3,"breaks":0},
+  "rain":{"wind":7,"active":5,"end":13,"reach":0,"damage":3,"breaks":0.6}
+ }
+}

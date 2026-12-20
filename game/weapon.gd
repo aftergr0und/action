@@ -8,6 +8,7 @@ var box := Rect2()
 var charging := false
 var stance_until := 0
 var ready_at := 0
+var hit_kind := ""
 
 func input(_fight, _keys: Dictionary):
 	pass
@@ -38,3 +39,27 @@ func create_rig():
 
 func trail(canvas,pos,face):
 	canvas.smear(pos,face,move,box.size.x)
+
+func movement():
+	return 1.0 if not move and not charging else 0.0
+
+func gravity(_f):
+	return 1.0
+
+func roll_input(_f,_keys):
+	pass
+
+func hurt():
+	cancel()
+
+func invulnerable():
+	return false
+
+func pose(_f,_guarding,_moving):
+	return []
+
+func spin_angle(_f):
+	return 0.0
+
+func paint_extra(_canvas,_f):
+	pass

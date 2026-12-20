@@ -61,10 +61,13 @@ static func hero(f,moving,death,hurt,guarding):
 	var t = f.time
 	if death:
 		return fall(REST,death)
-	if hurt:
+	if hurt and not (w.charging and w.config.has("armor")):
 		return mix_pose(REST,[15,-10,2,34,-114,-15,26,10,0,-6,3],ceil(hurt/4.0)/3)
 	if f.miss_until > t:
 		return mix_pose(REST,[13,12,14,9,52,-2,27,14,0,-5,4],ceil((f.miss_until-t)/6.0)/4)
+	var special = w.pose(f,guarding,moving)
+	if special:
+		return special
 	if t-f.roll_at < f.cfg.roll:
 		var i = floori(6*(t-f.roll_at)/f.cfg.roll)
 		var roll = mix_pose(REST,[8,13,3,10,-188,20,10,12,6,-13,4],[0.45,0.85,1,0.94,0.77,0.32][i])

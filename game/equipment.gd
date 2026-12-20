@@ -1,0 +1,80 @@
+extends "res://rig.gd"
+
+var id: String
+var white_hot := false
+const JADE = Color("65efd9")
+const LIME = Color("b5df75")
+const FIRE = Color("f48b39")
+
+func _init(kind):
+	super(false)
+	id = kind
+
+func limb(a,b,front,leg):
+	if id=="hammer" and not front and not leg:
+		b = grip+grip.direction_to(tip)*8
+	super.limb(a,b,front,leg)
+
+func scabbard(h,_sheathed):
+	match id:
+		"bow":
+			for i in 3:
+				var nock = point(-15+i*3,h+17+i)
+				bone(point(-4,h-2),nock,0,LIGHT)
+				stroke(nock,nock+Vector2(-1,-4),1,LIME)
+			bone(point(-4,h-3),point(-10,h+11),3,Color("694f62"))
+			stroke(point(-12,h+10),point(-8,h+12),1,LIGHT)
+		"dual":
+			for i in 2:
+				var end = point(-12,h-5-i*5)
+				bone(point(0,h),end,1,Color("26324b"))
+				stroke(end,end,1,JADE)
+		"hammer":
+			bone(point(-4,h),point(-8,h-4),2,Color("694f62"))
+			stroke(point(-8,h-4),point(-8,h-4),1,FIRE)
+
+func dagger(hand,axis):
+	var cross = axis.orthogonal()
+	bone(hand-axis*4,hand+axis*19,1,Color("50596d"))
+	stroke(hand+axis*4,hand+axis*21,0,JADE)
+	stroke(hand+axis*5+cross,hand+axis*18+cross,0,STEEL)
+	bone(hand+axis*3-cross*3,hand+axis*3+cross*3,0,LIGHT)
+	stroke(hand,hand,1,Color("ab947a"))
+
+func sword(edge):
+	match id:
+		"hammer":
+			var n = edge.orthogonal()
+			tip = (grip+edge*32).round()
+			if not spin:
+				tip.y = minf(tip.y,ORIGIN.y-14)
+			bone(grip-edge*10,tip,1,Color("966c6c"))
+			stroke(grip+edge*5,tip,0,LIGHT)
+			bone(tip-n*8,tip+n*8,6,Color("343c51"))
+			for side in [-1,1]:
+				var end = tip+n*side*10
+				bone(end-edge*6,end+edge*6,2,STEEL if white_hot else Color("758297"))
+				stroke(end-edge*5+n*side,end+edge*5+n*side,0,STEEL)
+				stroke(end-edge*5-n*side*3,end+edge*5-n*side*3,1,FIRE)
+			bone(tip,tip,4,Color("9e4539"))
+			stroke(tip,tip,2,Color.WHITE if white_hot else LIGHT)
+			stroke(grip,grip,2,Color("ab947a"))
+		"dual":
+			tip = grip+edge*21
+			dagger(off,Vector2(1,-0.55 if edge.y>=0 else 0.65).normalized().rotated(spin))
+			dagger(grip,edge)
+		"bow":
+			var n = edge.orthogonal()
+			var pull = off if grip.distance_to(off)<39 else grip-edge*12
+			for side in [-1,1]:
+				var mid = grip+n*side*14
+				var end = grip+n*side*24-edge*9
+				stroke(end,pull,0,Color("50596d"))
+				bone(grip,mid,1,Color("966c6c"))
+				bone(mid,end,1,LIGHT)
+				stroke(mid+edge,end+edge,0,LIME)
+				stroke(end,end,1,LIME)
+			tip = grip+edge*9
+			bone(pull,tip,0,STEEL)
+			stroke(tip,tip+edge*3,1,LIME)
+			stroke(grip,grip,2,Color("ab947a"))
