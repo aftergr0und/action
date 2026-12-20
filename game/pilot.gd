@@ -25,7 +25,7 @@ func threats(f):
 		if g.id in ["dash","dash2","rush","rush2","glide"]:
 			eta += maxf(0,absf(g.pos.x-f.p.x)-g.cfg.width/2)/g.beat.speed
 		if g.area.grow_individual(6,0,6,0).intersects(body):
-			out.append({"key":"beat%d" % (f.time+g.warn),"eta":eta,"color":g.beat.color,"id":g.id})
+			out.append({"key":"beat%d" % g.serial,"eta":eta,"color":g.beat.color,"id":g.id})
 	elif g.id in ["dash","dash2","glide"] and not g.warn:
 		out.append({"key":"dash%d" % (f.time-g.active),"eta":maxf(0,absf(g.pos.x-f.p.x)-50)/g.beat.speed,"color":g.beat.color,"id":g.id})
 	if g.id=="slam" and g.warn and not g.area.intersects(body):

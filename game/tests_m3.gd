@@ -476,7 +476,8 @@ func pace():
 						if ended.over and ended.big: check(quiet>=rule.breather*60,"a long opening after %s %s (%d)" % [ended.name,level,quiet])
 						ended = {}
 					if quiet>=rule.rest*60-1: thrown = 0
-					thrown += 1
+					# A wind-up that turns into another blow is still one blow.
+					if not "turn" in f.events: thrown += 1
 					check(thrown<=rule.hits,"no more than %d in a row: %s %s" % [rule.hits,g.id,level])
 					quiet = 0
 				var before_ = was
@@ -609,7 +610,7 @@ func variety():
 		check(normal.filter(func(x): return x.get("combo",false)).size()>=4,"four combos %d" % boss)
 		g.phase = 2
 		var past = []
-		for i in 400:
+		for i in 900:
 			g.choose(f)
 			check(g.previous not in past.slice(-3),"no repeat within four %d" % boss)
 			past.append(g.previous)
@@ -632,6 +633,63 @@ func variety():
 					"dodge": g.dodging = 4.0
 				var now = g.weight(item,f)/(1.0 if where in ["near","far","mid"] else item.favor.get("mid",1))
 				check((now>plain)==(item.favor[where]>1),"%s reacts to %s" % [item.name,where])
+
+
+# Feints, held blows and choices by distance: the flash still comes 0.15 s before every blow, and only then.
+func tricks():
+	for boss in Loadout.BOSSES.size():
+		var names = fight(boss).boss.cfg.patterns.filter(func(x): return x.phase<3 and (x.twists or x.twists_of.any(func(y): return y))).map(func(x): return x.name)
+		check(names.size()>=4,"four tricky attacks %d" % boss)
+		check(fight(boss,"easy").boss.mod.trick==0,"easy plays it straight")
+		for level in ["normal","hard"]:
+			for name_ in names:
+				var item = fight(boss,level).boss.cfg.patterns.filter(func(x): return x.name==name_)[0]
+				for k in item.twists_of.size()+1:
+					for sample in 3:
+						trick(boss,level,name_,k,sample)
+
+func trick(boss,level,name_,k,sample):
+	seed(sample*31+k)
+	var f = fight(boss,level)
+	var g = f.boss
+	use(f,name_)
+	g.phase = g.pattern.phase
+	g.phases = []
+	g.mod.trick = 1.0
+	if k: g.pattern = g.pattern.merged({"beats":g.pattern.variants[k-1],"twists":g.pattern.twists_of[k-1]},true)
+	var twists = g.pattern.twists
+	var beats = g.pattern.beats
+	var label = "%s %s %s" % [name_,beats,level]
+	f.p.x = 240.0 if sample%2 else 60.0
+	f.b.x = f.p.x+(60 if sample%2 else 300)
+	var flash = -1
+	var frozen = 0
+	var was = [0,0,""]
+	var turns = 0
+	for i in 1500:
+		f.hp = 100
+		f.immune_until = f.time+9
+		g.meter = 0
+		f.step()
+		if g.pattern.is_empty(): break
+		if g.serial!=was[0] and g.id:
+			frozen = 0
+			check(g.duration>=g.mod.least_warning,"time to read "+label)
+			if "turn" in f.events:
+				turns += 1
+				check(was[1]>9,"turns before any flash "+label)
+				check(g.id==twists[g.index].into,"turns into the other blow "+label)
+			flash = -1
+		elif g.warn and g.warn==was[1]:
+			frozen += 1
+			check(g.warn==20,"holds before the flash "+label)
+			check(frozen<=30,"holds no more than half a second "+label)
+		if g.warn==9: flash = f.time
+		# Dashes and leaps strike on the way; the blow itself starts on this tick.
+		if was[1]==1 and not g.warn and g.serial==was[0]: check(f.time-flash==9,"flash 0.15 s before the blow "+label)
+		was = [g.serial,g.warn,g.id]
+	check(g.pattern.is_empty(),"ends "+label)
+	if beats.size() and twists.values().any(func(t): return t.has("into")): check(turns>0,"feints "+label)
 
 # The knight's raised shield: light hits are countered, heavy ones break it.
 func shield():
@@ -794,6 +852,7 @@ func _init():
 	for id in Loadout.Profile.G.bosses:
 		check(preload("res://music.gd").TUNES.has(id) and Loadout.Profile.G.grading.has(id) and Loadout.Profile.G.families.has(id) and preload("res://rig.gd").AURA.has(id) and preload("res://menus.gd").FAMILY.has(id),"everything a boss needs "+id)
 	variety()
+	tricks()
 	shield()
 	witch_tricks()
 	fairness()

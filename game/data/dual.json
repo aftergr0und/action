@@ -1,6 +1,6 @@
 {
  "calls":{"shadow":"그림자 베기","a4":"공중 난무","soar":"공중 연계","plunge":"회전 급강하","cross":"교차 베기","flow":"역수 연격"},
- "might": 1.2, "bonus": 0,
+ "frail":0.95, "might": 1.2, "bonus": 0,
  "recovery": 6,
  "capacity": 100,
  "heat": 4,

@@ -1,6 +1,6 @@
 {
  "calls":{"collapse":"대지 붕괴","drop":"낙하 강타","uplift":"올려치기","crush":"연속 분쇄","bulwark":"방벽 강타"},
- "might": 0.93, "bonus": -0.03,
+ "frail":0.92, "might": 0.93, "bonus": -0.03,
  "guard_scale": 2,
  "stun_bonus": 1.3,
  "armor": 0.7,

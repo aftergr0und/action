@@ -24,6 +24,14 @@ var pattern := {}
 var previous := ""
 var repeats := 0
 var linked := 0
+# Tricks of the current attack: the beat it turns into, ticks it still holds its breath, ticks held so far.
+var into := ""
+var hold := 0
+var held := 0
+# Counts every warning given, a turned one twice.
+var serial := 0
+# A new phase opens with one of its own attacks.
+var fresh := false
 # Attacks thrown since the last opening.
 var run := 0
 # Catching her breath after a long string: stands still, wide open.
@@ -66,11 +74,32 @@ func _init(difficulty := "normal"):
 	for key in ["least_warning","rest","breather"]:
 		mod[key] = roundi(scale[key]*60)
 	mod.hits = int(scale.hits)
+	mod.trick = scale.trick
+	mod.hold = scale.hold
 	cfg.hp = roundf(cfg.hp*scale.hp)
+	for item in cfg.patterns:
+		item.twists = read(item.beats)
+		item.twists_of = item.get("variants",[]).map(read)
 	hp = cfg.hp
 	limit = cfg.limit
 	intro = int(cfg.salute)
 	phases = scale.phases if level=="hard" else [cfg.phase]
+
+# Tricks are written into the beat's name: "a+" holds before it falls, "a>b" turns into b
+# halfway, "a|b" is a for someone close and b for someone far. Leaves plain names behind.
+static func read(beats):
+	var out := {}
+	for i in beats.size():
+		var word = beats[i]
+		if word.ends_with("+"):
+			out[i] = {"hold":true}
+			beats[i] = word.trim_suffix("+")
+		for mark in [">","|"]:
+			if word.contains(mark):
+				var pair = word.trim_suffix("+").split(mark)
+				out.get_or_add(i,{})["into" if mark==">" else "far"] = pair[1]
+				beats[i] = pair[0]
+	return out
 
 func allowed(item):
 	return item.phase<=phase and not (level=="easy" and item.get("easy",true)==false) and item.name not in recent
@@ -98,9 +127,14 @@ func choose(f=null):
 	var pool := []
 	var total := 0.0
 	for item in cfg.patterns:
-		if allowed(item):
+		if allowed(item) and (not fresh or item.phase==phase):
 			pool.append([item,weight(item,f)])
 			total += pool.back()[1]
+	if pool.is_empty() and fresh:
+		fresh = false
+		choose(f)
+		return
+	fresh = false
 	var roll := randf()*total
 	for entry in pool:
 		roll -= entry[1]
@@ -110,8 +144,10 @@ func choose(f=null):
 	# The same attack can continue in different ways.
 	if pattern.has("variants"):
 		var options = [pattern.beats]+pattern.variants
+		var pick = randi()%options.size()
 		pattern = pattern.duplicate()
-		pattern.beats = options.pick_random()
+		pattern.beats = options[pick]
+		if pick: pattern.twists = pattern.twists_of[pick-1] if pattern.has("twists_of") else {}
 	repeats = repeats+1 if previous==pattern.name else 1
 	previous = pattern.name
 	# Each attack shows up at most once in any four.
@@ -121,8 +157,21 @@ func choose(f=null):
 	index = 0
 
 func begin(f):
-	id = pattern.beats[index]
+	var twist = pattern.get("twists",{}).get(index,{}) if mod.trick else {}
+	var far = twist.has("far") and absf(f.p.x-f.b.x)-cfg.width/2>cfg.get("reach",80)
+	raise(f,twist.far if far else pattern.beats[index])
+	if twist.has("into") and randf()<mod.trick: into = twist.into
+	elif twist.has("hold") or phase>=2 and beat.color in ["red","purple"] and beat.get("fraction",1) and randf()<mod.hold:
+		hold = randi_range(18,30)
+
+# Starts one warning.
+func raise(f,what):
+	id = what
 	beat = cfg.beats[id]
+	into = ""
+	hold = 0
+	held = 0
+	serial += 1
 	face = 1 if f.p.x>=f.b.x else -1
 	origin = f.b.x
 	target = origin
@@ -136,6 +185,8 @@ func begin(f):
 func reset_attack(f):
 	cleared(f)
 	pattern = {}
+	into = ""
+	hold = 0
 	id = ""
 	beat = {}
 	warn = 0
@@ -328,6 +379,7 @@ func tick(f):
 		return
 	if phase<=phases.size() and hp<=cfg.hp*phases[phase-1]:
 		phase += 1
+		fresh = true
 		roar = int(cfg.roar)
 		shots.clear()
 		zones.clear()
@@ -365,6 +417,17 @@ func tick(f):
 		begin(f)
 		return
 	if warn:
+		if into and warn<=duration*0.5:
+			# The same wind-up, another blow: a full warning in its own colour.
+			f.events.append("turn")
+			raise(f,into)
+			return
+		# The pose freezes well before the white flash, so the flash never lies.
+		if hold and warn==20 and area.has_area():
+			hold -= 1
+			held += 1
+			windup(f,1.0-float(warn)/duration)
+			return
 		warn -= 1
 		windup(f,1.0-float(warn)/duration)
 		if warn:

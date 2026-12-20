@@ -1,5 +1,5 @@
 {
- "easy":{"name":"쉬움","hp":0.46,"damage":0.55,"warning":1.5,"gap":1.45,"link":0,"chain":0,"phases":[],"least_warning":0.8,"rest":1.4,"breather":2.2,"hits":3},
- "normal":{"name":"보통","hp":1,"damage":1,"warning":1.2,"gap":1.15,"link":0,"chain":0,"phases":[],"least_warning":0.6,"rest":1.0,"breather":1.8,"hits":3},
- "hard":{"name":"어려움","hp":1.46,"damage":1.45,"warning":1.0,"gap":0.9,"link":0.35,"chain":1,"phases":[0.65,0.3],"least_warning":0.45,"rest":0.7,"breather":1.2,"hits":5}
+ "easy":{"name":"쉬움","hp":0.46,"damage":0.55,"warning":1.5,"gap":1.45,"link":0,"chain":0,"phases":[],"least_warning":0.8,"rest":1.4,"breather":2.2,"hits":3,"trick":0,"hold":0},
+ "normal":{"name":"보통","hp":1,"damage":1,"warning":1.08,"gap":1,"link":0.25,"chain":1,"phases":[],"least_warning":0.5,"rest":0.8,"breather":1.4,"hits":4,"trick":0.6,"hold":0.2},
+ "hard":{"name":"어려움","hp":1.46,"damage":1.45,"warning":1,"gap":0.9,"link":0.35,"chain":1,"phases":[0.65,0.3],"least_warning":0.45,"rest":0.7,"breather":1.2,"hits":5,"trick":0.65,"hold":0.3}
 }

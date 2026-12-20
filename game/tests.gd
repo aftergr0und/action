@@ -192,6 +192,7 @@ func patterns():
 		f = fresh()
 		boss = f.boss
 		boss.pattern = item
+		boss.mod.trick = 0
 		boss.gap = 0
 		f.b.x = f.p.x + 48
 		f.immune_until = 999

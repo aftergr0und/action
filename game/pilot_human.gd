@@ -11,6 +11,9 @@ var first := {}
 var asked := {}
 var open_at := -1
 var now := 0
+# Share of held blows answered at the usual moment, too early.
+const FOOLED := 0.35
+var fooled := {}
 
 func _init(sample,_error=0.0):
 	super(sample,MISS)
@@ -24,6 +27,10 @@ func noticed(f,list):
 		if not first.has(d.key):
 			# The beat's own warning began when it was first drawn, wherever the player stood.
 			first[d.key] = f.time-(f.boss.duration-f.boss.warn if d.key.begins_with("beat") else 0)
+	for d in list:
+		if d.key.begins_with("beat") and f.boss.held:
+			if not fooled.has(d.key): fooled[d.key] = rng.randf()<FOOLED
+			if fooled[d.key]: d.eta -= f.boss.held
 	return list.filter(func(d): return f.time-first[d.key]>=REACTION)
 
 # Aims for the middle of the window; a second warning within half a second is often overlooked.

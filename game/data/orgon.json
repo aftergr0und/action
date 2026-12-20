@@ -9,6 +9,7 @@
  "hard":{"warning":0.92,"gap":0.9,"link":0.65,"chain":3,"damage":1.045},
  "easy":{"damage":0.9},
  "normal":{"warning":1,"damage":0.67,"gap":1},
+ "acts":["태엽이 풀려난다","부서진 시계"],
  "patterns":[
   {"name":"양주먹 내려찍기","phase":1,"weight":5,"gap":118,"favor":{"near":1.4},"beats":["smash"],"variants":[["fist","smash"],["palm","smash"]]},
   {"name":"손바닥 쓸기","phase":1,"weight":4,"gap":46,"favor":{"parry":0.8},"beats":["palm"],"variants":[["palm","palm_back"],["palm","clap"]]},
@@ -30,7 +31,12 @@
   {"name":"추와 손뼉","phase":2,"weight":2,"gap":56,"easy":false,"combo":true,"favor":{"parry":0.7},"beats":["pendulum","clap","palm"]},
   {"name":"폭주 연타","phase":3,"weight":5,"gap":120,"beats":["fist","palm","fist2","clap","smash"]},
   {"name":"멈추지 않는 태엽","phase":3,"weight":4,"gap":120,"beats":["spin_low","spin_high","pendulum","overload"]},
-  {"name":"자정의 종","phase":3,"weight":3,"gap":100,"beats":["jam","bell","gaze","smash"]}
+  {"name":"자정의 종","phase":3,"weight":3,"gap":100,"beats":["jam","bell","gaze","smash"]},
+  {"name":"속임 주먹","phase":1,"weight":4,"gap":56,"easy":false,"favor":{"parry":1.6},"beats":["fist>clap","fist2+"],"variants":[["clap>fist","clap+"]]},
+  {"name":"거리 압박","phase":1,"weight":3,"gap":56,"easy":false,"favor":{"dodge":1.5},"beats":["seize|palm","clap|gaze"],"variants":[["clap|cogs","fist+"]]},
+  {"name":"엇박 톱니","phase":2,"weight":3,"gap":64,"easy":false,"combo":true,"beats":["cogs","palm>spin_low","fist+"]},
+  {"name":"미사일 사이의 주먹","phase":2,"weight":3,"gap":70,"easy":false,"combo":true,"favor":{"near":1.4},"beats":["missiles","fist>clap","smash+"]},
+  {"name":"종소리 덫","phase":2,"weight":2,"gap":70,"easy":false,"combo":true,"beats":["bell","seize|pendulum"]}
  ],
  "beats":{
   "smash":{"color":"purple","warn":52,"width":132,"height":64,"damage":21,"resist":1,"parry":false,"active":6,"core":180,"quake":"strong"},

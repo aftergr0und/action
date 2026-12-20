@@ -2,8 +2,9 @@
  "name":"녹슨 기사 가론","hp":4220,"spawn":345,"width":45,"height":72,
  "speed":81,"engage":63,"min_gap":36,"salute":72,"anchors":[[130,104],[240,92],[350,104]],"phase":0.5,"roar":60,
  "limit":100,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
- "normal":{"warning":1,"damage":0.92,"gap":1},
- "hard":{"warning":0.9,"gap":0.87,"damage":1.12},
+ "normal":{"warning":1,"damage":0.975,"gap":1},
+ "hard":{"warning":0.9,"gap":0.87,"damage":1.176},
+ "acts":["녹슨 맹세가 깨어난다","마지막 결투"],
  "patterns":[
   {"name":"3연 베기","phase":1,"weight":5,"gap":54,"beats":["cut","cut","cut"],"variants":[["cut","cut","cut_late"],["cut","cut","thrust"],["cut","cut","rise"]]},
   {"name":"방패 돌진","phase":1,"weight":2,"gap":65,"favor":{"far":2,"near":0.5},"beats":["rush"],"variants":[["rush","thrust"]]},
@@ -27,7 +28,11 @@
   {"name":"결투 돌진","phase":2,"weight":2,"gap":78,"easy":false,"combo":true,"beats":["duel","rush","rush2"]},
   {"name":"투척 강습","phase":2,"weight":2,"gap":74,"easy":false,"combo":true,"favor":{"far":2},"beats":["throw","slam","fast"]},
   {"name":"파편 균열","phase":2,"weight":2,"gap":66,"easy":false,"combo":true,"favor":{"mid":1.5,"far":1.5},"beats":["fan","rift"]},
-  {"name":"방패 폭발","phase":2,"weight":2,"gap":72,"easy":false,"combo":true,"favor":{"near":1.8},"beats":["bash","thrust","blast"]}
+  {"name":"방패 폭발","phase":2,"weight":2,"gap":72,"easy":false,"combo":true,"favor":{"near":1.8},"beats":["bash","thrust","blast"]},
+  {"name":"속임 베기","phase":1,"weight":4,"gap":58,"easy":false,"favor":{"near":1.6},"beats":["cut","cut>rise"],"variants":[["cut","cut+"],["cut>spin","cut+"]]},
+  {"name":"거리 재기","phase":1,"weight":3,"gap":60,"easy":false,"favor":{"parry":1.8},"beats":["bash|rush","cut+"],"variants":[["spin|thrust","cut+"]]},
+  {"name":"검기와 돌진","phase":2,"weight":3,"gap":68,"easy":false,"combo":true,"favor":{"far":1.8},"beats":["crescent","crescent2","thrust|rush2"],"variants":[["crescent","crescent2","thrust+"]]},
+  {"name":"결투의 속임수","phase":2,"weight":3,"gap":74,"easy":false,"combo":true,"favor":{"parry":2},"beats":["duel>blast","fast","rise+"]}
  ],
  "beats":{
   "cut":{"color":"red","warn":36,"width":84,"height":54,"step":15,"damage":12,"resist":1,"parry":true,"active":4},

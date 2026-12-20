@@ -273,6 +273,13 @@ func advance_frame(held := {}):
 				var chest_ = f.b-Vector2(0,minf(40,f.boss.cfg.height*0.5))
 				for i in 3: fx.spray(chest_,Vector2.RIGHT.rotated(i*2.1+f.time),5,8,0.1,Color("ffe3a0"),"spark",18)
 				fx.ring(chest_,30,Color("ffe3a0"),12,1.0,3)
+			"turn":
+				# The wind-up changes its mind: a spark in the new colour.
+				var tone = preload("res://telegraph.gd").COLORS[f.boss.beat.color]
+				var palm = f.b+Vector2(f.boss.face*18,-f.boss.cfg.height*0.7)
+				sound_requested.emit("parry_miss")
+				fx.ring(palm,30,tone,10,0.8,4)
+				fx.flare(palm,30,tone,6)
 			"blank":
 				var muzzle = hero.world(f.p,f.face,hero.tip) if hero else f.p
 				fx.flare(muzzle,34,f.weapon.tint,6)
@@ -761,8 +768,23 @@ func foreground():
 			T.shot(overlay,shot,f.time)
 	if debug:
 		diagnostics()
+	if f.boss.roar and result=="": act_card()
 	hud()
 	combo_hud()
+
+# A new phase is announced like a new act: the frame narrows and the act gets its name.
+func act_card():
+	var g = f.boss
+	var t = 1-float(g.roar)/g.cfg.roar
+	var k = smoothstep(0,0.18,t)*(1-smoothstep(0.82,1,t))
+	for y in [36,270-roundi(20*k)]: overlay.draw_rect(Rect2(0,y,480,roundi(20*k)),INK)
+	if g.phase-2>=g.cfg.acts.size(): return
+	var word = g.cfg.acts[g.phase-2]
+	var wide = TEXT.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x
+	var at = Vector2(240-wide/2-24*(1-smoothstep(0,0.3,t)),92).round()
+	for side in [-1,1]: art.streak(overlay,Vector2(240+side*(wide/2+70*k),98),Vector2(240+side*8,98),3,SILVER,k)
+	overlay.draw_string_outline(TEXT,at,word,HORIZONTAL_ALIGNMENT_LEFT,-1,24,6,Color(INK,k))
+	overlay.draw_string(TEXT,at,word,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color(SILVER,k))
 
 func combo_hud():
 	if result or paused:

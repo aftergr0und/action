@@ -5,8 +5,9 @@
  "pant":120,"long_pant":180,"tired":3,
  "ledges":[],
  "easy":{"damage":0.9},
- "hard":{"warning":0.9,"gap":0.87,"damage":0.9},
- "normal":{"warning":1,"damage":0.66,"gap":1},
+ "hard":{"warning":0.9,"gap":0.87,"damage":0.927},
+ "normal":{"warning":1,"damage":0.693,"gap":1},
+ "acts":["폭풍을 부르는 포효","천둥의 왕"],
  "patterns":[
   {"name":"할퀴기","phase":1,"weight":5,"gap":44,"beats":["claw","claw2"],"variants":[["claw","claw2","bite"],["claw","tail"]]},
   {"name":"번개 돌진","phase":1,"weight":3,"gap":46,"favor":{"far":2,"near":0.5,"parry":1.8},"beats":["dash"],"variants":[["dash","claw"],["dash","dash2"],["dash","pounce"]]},
@@ -28,7 +29,11 @@
   {"name":"할퀴고 파고들기","phase":2,"weight":2,"gap":56,"easy":false,"combo":true,"favor":{"near":2},"beats":["claw","claw2","burrow"]},
   {"name":"구슬과 급강하","phase":2,"weight":2,"gap":56,"easy":false,"combo":true,"favor":{"far":2},"beats":["orbs","dive"]},
   {"name":"포효와 폭풍","phase":2,"weight":2,"gap":120,"easy":false,"combo":true,"long":true,"beats":["storm","tempest"]},
-  {"name":"꼬리 덮치기","phase":2,"weight":2,"gap":56,"easy":false,"combo":true,"favor":{"behind":3},"beats":["tail","pounce","bite"]}
+  {"name":"꼬리 덮치기","phase":2,"weight":2,"gap":56,"easy":false,"combo":true,"favor":{"behind":3},"beats":["tail","pounce","bite"]},
+  {"name":"속임 앞발","phase":1,"weight":4,"gap":48,"easy":false,"favor":{"near":1.6},"beats":["claw>tail","bite+"],"variants":[["claw","claw2>tail"]]},
+  {"name":"사냥감 몰이","phase":1,"weight":3,"gap":50,"easy":false,"favor":{"dodge":1.6},"beats":["tail|dash","claw2|pounce"],"variants":[["tail|pounce","bite+"]]},
+  {"name":"구슬 몰이 사냥","phase":2,"weight":3,"gap":60,"easy":false,"combo":true,"favor":{"far":1.6},"beats":["orbs","pounce+","claw2>tail"]},
+  {"name":"벼락 속 이빨","phase":2,"weight":3,"gap":60,"easy":false,"combo":true,"beats":["bolts","bite|dash","bite2+"]}
  ],
  "beats":{
   "claw":{"color":"red","warn":30,"width":98,"height":56,"step":24,"damage":12,"resist":1,"parry":true,"active":3},

@@ -2,7 +2,7 @@ extends RefCounted
 
 const TYPES = [preload("res://katana.gd"),preload("res://hammer.gd"),preload("res://dual.gd"),preload("res://bow.gd"),preload("res://great.gd"),preload("res://sickle.gd"),preload("res://knuckle.gd")]
 const NAMES = ["카타나","대형 망치","쌍검","장궁","대검","사슬낫","너클"]
-const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","멈추지 않고 뛰고 돌며 쏘는 바람 사수","차지를 이어 갈수록 강해지는 한 방","사슬로 날아다니고 묶어 두는 기동전","맞붙어 받아치는 가장 센 주먹"]
+const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","뛰고 돌며 쏘는 바람 사수, 맞으면 아프다","차지를 이어 갈수록 강해지는 한 방","사슬로 날아다니고 묶어 두는 기동전","맞붙어 받아치는 가장 센 주먹"]
 const COMMON = "{left} {right} 이동    {jump} 점프 (두 번)    {dodge} 회피    {parry} 패링    {potion} 물약"
 # Keys and name; the last four of each weapon are its chains.
 const CONTROLS = [
