@@ -15,6 +15,8 @@ const TINT = {0:Color("a9dcff"),1:Color("cfe4ff"),2:Color("ffe9b0"),3:Color("7f9
 	4:Color("ff8a3c"),5:Color("ffb25a"),6:Color("ff6a3a"),7:Color("ffd257"),
 	8:Color("65efd9"),9:Color("a6ffe9"),10:Color("c58cf0"),11:Color("d6fff0"),
 	12:Color("c8f07a"),13:Color("ff944e"),14:Color("8fd0ff"),15:Color("e2ff9a")}
+# Share of the light left while the boss winds up: its warning must read through any effect.
+const HUSH = 0.35
 # Ticks each blow stays visible.
 const STAY = {2:34,4:34,6:40,10:34,13:38,14:40,16:44,18:40,20:30,22:54,25:44,26:38,27:44}
 var shows := []
@@ -108,10 +110,9 @@ func front(c,f):
 	for s in blows:
 		var stay = float(STAY.get(s.id,26) if s.last else 14)
 		var alpha = 1-smoothstep(0.45,1.0,s.age/stay)
-		# A coming blow must read through any effect.
-		if s.age>10 and f.boss.warn>0: alpha *= 0.4
+		if f.boss.warn>0: alpha *= HUSH
 		if alpha>0.02: body(c,f,s,alpha,minf(1,0.62+s.age*0.1),s.age/stay)
-	if rays>6: c.draw_rect(Rect2(-40,-20,560,320),Color(ray_tint.lerp(WHITE,0.6),0.16*(rays-6)))
+	if rays>6 and not f.boss.warn: c.draw_rect(Rect2(-40,-20,560,320),Color(ray_tint.lerp(WHITE,0.6),0.16*(rays-6)))
 
 # ---------------------------------------------------------------- shapes
 
@@ -223,19 +224,20 @@ func seal(r,turn,n):
 # ---------------------------------------------------------------- things that last: flight, fields, shields
 
 func fields(c,f):
+	var hush = HUSH if f.boss.warn>0 else 1.0
 	for field in f.cast.fields:
 		var left = minf(1,(field.until-f.time)/30.0)
 		if field.id=="fire":
 			for i in 11:
 				var foot = Vector2(field.at.x+(i-5)*11,f.cfg.floor+1)
-				flame(c,foot,(12+absf(sin(f.time*0.13+i*1.9))*20)*left,6,f.time*0.2+i,0.9)
-			glow(c,Vector2(field.at.x,f.cfg.floor-8),62,FIRE,0.35*left)
+				flame(c,foot,(12+absf(sin(f.time*0.13+i*1.9))*20)*left,6,f.time*0.2+i,0.9*hush)
+			glow(c,Vector2(field.at.x,f.cfg.floor-8),62,FIRE,0.35*left*hush)
 		else:
 			var tone = Color(f.cast.E.kinds[field.id].color)
 			for i in 10:
 				var at = Vector2(field.at.x+sin(i*2.4+f.time*0.015)*56,f.cfg.floor-8-i%4*9-sin(f.time*0.05+i)*4)
-				disc(c,at,(9+i%3*4)*left,tone.darkened(0.5),0.34)
-				disc(c,at-Vector2(3,3),(3+i%2*2)*left,tone,0.5)
+				disc(c,at,(9+i%3*4)*left,tone.darkened(0.5),0.34*hush)
+				disc(c,at-Vector2(3,3),(3+i%2*2)*left,tone,0.5*hush)
 	if f.cast.shield>f.time:
 		var tone = tint(f,25)
 		var at = f.p-Vector2(0,21)
