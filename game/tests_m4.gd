@@ -209,6 +209,7 @@ func progress():
 	check(P.open("garon","hard"),"normal opens hard")
 	check(P.loot("garon","hard","C").garon3==4 and not P.loot("garon","normal","S").has("garon3"),"cores only on hard")
 	check(P.grade("garon",400.0,30,0,0)=="C" and P.grade("volkar",150.0,0,10,30)=="S","grades")
+	for boss in P.G.bosses: check(P.goal(boss,"normal")>0 and P.G.climb[boss]>=1,"goal "+boss)
 	var last = 0
 	for level in P.G.levels:
 		var power = P.power(P.recommended(level))

@@ -718,6 +718,7 @@ func screens():
 				current_scene.overlay.queue_redraw()
 				await process_frame
 				check(m.widest<=467,"%s %d %d fits: %.0f" % [kind,tab,row,m.widest])
+	await runes_move()
 	await open("rack")
 	var m = current_scene.menu
 	click(spot("tab",1))
@@ -740,6 +741,60 @@ func screens():
 	check(P.data.worn[0]==current_scene.menu.current(),"a click sets an element")
 	current_scene.menu = null
 	DirAccess.remove_absolute("user://test_ui.json")
+
+# Moving runes between pieces, the strength numbers, and NEW.
+func runes_move():
+	var kept = P.data.duplicate(true)
+	P.data = P.fresh()
+	for id in ["garon_helm","iella_helm","katana_garon"]: P.data.items[id] = {"level":6,"runes":[]}
+	P.data.items.garon_helm.level = 3
+	P.data.items.iella_helm.runes = ["power2","life1"]
+	P.data.equipped.helm = "garon_helm"
+	await open("rack")
+	var m = current_scene.menu
+	m.tab = 1
+	m.row = m.rows().find("garon_helm")
+	m.key(KEY_R)
+	check(m.item=="garon_helm" and "iella_helm|power2" in m.rows(),"runes in other pieces are offered")
+	m.row = m.rows().find("iella_helm|power2")
+	m.key(KEY_E)
+	check(P.data.items.garon_helm.runes==["power2"] and P.data.items.iella_helm.runes==["life1"],"one step moves it")
+	# The only socket is taken: the old rune goes to the bag.
+	m.row = m.rows().find("iella_helm|life1")
+	m.key(KEY_E)
+	check(P.data.items.garon_helm.runes==["life1"] and P.data.runes.power2==1 and P.data.items.iella_helm.runes.is_empty(),"a full socket swaps")
+	check(P.restore() and P.data.items.garon_helm.runes==["life1"] and P.data.runes.power2==1,"saved and loaded alike")
+	check(not P.place("garon_helm","life1") and not P.place("katana","power2") and P.data.runes.power2==1,"nothing is lost when it cannot go in")
+	P.data.runes.life3 = 1
+	check(P.place("garon_helm","life3") and P.data.items.garon_helm.runes==["life3"] and P.data.runes.life1==1,"a better rune of the same kind replaces it")
+	# Without sets in play, a piece with a higher number never makes the total lower.
+	for slot in ["weapon","helm"]:
+		var all = P.catalogue().filter(func(id): return P.info(id).slot==slot and (slot=="helm" or P.info(id).type=="katana"))
+		P.data.equipped = {"weapon":"katana","helm":"","armor":"","charm":""}
+		for id in all: P.data.items[id] = {"level":randi()%10,"runes":[]}
+		all.sort_custom(func(a,b): return P.item_power(a)<P.item_power(b))
+		for i in all.size()-1: check(P.power_with(all[i])<=P.power_with(all[i+1])+1,"numbers agree "+all[i])
+	# Song's older saves know nothing of NEW.
+	var old = P.data.duplicate(true)
+	old.erase("new")
+	check(P.checked(JSON.parse_string(JSON.stringify(old,"",true,true))).new==[],"old saves load")
+	P.data = P.fresh()
+	P.give({"steel":99,"garon1":99,"garon2":99})
+	P.craft("garon_helm")
+	check(P.data.new==["garon_helm"],"crafted things are new")
+	await open("rack")
+	m = current_scene.menu
+	m.tab = 1
+	m.row = 0
+	m.key(KEY_S)
+	check(P.data.new.is_empty(),"looking at it is enough")
+	for i in 3: m.key(KEY_F)
+	m.tab = 0
+	m.key(KEY_Q)
+	check(m.rows()==["katana"],"one kind of weapon")
+	for i in 7: m.key(KEY_Q)
+	check(m.rows().size()==7,"all weapons again")
+	P.data = kept
 
 func _init():
 	call_deferred("run")

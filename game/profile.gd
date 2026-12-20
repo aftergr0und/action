@@ -15,7 +15,7 @@ static func fresh():
 	var mastery = {}
 	for type in G.weapons:
 		mastery[type] = {"level":1,"xp":0,"ranks":[0,0,0,0,0,0,0,0],"active":-1}
-	return {"version":1,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{},"mastery":mastery,"elements":{},"worn":["",""]}
+	return {"version":1,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{},"mastery":mastery,"elements":{},"worn":["",""],"new":[]}
 
 # --- Items. A weapon is "katana" or "katana_garon", armour is "garon_helm".
 static func info(id):
@@ -82,6 +82,7 @@ static func craft(id):
 	if owned(id) or not pay(craft_cost(id)):
 		return false
 	data.items[id] = {"level":0,"runes":[]}
+	data.new.append(id)
 	store()
 	return true
 
@@ -132,6 +133,37 @@ static func attach(item,rune):
 	data.runes[rune] -= 1
 	store()
 	return true
+
+# Put a rune into a socket in one go, taken from the bag or straight out of another piece ("from").
+# A rune of the same kind, or the one in the chosen socket when all are full, goes back to the bag.
+static func place(item,rune,from="",socket=0,items=data.items,bag=data.runes):
+	if not items.has(item) or from==item or G.upgrade.slots.filter(func(n): return items[item].level>=n).is_empty():
+		return false
+	if not (rune in items[from].runes if items.has(from) else from=="" and int(bag.get(rune,0))>0):
+		return false
+	var runes = items[item].runes
+	var at = -1
+	for i in runes.size():
+		if runes[i].left(-1)==rune.left(-1): at = i
+	if at<0 and runes.size()>=G.upgrade.slots.filter(func(n): return items[item].level>=n).size():
+		at = clampi(socket,0,runes.size()-1)
+	if from: items[from].runes.erase(rune)
+	else: bag[rune] -= 1
+	if at<0: runes.append(rune)
+	else:
+		bag[runes[at]] = int(bag.get(runes[at],0))+1
+		runes[at] = rune
+	if is_same(items,data.items): store()
+	return true
+
+static func seen(id):
+	if id in data.new:
+		data.new.erase(id)
+		store()
+
+# What is still missing, in words.
+static func lacking(need):
+	return need.keys().filter(func(id): return amount(id)<need[id]).map(func(id): return "%s %d개" % [G.materials[id].name,need[id]-amount(id)])
 
 static func detach(item,rune):
 	if not owned(item) or not rune in data.items[item].runes:
@@ -286,8 +318,46 @@ static func totals(equipped=data.equipped,items=data.items):
 	sum.health = roundi(sum.get("health",0.0))
 	return sum
 
+# One number for everything: attack, defence, life and critical hits multiply, every other effect adds its worth.
 static func power(total=totals()):
-	return roundi(100*total.attack*total.defense*(1+total.health/100.0)*(1+total.get("crit",0.0)*0.5))
+	return roundi(strength(total))
+
+static func strength(total):
+	var extra = 1.0
+	for key in G.worth:
+		var value = total.get(key,0.0)
+		if key in ["breaks","reflect","speed"]: value -= 1
+		elif key=="cooldown": value = 1-value
+		if value>0.0001: extra += value*G.worth[key][0]+G.worth[key][1]
+	return 100*total.attack*total.defense*(1+total.health/100.0)*(1+total.get("crit",0.0)*0.5)*extra
+
+# What one piece is worth on its own, with its upgrades and runes. Something not owned counts as new.
+static func item_power(id):
+	var slot = info(id).slot
+	var worn = {"weapon":"katana","helm":"","armor":"","charm":""}
+	worn[slot] = id
+	var items = {"katana":{"level":0,"runes":[]}}
+	items[id] = data.items.get(id,{"level":0,"runes":[]})
+	return power(totals(worn,items))-(0 if slot=="weapon" else 100)
+
+# The total with this piece worn instead of what is in its place.
+static func power_with(id,items=data.items):
+	var worn = data.equipped.duplicate()
+	worn[info(id).slot] = id
+	if not items.has(id):
+		items = items.duplicate()
+		items[id] = {"level":0,"runes":[]}
+	return power(totals(worn,items))
+
+static func goal(boss,level):
+	return roundi(power(recommended(level))*G.climb[boss])
+
+# The next fight worth training for.
+static func next_goal():
+	for level in ["normal","hard"]:
+		for boss in G.bosses:
+			if record(boss,level).is_empty(): return [boss,level]
+	return []
 
 # The kit each difficulty is balanced around.
 static func recommended(level,type="katana"):
@@ -411,6 +481,8 @@ static func checked(raw):
 			var worn = raw.items[id].get("runes")
 			if worn is Array:
 				out.items[id].runes = worn.filter(func(x): return x in runes).slice(0,3)
+	if raw.get("new") is Array:
+		out.new = raw.new.filter(func(x): return x is String and out.items.has(x))
 	for slot in out.equipped:
 		var id = raw.equipped.get(slot,"")
 		if id is String and out.items.has(id) and info(id).slot==slot:

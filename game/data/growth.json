@@ -85,6 +85,9 @@
  "rune_costs":{"boss":[[3,4,0,0],[4,0,2,0],[6,0,0,2]],"steel":[[6,0,0,0],[14,0,0,0],[26,0,0,0]]},
  "largest":["guard","ember"],
  "caps":{"attack":1.8,"defense":0.8,"health":60,"cooldown":0.4,"breaks":0.4,"speed":0.2,"crit":0.3,"counter":0.6,"double":0.6,"crush":0.4,"moon":0.3,"guard":0.9,"ember":3},
+ "worth":{"guard_energy":[0,0.04],"skill_lanterns":[0,0.05],"air":[0.25,0],"crush":[0.35,0],"echo":[0.004,0],"heal":[0.01,0],"vow":[0.3,0],"lantern":[0.04,0],
+  "reflect":[0.06,0],"cooldown":[0.4,0],"double":[0.2,0],"storm":[0.004,0],"breaks":[0.3,0],"speed":[0.25,0],"plate":[0.15,0],"moon":[0.4,0],"counter":[0.25,0],"guard":[0.06,0],"ember":[0.025,0]},
+ "climb":{"garon":1.0,"iella":1.03,"volkar":1.06,"orgon":1.09,"serin":1.15},
  "recommended":{
   "easy":{"level":0,"parts":false,"runes":[],"ranks":[1,0,0,0,0,0,0,0],"elements":["",""],"element_level":1},
   "normal":{"level":3,"parts":true,"runes":[],"ranks":[2,0,0,0,3,2,2,2],"elements":["fire","poison"],"element_level":2},
