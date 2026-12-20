@@ -167,6 +167,11 @@ func always(_f): pass
 # True when a hit bounces off.
 func deflect(_f,_buildup): return false
 func mirrored(_f): pass
+func exposed(_f): return stun>0
+# Share of damage and of stagger a hit is worth where it landed.
+func worth(_f): return [1.0,1.0]
+# Extra dangers the simulated player should know about.
+func omens(_f): return []
 
 func in_circle(f,center,radius):
 	var body = f.body(f.p,f.cfg)

@@ -16,8 +16,9 @@ const KNIGHT_SHAPE = {"thigh":[6.5,6.0,5.0],"shin":[4.5,5.5,3.5],"upper":[5.0,4.
 const CLOTH = {
 	"garon":[[Color("5d4a48"),Color("8f7468"),Color("c2a58c")],[Color("3b3238"),Color("574748"),Color("75605a")]],
 	"iella":[[Color("3a2d55"),Color("5f4b82"),Color("9480b5")],[Color("241c36"),Color("3a2d55"),Color("54437a")]],
-	"volkar":[[Color("2c3a4c"),Color("52667a"),Color("a3b4c0")],[Color("1f2838"),Color("34435a"),Color("4b5d74")]]}
-const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee")}
+	"volkar":[[Color("2c3a4c"),Color("52667a"),Color("a3b4c0")],[Color("1f2838"),Color("34435a"),Color("4b5d74")]],
+	"orgon":[[Color("6b4a2c"),Color("b1823f"),Color("eac27c")],[Color("3d2f2b"),Color("6d4f30"),Color("96703f")]]}
+const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e")}
 var wear := {}
 static var discs := {}
 var atlas = PARTS.get_image()
@@ -379,6 +380,16 @@ func helmet(head,angle):
 			tube(at.call(-3,-2),at.call(2,-4),[4.5,3.5],Color("34435a"))
 			tube(at.call(-2,-4),at.call(5,-4),[2.0,1.5],Color("7d92a5"))
 			stroke(at.call(6,-3),at.call(7,-3),0,STEEL)
+		"orgon":
+			# A boiler dome, a pressure gauge over the eye and a small chimney.
+			tube(at.call(-4,-5),at.call(-6,-12),[1.5,2.0],INK,1)
+			tube(at.call(-4,-5),at.call(-6,-12),[1.5,2.0],Color("8a6239"))
+			tube(at.call(-3,-2),at.call(2,-3),[4.5,4.5],INK,1)
+			tube(at.call(-3,-2),at.call(2,-3),[4.5,4.5],Color("8a6239"))
+			tube(at.call(-2,-4),at.call(2,-5),[2.5,2.0],Color("d9ab5f"))
+			stroke(at.call(-6,0),at.call(5,0),0,Color("4a352c"))
+			disc(at.call(4,-1),2.5,INK)
+			disc(at.call(4,-1),1.5,Color("ffe2a8"))
 
 func charm(hip):
 	var at = hip+Vector2(-5,5).rotated(spin)
@@ -393,6 +404,11 @@ func charm(hip):
 		"volkar":
 			tube(at-Vector2(0,1),at+Vector2(-1,6),[2.0,0.5],INK,1)
 			tube(at-Vector2(0,1),at+Vector2(-1,6),[2.0,0.5],Color("bfe6ee"))
+		"orgon":
+			disc(at+Vector2(0,2),4.5,INK)
+			for i in 6: disc(at+Vector2(0,2)+Vector2.RIGHT.rotated(i*TAU/6+spin)*3.5,1.0,Color("c39350"))
+			disc(at+Vector2(0,2),3.0,Color("c39350"))
+			disc(at+Vector2(0,2),1.0,INK)
 
 # Toes drop while a trailing foot is in the air and rise just before a heel strike.
 func foot_pitch(x,lift,lying):

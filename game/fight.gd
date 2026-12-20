@@ -10,13 +10,14 @@ var cast = preload("res://cast.gd").new()
 # Equipment totals; profile.gd fills these from the saved loadout.
 var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
 	"crit":0.0,"counter":0.0,"double":0.0,"air":0.0,"vow":0.0,"guard":0.0,"heal":0,"ember":0,"lantern":0,
-	"storm":0,"guard_energy":0,"skill_lanterns":0}
+	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0}
 const SKILLS = ["flash","quake","flurry","rain"]
 var riposte_until := 0
 var leap_until := 0
 var vow_until := 0
 var ward := false
 var storm_at := 0
+var plate_until := 0
 var weapon
 var p := Vector2(cfg.spawn, cfg.floor)
 var b: Vector2:
@@ -160,6 +161,16 @@ func strike(amount, buildup):
 	if gear.crit and randf() < gear.crit:
 		amount *= 1.5
 		events.append("critical")
+	if boss.exposed(self):
+		amount *= 1 + gear.crush
+	if gear.plate and buildup >= 4 and weapon.hit_kind not in ["reflect","rune","storm"]:
+		if time >= plate_until: events.append("plated")
+		plate_until = time + 240
+	var place = boss.worth(self)
+	if place[0] > 1:
+		events.append("core")
+	amount *= place[0]
+	buildup *= place[1]
 	if combo_tier():
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
@@ -250,6 +261,9 @@ func receive(data):
 	if ward:
 		damage *= 0.5
 		ward = false
+	if time < plate_until:
+		damage *= 1 - gear.plate
+		plate_until = 0
 	if automatic or grade:
 		miss(weapon.config.failure if automatic else cfg.miss)
 	hits += 1

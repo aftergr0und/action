@@ -348,7 +348,7 @@ static func win(boss,level,seconds,hits,skills,combo):
 	data.records[boss][level] = {"clears":int(old.get("clears",0))+1,"time":seconds if prize.best else old.time,"grade":rank if old.is_empty() or ranks.find(rank)<ranks.find(old.grade) else old.grade}
 	for x in G.bosses:
 		if open(x) and not x in before:
-			prize.news.append({"iella":"등불 마녀 이엘라","volkar":"천둥 짐승 볼카르"}[x]+" 도전 가능")
+			prize.news.append(load("res://loadout.gd").BOSS_NAMES[G.bosses.find(x)]+" 도전 가능")
 	if open(boss,"hard") and not hard:
 		prize.news.append("어려움 난이도 도전 가능")
 	store()

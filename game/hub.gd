@@ -325,9 +325,9 @@ func gate(at,t):
 		var a = PI+i*PI/12
 		var q = (at+Vector2(cos(a)*25,-74+sin(a)*17)).round()
 		tile(q.x-5,q.y-4,10,9,Color("5d6277") if i%2 else Color("4b4f63"))
-	for i in 3:
+	for i in P.G.bosses.size():
 		var lit = P.open(P.G.bosses[i])
-		var q = at+Vector2(-12+i*12,-104)
+		var q = at+Vector2((i-(P.G.bosses.size()-1)/2.0)*12,-104)
 		draw_circle(q,4,NIGHT[0])
 		draw_circle(q,2.5,Color("d8c27a") if lit else Color("4b4f63"))
 		if lit:
@@ -336,7 +336,7 @@ func gate(at,t):
 		draw_arc(at-Vector2(0,38),3+fposmod(i*4+t*0.06,16),0,TAU,20,Color("8a93a8",0.25),1)
 
 # Boss pictures come from the same rigs the fights use.
-func portrait(i,at,shut):
+func portrait(i,at,shut,width=68):
 	if portraits.is_empty():
 		for type in L.BOSSES:
 			var g = type.new("normal")
@@ -344,8 +344,8 @@ func portrait(i,at,shut):
 			var rig = g.create_rig()
 			rig.bake(g.pose(f,false,0),0,0,false,false)
 			portraits.append(ImageTexture.create_from_image(rig.page))
-	var source = [Rect2(94,66,68,92),Rect2(98,66,68,92),Rect2(148,76,68,84)][i]
-	overlay.draw_texture_rect_region(portraits[i],Rect2((at-Vector2(34,source.size.y)).round(),source.size),source,Color(0.08,0.08,0.12) if shut else Color.WHITE)
+	var source = [Rect2(94,66,68,92),Rect2(98,66,68,92),Rect2(148,76,68,84),Rect2(94,66,68,92)][i].grow_individual((width-68)/2.0,0,(width-68)/2.0,0)
+	overlay.draw_texture_rect_region(portraits[i],Rect2((at-Vector2(width/2.0,source.size.y)).round(),source.size),source,Color(0.08,0.08,0.12) if shut else Color.WHITE)
 
 func hud():
 	if menu:
@@ -355,15 +355,16 @@ func hud():
 	resource(f.weapon)
 	skill_line(0)
 	var x = 10
+	var step_ = mini(34,390/maxi(1,P.G.materials.keys().filter(func(id): return P.amount(id)).size()))
 	var tip = ""
 	var pointer = get_viewport().get_mouse_position()
 	for id in P.G.materials:
 		if P.amount(id):
 			Menus.icon(overlay,id,Vector2(x,10),4)
 			label(x+7,14,str(P.amount(id)),10,SILVER)
-			if Rect2(x-7,2,33,16).has_point(pointer):
+			if Rect2(x-7,2,step_-1,16).has_point(pointer):
 				tip = P.G.materials[id].name+"  %d개" % P.amount(id)
-			x += 34
+			x += step_
 	var weapon = P.info(P.data.equipped.weapon).name+"  +%d   숙련 %d" % [P.data.items[P.data.equipped.weapon].level,P.data.mastery[P.info(P.data.equipped.weapon).type].level]
 	label(472-TEXT.get_string_size(weapon,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,31,weapon,12,SILVER)
 	label(404,15,"전투력 %d" % P.power(),12,GOLD)

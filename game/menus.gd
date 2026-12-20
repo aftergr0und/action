@@ -14,7 +14,7 @@ const DIM = Color("a3a6bd")
 const SKY = Color("8fc1d8")
 const CARD = Rect2(208,37,260,184)
 const ROWS = 8
-const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd")}
+const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e")}
 const GOLD = Color("fbb954")
 const UP = Color("8fd68a")
 const DOWN = Color("ef7a6d")
@@ -185,7 +185,7 @@ func side(step):
 		c.volumes()
 		c.sound_requested.emit("menu_ok")
 		return
-	var count = 3 if kind=="door" else TABS.get(kind,[]).size()
+	var count = L.BOSSES.size() if kind=="door" else TABS.get(kind,[]).size()
 	if count and not item:
 		tab = posmod(tab+step,count)
 		if kind!="door":
@@ -330,7 +330,7 @@ func anvil(id):
 
 # --- Drawing. Every clickable place is registered while it is drawn.
 static func icon(o,id,at,r=5):
-	var base = {"s":Color("a7b4bd"),"g":Color("b7714a"),"i":Color("9a86b8"),"v":Color("7fb3bf")}[id[0]]
+	var base = {"steel":Color("a7b4bd"),"garon":Color("b7714a"),"iella":Color("9a86b8"),"volkar":Color("7fb3bf"),"orgon":Color("c9974a")}[id.rstrip("123")]
 	match int(P.G.materials[id].grade):
 		0:
 			o.draw_colored_polygon(PackedVector2Array([at+Vector2(-r,r-1),at+Vector2(-1,-r),at+Vector2(r,-1),at+Vector2(2,r)]),INK)
@@ -502,7 +502,7 @@ func draw():
 	text(21,22,name_,GOLD)
 	var x = 32+wide(name_)
 	if not item:
-		var all = L.BOSS_NAMES if kind=="door" else TABS.get(kind,[])
+		var all = L.BOSS_NAMES.map(func(n): return n.split(" ")[-1]) if kind=="door" else TABS.get(kind,[])
 		for i in all.size():
 			var w = wide(all[i])+16
 			var rect = Rect2(x,8,w,22)
@@ -863,18 +863,20 @@ func settings(o):
 				text(arrow.position.x+5,rect.position.y+13,["<",">"][s],GOLD if hot(arrow,["less","more"][s],i) else PALE)
 
 func door(o):
-	for i in 3:
-		var x = 14+i*88
+	var wide_ = int(262.0/L.BOSSES.size())
+	for i in L.BOSSES.size():
+		var x = 14+i*wide_
+		var half = (wide_-4)/2
 		var shut = not P.open(P.G.bosses[i])
-		var rect = Rect2(x,37,84,112)
+		var rect = Rect2(x,37,half*2,112)
 		var over = hot(rect,"tab",i)
 		o.draw_rect(rect,GOLD if i==tab else (PALE if over else INK))
 		o.draw_rect(rect.grow(-2),Color("6b7c8c") if not shut else Color("3b3a50"))
-		c.portrait(i,Vector2(x+42,133),shut)
-		o.draw_rect(Rect2(x+2,132,80,15),Color(INK,0.85))
-		middle(x+42,144,L.BOSS_NAMES[i].split(" ")[-1],GOLD if i==tab else PALE)
+		c.portrait(i,Vector2(x+half,133),shut,half*2-4)
+		o.draw_rect(Rect2(x+2,132,half*2-4,15),Color(INK,0.85))
+		middle(x+half,144,L.BOSS_NAMES[i].split(" ")[-1],GOLD if i==tab else PALE)
 		if shut:
-			Glyph.paint(o,"lock",Vector2(x+42,88),GOLD,3)
+			Glyph.paint(o,"lock",Vector2(x+half,88),GOLD,3)
 	var boss = P.G.bosses[tab]
 	var level = P.G.levels[row]
 	var mine = P.power()

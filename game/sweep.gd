@@ -32,7 +32,7 @@ func _init():
 	var args = OS.get_cmdline_user_args()
 	var runs = int(args[0]) if args else 6
 	var started = Time.get_ticks_msec()
-	for boss in 3:
+	for boss in Loadout.BOSSES.size():
 		if args.size()>1 and int(args[1])>=0 and int(args[1])!=boss:
 			continue
 		for level in 3:

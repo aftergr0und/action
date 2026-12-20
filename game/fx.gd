@@ -18,7 +18,7 @@ const STONE = Color("8a7f86")
 const DUST = Color("b9b4b8")
 const LINGER = 9
 const MOST = 200
-const ACCENT = {"녹슨 기사 가론":RUST,"등불 마녀 이엘라":CREAM,"천둥 짐승 볼카르":BOLT}
+const ACCENT = {"녹슨 기사 가론":RUST,"등불 마녀 이엘라":CREAM,"천둥 짐승 볼카르":BOLT,"태엽 거신 오르곤":FIRE}
 var rng := RandomNumberGenerator.new()
 var swings := []
 var bits := []
@@ -249,7 +249,7 @@ func sweep(c,o,r,start,turn,head,tail,width,tint,alpha=1.0,tilt=0.0):
 		var d = (Vector2(cos(a),sin(a))*r).rotated(tilt)
 		edge.append(o+d)
 		# True outward direction, so flat spins stay as thick in front as at the sides.
-		normal.append(Vector2(cos(a)/r.x,sin(a)/r.y).normalized().rotated(tilt))
+		normal.append((Vector2(cos(a)*r.y,sin(a)*r.x)*signf(r.x*r.y)).normalized().rotated(tilt))
 		thick.append(width*sin(PI*pow(u,1.5)))
 	var shade = Color(INK,0.5*alpha)
 	var clear = Color(tint,0)
@@ -597,6 +597,8 @@ func head_of(s):
 	return 1-pow(1-clampf(float(s.age+1)/s.active,0,1),2.2)
 
 func boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out):
+	var own = c.f.boss.get("FX")
+	if own and own.paint(self,c,s,arc,line,first,live,ground,r,face,o,fade,out): return
 	match s.id:
 		# Garon: broad steel with rust burning off it.
 		"cut": arc.call(0,-36,r,50,-2.4,3.0,24,RUST)

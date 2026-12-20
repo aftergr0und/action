@@ -32,7 +32,7 @@ func until(f,ready,limit=400):
 	return ready.call()
 
 func difficulty():
-	for boss in 3:
+	for boss in Loadout.BOSSES.size():
 		var fights = [fight(boss,"easy"),fight(boss,"normal"),fight(boss,"hard")]
 		var g = fights.map(func(x): return x.boss)
 		check(g[0].cfg.hp<g[1].cfg.hp and g[1].cfg.hp<g[2].cfg.hp,"health rises %d" % boss)
@@ -215,6 +215,94 @@ func volkar():
 		f.step({"dodge":true} if close else {})
 	check(f.hits==0 and f.dodges>=1,"storm ring can be dodged")
 
+# The colossus: armour outside, a core that opens, heat that stops him, lifts that carry.
+func orgon():
+	var hit = func(f,wide):
+		f.weapon.hit_kind = "j1"
+		f.weapon.box = f.boss.core_rect() if wide else Rect2(f.b.x+40,f.cfg.floor-30,10,20)
+		f.immune_until = 0
+		var hp = f.boss.hp
+		f.combo = 0
+		f.strike(100,5)
+		return hp-f.boss.hp
+	var f = fight(3)
+	check(is_equal_approx(hit.call(f,true),60) and is_equal_approx(f.boss.meter,5),"closed core is only armour")
+	use(f,"양주먹 내려찍기")
+	f.boss.pattern = f.boss.pattern.duplicate()
+	f.boss.pattern.beats = ["smash"]
+	f.boss.phases = []
+	check(until(f,func(): return f.boss.exposed(f)),"the double smash opens the core")
+	var left = f.boss.core_until-f.time
+	f.boss.gap = 9999
+	f.boss.reset_attack(f)
+	check(left>170 and left<=180,"open for three seconds")
+	f.boss.meter = 0
+	check(is_equal_approx(hit.call(f,true),200) and is_equal_approx(f.boss.meter,10),"open core: double damage, double heat")
+	check(is_equal_approx(hit.call(f,false),60),"armour stays armour")
+	f.gear.crush = 0.2
+	check(is_equal_approx(hit.call(f,true),240),"crush gear bites while he is open")
+	for i in left+2:
+		f.hp = 100
+		f.step()
+	check(not f.boss.exposed(f),"and closes again")
+
+	f = fight(3)
+	f.boss.buildup(f,9999)
+	check(f.boss.stun==240 and f.boss.exposed(f) and is_equal_approx(hit.call(f,true),200),"overheating stops him for four seconds, core open")
+
+	f = fight(3,"hard")
+	f.boss.hp = f.boss.cfg.hp*0.29
+	f.boss.phase = 3
+	f.boss.gap = 99
+	f.step()
+	check(f.boss.wrecked and f.boss.opening(f)==0.4 and f.boss.mod.link>0.6,"third phase: one arm, half-open core, faster links")
+	check(is_equal_approx(hit.call(f,true),100*lerpf(0.6,2.0,0.4)),"half-open core")
+
+	f = fight(3)
+	f.boss.gap = 9999
+	var ledge = f.cfg.ledges[0]
+	f.p = Vector2(80,ledge[2])
+	var low = 999.0
+	var high = 0.0
+	for i in 700:
+		f.step()
+		low = minf(low,ledge[2])
+		high = maxf(high,ledge[2])
+		if not f.grounded or f.p.y!=ledge[2]: break
+	check(f.grounded and f.p.y==ledge[2] and high-low>35,"the lift carries whoever stands on it")
+	f.boss.jam_until = f.time+60
+	for i in 59: f.step()
+	check(ledge[2]==f.cfg.floor and f.p.y==f.cfg.floor,"jammed lifts sink to the floor")
+	for i in 40: f.step()
+	check(ledge[2]<f.cfg.floor-30,"and rise again")
+
+	f = fight(3)
+	use(f,"진자 추")
+	f.boss.pattern = f.boss.pattern.duplicate()
+	f.boss.pattern.beats = ["pendulum"]
+	var hp = f.boss.hp
+	for i in 160: f.step({"parry":true} if f.boss.warn==6 and f.parries==0 else {})
+	check(f.parries==1 and f.boss.hp<hp-100,"a parried pendulum flies into him")
+
+	f = fight(3)
+	use(f,"시계 종")
+	for i in 180:
+		var toll = f.boss.zones.filter(func(z): return z.warn==9)
+		f.step({"jump":true} if toll else {})
+	check(f.hits==0,"jumping on the beat clears every toll")
+	f = fight(3)
+	use(f,"시계 종")
+	for i in 260: f.step()
+	check(f.hits>=2,"standing still does not")
+
+	f = fight(3)
+	f.gear.plate = 0.4
+	f.weapon.hit_kind = "draw"
+	f.weapon.box = f.boss.core_rect()
+	f.strike(10,10)
+	f.receive(f.boss.cfg.beats.smash)
+	check(is_equal_approx(100-f.hp,21*f.boss.mod.damage*0.6) and f.plate_until==0,"a heavy hit shields the next blow, once")
+
 # Plays one attack string over and over; returns the hits taken in 25 seconds.
 func exposure(boss,beats,bot,slot=0):
 	var hits = 0
@@ -242,7 +330,7 @@ func exposure(boss,beats,bot,slot=0):
 	return float(hits)/count
 
 func fairness():
-	for boss in 3:
+	for boss in Loadout.BOSSES.size():
 		for item in fight(boss).boss.cfg.patterns:
 			for beats in [item.beats]+item.get("variants",[]):
 				var still = exposure(boss,beats,false)
@@ -252,7 +340,7 @@ func fairness():
 					check(still>0,"%s must threaten a standing player %s" % [item.name,beats])
 
 func variety():
-	for boss in 3:
+	for boss in Loadout.BOSSES.size():
 		var f = fight(boss)
 		var g = f.boss
 		var normal = g.cfg.patterns.filter(func(x): return x.phase<3)
@@ -340,7 +428,7 @@ func rigs():
 		var rig = g.create_rig()
 		var states = [func(): pass,func(): g.stun = 9,func(): g.roar = 9,func(): g.reel = 9]
 		for id in g.cfg.beats:
-			if id not in ["spark","wisp","mirror","throw_back"]:
+			if id not in ["spark","wisp","mirror","throw_back","spring"]:
 				states.append(func():
 					g.id = id
 					g.beat = g.cfg.beats[id]
@@ -370,7 +458,7 @@ func rigs():
 
 # Every combination must load, run and reach both endings without an error.
 func endings():
-	for boss in 3:
+	for boss in Loadout.BOSSES.size():
 		for level in 3:
 			for slot in Loadout.TYPES.size():
 				Loadout.slot = slot
@@ -394,16 +482,16 @@ func endings():
 
 # Every weapon move and boss beat owns a drawn effect, and particles stay under their cap.
 func effects_cover():
-	var source = FileAccess.get_file_as_string("res://fx.gd")
+	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")
 	for slot in range(4,Loadout.TYPES.size()): source += FileAccess.get_file_as_string("res://%s_fx.gd" % preload("res://profile.gd").G.weapons.keys()[slot])
 	for slot in Loadout.TYPES.size():
 		for id in Loadout.TYPES[slot].new().config.moves:
 			if id in ["ram","yank"]: continue
 			check(source.contains('"%s"' % id),"effect for move "+id)
-	for boss in 3:
+	for boss in Loadout.BOSSES.size():
 		for id in Loadout.BOSSES[boss].new("hard").cfg.beats:
 			var key = preload("res://poses.gd").attack(id,0) if boss==0 else ("bite" if id in ["bite2","bite3"] else id)
-			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back"],"effect for beat "+id)
+			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","spring"],"effect for beat "+id)
 	var fx = preload("res://fx.gd").new()
 	for i in 50:
 		fx.spray(Vector2.ZERO,Vector2.UP,40,5,1,Color.WHITE)
@@ -411,7 +499,7 @@ func effects_cover():
 
 # Each beat of each boss must give a drawable pose, both while it warns and once it fires.
 func poses_cover():
-	for boss in 3:
+	for boss in Loadout.BOSSES.size():
 		Loadout.slot = 0
 		Loadout.boss = boss
 		Loadout.level = 2
@@ -420,7 +508,7 @@ func poses_cover():
 		var g = a.f.boss
 		g.intro = 0
 		for id in g.cfg.beats:
-			if id in ["spark","wisp","mirror","throw_back"]:
+			if id in ["spark","wisp","mirror","throw_back","spring"]:
 				continue
 			for warn in [20,0]:
 				g.id = id
@@ -439,6 +527,9 @@ func _init():
 	difficulty()
 	iella()
 	volkar()
+	orgon()
+	for id in Loadout.Profile.G.bosses:
+		check(preload("res://music.gd").TUNES.has(id) and Loadout.Profile.G.grading.has(id) and Loadout.Profile.G.families.has(id) and preload("res://rig.gd").AURA.has(id) and preload("res://menus.gd").FAMILY.has(id),"everything a boss needs "+id)
 	variety()
 	shield()
 	witch_tricks()

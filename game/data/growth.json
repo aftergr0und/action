@@ -1,18 +1,19 @@
 {
- "bosses":["garon","iella","volkar"],
+ "bosses":["garon","iella","volkar","orgon"],
  "levels":["easy","normal","hard"],
  "materials":{
   "steel":{"name":"강철 파편","grade":0},
   "garon1":{"name":"녹슨 철판","grade":1},"garon2":{"name":"기사의 문장","grade":2},"garon3":{"name":"맹세의 핵","grade":3},
   "iella1":{"name":"마녀의 재","grade":1},"iella2":{"name":"꺼지지 않는 심지","grade":2},"iella3":{"name":"영혼 등불 핵","grade":3},
-  "volkar1":{"name":"폭풍 가죽","grade":1},"volkar2":{"name":"뇌전 송곳니","grade":2},"volkar3":{"name":"폭풍의 핵","grade":3}
+  "volkar1":{"name":"폭풍 가죽","grade":1},"volkar2":{"name":"뇌전 송곳니","grade":2},"volkar3":{"name":"폭풍의 핵","grade":3},
+  "orgon1":{"name":"황동 톱니","grade":1},"orgon2":{"name":"태엽 심장편","grade":2},"orgon3":{"name":"과열 노심","grade":3}
  },
  "loot":{"easy":[6,4,0,0],"normal":[8,6,2,0],"hard":[10,5,4,2]},
  "bonus":{"S":[0,0,1,0],"A":[0,1,0,0],"B":[0,0,0,0],"C":[0,0,0,0]},
  "first":2,
  "grading":{
   "points":{"time":30,"hits":40,"skill":20,"combo":10},"skill_at":10,"combo_at":30,"slowest":2.5,
-  "garon":{"time":90,"hit":6},"iella":{"time":125,"hit":4},"volkar":{"time":150,"hit":4},
+  "garon":{"time":90,"hit":6},"iella":{"time":125,"hit":4},"volkar":{"time":150,"hit":4},"orgon":{"time":160,"hit":4},
   "ranks":[["S",85],["A",70],["B",50],["C",0]]
  },
  "weapons":{"katana":"카타나","hammer":"대형 망치","dual":"쌍검","bow":"장궁","great":"대검","sickle":"사슬낫","knuckle":"너클"},
@@ -25,7 +26,10 @@
    "text":{"katana":"일섬 사용 시 유도 등불 2발","hammer":"지진 강타 시 유도 등불 4발","dual":"잔상 난무 시 유도 등불 3발","bow":"화살비 사용 시 유도 등불 4발","great":"무기 스킬 사용 시 유도 등불 4발","sickle":"무기 스킬 사용 시 유도 등불 4발","knuckle":"무기 스킬 사용 시 유도 등불 4발"}},
   "volkar":{"prefix":"볼카르의","attack":1.07,"gear":{
    "katana":{"air":0.2,"speed":0.06},"hammer":{"air":0.2,"speed":0.08},"dual":{"air":0.1,"speed":0.05},"bow":{"air":0.12,"speed":0.06},"great":{"air":0.2,"speed":0.08},"sickle":{"air":0.15,"speed":0.06},"knuckle":{"air":0.12,"speed":0.1}},
-   "text":{"katana":"공중 공격 피해 +20%, 이동 속도 +6%","hammer":"공중 공격 피해 +20%, 이동 속도 +8%","dual":"공중 공격 피해 +10%, 이동 속도 +5%","bow":"공중 공격 피해 +12%, 이동 속도 +6%","great":"공중 공격 피해 +20%, 이동 속도 +8%","sickle":"공중 공격 피해 +15%, 이동 속도 +6%","knuckle":"공중 공격 피해 +12%, 이동 속도 +10%"}}
+   "text":{"katana":"공중 공격 피해 +20%, 이동 속도 +6%","hammer":"공중 공격 피해 +20%, 이동 속도 +8%","dual":"공중 공격 피해 +10%, 이동 속도 +5%","bow":"공중 공격 피해 +12%, 이동 속도 +6%","great":"공중 공격 피해 +20%, 이동 속도 +8%","sickle":"공중 공격 피해 +15%, 이동 속도 +6%","knuckle":"공중 공격 피해 +12%, 이동 속도 +10%"}},
+  "orgon":{"prefix":"오르곤의","attack":1.08,"gear":{
+   "katana":{"crush":0.18},"hammer":{"crush":0.15},"dual":{"crush":0.18},"bow":{"crush":0.18},"great":{"crush":0.15},"sickle":{"crush":0.18},"knuckle":{"crush":0.15}},
+   "text":{"katana":"그로기·약점 노출 중 피해 +18%","hammer":"그로기·약점 노출 중 피해 +15%","dual":"그로기·약점 노출 중 피해 +18%","bow":"그로기·약점 노출 중 피해 +18%","great":"그로기·약점 노출 중 피해 +15%","sickle":"그로기·약점 노출 중 피해 +18%","knuckle":"그로기·약점 노출 중 피해 +15%"}}
  },
  "parts":{"helm":"투구","armor":"갑옷","charm":"장신구"},
  "sets":{
@@ -46,7 +50,13 @@
     "armor":{"name":"폭풍 털 망토","gear":{"health":3,"speed":0.03,"defense":0.05}},
     "charm":{"name":"번개 결정","gear":{"crit":0.06}}},
    "two":{"double":0.25},"three":{"storm":18,"speed":0.1},
-   "text":["이중점프 후 첫 공격 피해 +25%","공중 공격 명중 시 번개 (2초마다), 이동 속도 +10%"]}
+   "text":["이중점프 후 첫 공격 피해 +25%","공중 공격 명중 시 번개 (2초마다), 이동 속도 +10%"]},
+  "orgon":{"name":"오르곤의 외장","parts":{
+    "helm":{"name":"압력계 투구","gear":{"defense":0.05,"breaks":0.02}},
+    "armor":{"name":"황동 완갑","gear":{"health":4,"defense":0.07}},
+    "charm":{"name":"허리 톱니","gear":{"breaks":0.04,"defense":0.02}}},
+   "two":{"breaks":0.1},"three":{"plate":0.4},
+   "text":["그로기 축적 +10%","강한 공격 적중 시 4초간 다음 피격 피해 -40%"]}
  },
  "craft":{"part":[3,3,0,0],"weapon":[6,4,2,0]},
  "upgrade":{"step":0.06,"max":10,"slots":[3,6,9],"costs":[[1,1,0,0],[1,1,0,0],[2,2,0,0],[2,1,1,0],[2,1,1,0],[3,1,1,0],[3,0,1,1],[3,0,1,1],[4,0,1,1],[5,0,2,2]]},
@@ -57,12 +67,13 @@
   "mana":{"name":"마력의 룬","from":"iella","values":[0.08,0.12,0.18],"key":"cooldown","text":"스킬 대기 -%d%%"},
   "gale":{"name":"질풍의 룬","from":"volkar","values":[0.1,0.18,0.25],"key":"double","text":"이중점프 후 첫 공격 피해 +%d%%"},
   "thunder":{"name":"뇌격의 룬","from":"volkar","values":[0.08,0.14,0.2],"key":"breaks","text":"그로기 축적 +%d%%"},
+  "crush":{"name":"분쇄의 룬","from":"orgon","values":[0.08,0.13,0.2],"key":"crush","text":"그로기·약점 노출 중 피해 +%d%%"},
   "power":{"name":"힘의 룬","from":"steel","values":[0.03,0.05,0.08],"key":"power","text":"공격력 +%d%%"},
   "life":{"name":"생명의 룬","from":"steel","values":[5,8,12],"key":"health","text":"최대 체력 +%d"}
  },
  "rune_costs":{"boss":[[3,4,0,0],[4,0,2,0],[6,0,0,2]],"steel":[[6,0,0,0],[14,0,0,0],[26,0,0,0]]},
  "largest":["guard","ember"],
- "caps":{"attack":1.8,"defense":0.8,"health":60,"cooldown":0.4,"breaks":0.4,"speed":0.2,"crit":0.3,"counter":0.6,"double":0.6,"guard":0.9,"ember":3},
+ "caps":{"attack":1.8,"defense":0.8,"health":60,"cooldown":0.4,"breaks":0.4,"speed":0.2,"crit":0.3,"counter":0.6,"double":0.6,"crush":0.4,"guard":0.9,"ember":3},
  "recommended":{
   "easy":{"level":0,"parts":false,"runes":[],"ranks":[1,0,0,0,0,0,0,0],"elements":["",""],"element_level":1},
   "normal":{"level":3,"parts":true,"runes":[],"ranks":[2,0,0,0,3,2,2,2],"elements":["fire","poison"],"element_level":2},

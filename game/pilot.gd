@@ -46,6 +46,7 @@ func threats(f):
 		var eta = g.warn+(dist-(g.ring if not g.warn else 0.0))/g.beat.speed
 		if eta>=0:
 			out.append({"key":"storm%d" % roundi((f.time+eta)/12),"eta":eta,"color":"purple","id":"storm"})
+	out.append_array(g.omens(f))
 	for shot in g.shots:
 		if shot.get("mine",false):
 			continue
@@ -54,7 +55,7 @@ func threats(f):
 				out.append({"key":"shot%d" % shot.get_or_add("tag",rng.randi()),"eta":n,"color":"jump" if shot.data.color=="purple" else shot.data.color,"id":"shot"})
 				break
 	for item in g.zones:
-		if item.data.color!="green" and not item.has("drop") and item.rect.grow_individual(3,0,3,0).intersects(body) and item.warn<=(18 if item.data.color=="purple" else 6):
+		if item.data.color!="green" and not item.has("drop") and item.rect.grow_individual(3,0,3,0).intersects(body) and item.warn<=(34 if item.data.color=="purple" else 6):
 			out.append({"key":"zone%d" % item.get_or_add("tag",rng.randi()),"eta":item.warn,"color":"jump" if item.data.color=="purple" else "blue","id":"zone"})
 	out.sort_custom(func(x,y): return x.eta<y.eta)
 	return out
@@ -94,7 +95,7 @@ func drive(a,slot):
 	var g = f.boss
 	var held = {}
 	f.aim = f.b
-	var room = g.cfg.width/2-22.5
+	var room = g.cfg.get("near",g.cfg.width)/2-22.5
 	var distance = absf(f.b.x-f.p.x)-room
 	var toward = "right" if f.b.x>=f.p.x else "left"
 	var away = "left" if toward=="right" else "right"
@@ -175,7 +176,7 @@ func drive(a,slot):
 		a.pending.potion = true
 		return held
 	var windup = [8,14,5,5,8,7,4][slot]
-	if not danger.is_empty() and danger[0].eta<=windup+7:
+	if not danger.is_empty() and danger[0].eta<=windup+(24 if danger[0].color=="jump" else 7):
 		return held
 	if f.build and distance<110:
 		for k in 2:

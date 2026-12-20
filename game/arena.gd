@@ -159,7 +159,7 @@ func advance_frame(held := {}):
 					damage += fx.amount
 					effects.erase(fx)
 		var side = log_hits.size()%3*9-9
-		effects.append({"at":f.b-Vector2(35*f.boss.face if f.weapon.move=="counter" else 6-side,f.boss.cfg.height+18),"life":34,"duration":34,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter" or f.boss.stun>0})
+		effects.append({"at":f.b-Vector2(35*f.boss.face if f.weapon.move=="counter" else 6-side,minf(96,f.boss.cfg.height)+18),"life":34,"duration":34,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter" or f.boss.stun>0 or "core" in f.events})
 	if f.time - f.roll_at < f.cfg.roll:
 		ghosts.push_front(old_p)
 		if ghosts.size()>8:
@@ -244,7 +244,20 @@ func advance_frame(held := {}):
 				fx.spray(plate_,Vector2(f.boss.face,-0.3),18,7,0.9,GOLD)
 			"crack": sound_requested.emit("parry_guard")
 			"lantern","curse_on","flame": sound_requested.emit("lantern")
-			_: sound_requested.emit("boss_attack")
+			"toll":
+				sound_requested.emit("bell")
+				jolt("medium",Vector2.DOWN)
+				for side in [-1,1]: fx.spray(Vector2(240+side*140,f.cfg.floor),Vector2.UP,10,4,1.2,SILVER,"smoke",22)
+			"vent": sound_requested.emit("steam")
+			"core":
+				sound_requested.emit("core")
+				var heart_ = f.b-Vector2(0,60)
+				fx.ring(heart_,40,GOLD,12,1.0,4)
+				fx.spray(heart_,Vector2(-f.face,-0.4),14,8,0.9,GOLD)
+			"plated":
+				fx.ring(f.p-Vector2(0,20),26,GOLD,16,1.0,3)
+				sound_requested.emit("clank")
+			_: sound_requested.emit(f.boss.cfg.beats.get(event,{}).get("sound","boss_attack"))
 		if event in ["perfect","block"]:
 			guarding = 4
 			var contact = Vector2(Pose.GUARD[2],-Pose.GUARD[3])*preload("res://rig.gd").HERO_SCALE + Vector2.RIGHT.rotated(deg_to_rad(Pose.GUARD[4]))*12
@@ -273,6 +286,11 @@ func boss_swing(event):
 		key = "bite"
 	var extra = {"holds":event} if event in RUSHES else {}
 	fx.swing("boss",key,f.b,g.face,90 if extra else mini(12,int(g.beat.get("active",4))),g.beat.get("radius",g.beat.get("width",60)),extra)
+	if g.beat.has("quake"):
+		shockwave(Vector2(g.target,f.cfg.floor-10))
+		jolt(g.beat.quake,Vector2.DOWN)
+		sound_requested.emit("crash")
+		if g.beat.quake=="strong": invert = maxi(invert,2)
 	if event in ["slam","pounce","burrow","blast","blades","duel","dive"]:
 		shockwave(f.b-Vector2(0,10))
 		jolt("strong" if event in ["blast","slam"] else "medium",Vector2.DOWN)
@@ -633,7 +651,7 @@ func feedback():
 				draw_polyline(path,Color.WHITE if age<5 else SILVER,3)
 				lights.append([path,Color(SILVER,0.3*(1-age/12.0)),12])
 			"evade": caption(f.p-Vector2(0,68),"완벽 회피",JADE)
-			"stun": caption(at-Vector2(0,126),"그로기!",GOLD,24)
+			"stun": caption(at-Vector2(0,126),f.boss.cfg.get("stun_word","그로기!"),GOLD,24)
 			"miss":
 				var center = f.p-Vector2(0,62)
 				var start = age*0.5

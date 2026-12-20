@@ -74,7 +74,7 @@ func weapons():
 		sheet.save_png(path+"weapon_%s.png" % ["katana","hammer","dual","bow"][slot])
 
 func bosses(only):
-	for boss in 3:
+	for boss in Loadout.BOSSES.size():
 		if only>=0 and boss!=only:
 			continue
 		var items = Loadout.BOSSES[boss].new("normal").cfg.patterns
@@ -87,6 +87,8 @@ func bosses(only):
 			g.pattern = items[n].duplicate()
 			a.f.p.x = 170
 			a.f.b.x = 250 if boss!=2 else 290
+			a.f.max_hp = 999
+			a.f.hp = 999
 			var pilot = Pilot.new(n,0.0)
 			# Ten moments spread over warning, blow and follow-through of each beat.
 			var sheet = Image.create(480*4,234*3,false,Image.FORMAT_RGB8)
