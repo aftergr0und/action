@@ -27,7 +27,7 @@ static func paint(c,f):
 		var x = k[0]+18*sin(t*0.006+k[0])
 		c.draw_colored_polygon(PackedVector2Array([Vector2(k[0]-5,40),Vector2(k[0]+5,40),Vector2(x+46,231),Vector2(x-46,231)]),Color("ffe3a0",0.06))
 	for i in 24: c.tile(posmod(i*83+int(t*0.12),480),50+posmod(i*37+int(t*0.07*(1+i%3)),175),1,1,Color("ffe3a0",0.4 if i%3 else 0.75))
-	if g.phase>=2: c.tile(0,30,480,201,Color("a03048",0.06+0.04*(g.phase-2)))
+	if g.phase>=2: c.tile(0,30,480,201,Color(INK,0.14+0.08*(g.phase-2)))
 	# Curtains: wings on both sides, swags above.
 	for side in 2:
 		for i in 5:
