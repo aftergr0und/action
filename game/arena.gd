@@ -246,7 +246,7 @@ func advance_frame(held := {}):
 	queue_redraw()
 
 
-const RUSHES = ["rush","rush2","dash","dash2","dive","glide"]
+const RUSHES = ["rush","rush2","dash","dash2","dive","glide","spin","stance"]
 
 # Bosses start their arcs on the very frame the hit can land.
 func boss_swing(event):

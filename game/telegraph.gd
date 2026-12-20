@@ -28,7 +28,8 @@ static func paint(canvas, kind, rect: Rect2, left, tip, tick, ready=1.0, from=nu
 		return
 	rect = rect.intersection(Rect2(0,36,480,234))
 	if kind == "white" or (kind in ["red","purple"] and flash(left)):
-		canvas.draw_rect(rect, Color.WHITE)
+		canvas.draw_rect(rect, Color(1,1,1,0.72))
+		canvas.draw_rect(rect, Color.WHITE, false, 2)
 		star(canvas, tip.clamp(Vector2(7,43),Vector2(472,262)), Color.WHITE, 7)
 		return
 	# The warned area fills from the attacker's side; full means now.
@@ -192,6 +193,18 @@ static func beam(canvas,from,to,angle,warn,ready,tick,thick):
 	canvas.draw_line(from,to,Color("2e222f"),thick+4)
 	canvas.draw_line(from,to,c,thick*pulse+1)
 	canvas.draw_line(from,to,Color.WHITE,maxf(2,thick*0.4))
+	# Two strands of light twist around the ray.
+	var along = (to-from).normalized()
+	for k in 2:
+		var strand = PackedVector2Array()
+		for i in 44:
+			strand.append(from+along*i*12+along.orthogonal()*sin(i*0.9-tick*0.7+k*PI)*(thick*0.5+3))
+		canvas.draw_polyline(strand,Color(c.lerp(Color.WHITE,0.5),0.8),1)
+	canvas.draw_circle(from,thick*0.75*pulse+2,c)
+	canvas.draw_circle(from,thick*0.5*pulse,Color.WHITE)
+	for i in 4:
+		var ray = Vector2.RIGHT.rotated(tick*0.12+i*PI/2)
+		canvas.draw_line(from+ray*thick,from+ray*(thick+5*pulse),Color.WHITE)
 
 static func links(canvas,a,b,kind,tick):
 	var n = maxi(2,int(a.distance_to(b)/8))

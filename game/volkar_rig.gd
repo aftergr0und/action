@@ -231,7 +231,8 @@ func paint(canvas,pos,face,tint,outline := false):
 	super.paint(canvas,pos,face,tint,outline)
 	var at_ = world(pos,face,tip)
 	if charge>0.2:
-		canvas.halo(at_,CRYSTAL[1],10+charge*16)
+		if tint.a>=1:
+			canvas.halo(at_,CRYSTAL[1],10+charge*16)
 	for i in int(charge*5):
 		var seed_ = canvas.f.time/4+i*31
 		var a = at_+Vector2((seed_*17)%70-35,(seed_*23)%26-10)

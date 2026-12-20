@@ -40,8 +40,8 @@ static func pose(g,f,death):
 		"clones","blink": p.merge({"staff":Vector2(15,-48),"angle":-96.0+8*sin(t*0.3),"free":Vector2(-17,-30),"lean":-2.0,"light":1.4},true)
 		"bounce": p.merge({"staff":Vector2(-6,-52) if g.warn else Vector2(20,-30),"angle":-120.0 if g.warn else -30.0,"free":Vector2(18,-46) if g.warn else Vector2(22,-40),"lean":-5.0 if g.warn else 6.0,"light":1.3},true)
 		"beam":
-			var aim = rad_to_deg(g.ray) if g.face>0 else 180-rad_to_deg(g.ray)
-			p.merge({"staff":Vector2(14,-34),"angle":wrapf(aim,-200,160)*0.4-10,"free":Vector2(18,-28),"lean":5.0*sin(g.active*0.05),"light":1.7},true)
+			# The lantern is held where the ray starts.
+			p.merge({"staff":Vector2(-19,-33),"angle":-5.0+3*sin(t*0.3),"free":Vector2(15,-31),"lean":-3.0,"light":1.7},true)
 		"chain": p.merge({"staff":Vector2(10,-48),"angle":-100.0,"free":Vector2(24,-34) if g.warn else Vector2(6,-30),"lean":3.0 if g.warn else -6.0,"light":1.2},true)
 		"glide":
 			p.merge({"staff":Vector2(-14,-30) if g.warn else Vector2(23,-30),"angle":-160.0 if g.warn else -6.0,"free":Vector2(-6,-36) if g.warn else Vector2(-18,-30),"lean":-7.0 if g.warn else 13.0,"light":1.5,"blade":true,"sway":10.0 if not g.warn else 0.0},true)
@@ -175,7 +175,8 @@ func paint(canvas,pos,face,tint,outline := false):
 	super.paint(canvas,pos,face,tint,outline)
 	if light>0.3:
 		var at = world(pos,face,tip)
-		canvas.halo(at,GLOW,15*light)
+		if tint.a>=1:
+			canvas.halo(at,GLOW,15*light)
 		for i in 3:
 			var orbit = Vector2.RIGHT.rotated(canvas.f.time*0.04+i*TAU/3)*Vector2(30,9)
 			var wisp = (pos-Vector2(0,34)+orbit).round()

@@ -111,6 +111,15 @@ func step(a):
 		return
 	clock = f.time
 	gather(a,f,g)
+	if g.id=="beam" and not g.warn and f.time%2:
+		# The ray scorches whatever floor it crosses.
+		var from = g.lantern_at(f)
+		var dir = Vector2.RIGHT.rotated(g.ray)
+		if dir.y>0.05:
+			var hit = from+dir*(f.cfg.floor-from.y)/dir.y
+			if hit.x>0 and hit.x<f.cfg.arena:
+				spray(hit,Vector2.UP,4,5,0.8,ICE,"spark",14)
+				spray(hit,Vector2.UP,1,2,0.6,DUST,"smoke",20)
 	shots(f,g)
 	wind(a,f,g)
 
@@ -230,6 +239,7 @@ func sweep(c,o,r,start,turn,head,tail,width,tint,alpha=1.0,tilt=0.0):
 	if head-tail<0.03 or alpha<=0.02:
 		return
 	var n = 18
+	width = minf(width,absf(r.y)*1.1)
 	var edge = PackedVector2Array()
 	var normal = PackedVector2Array()
 	var thick = PackedFloat32Array()
@@ -238,7 +248,8 @@ func sweep(c,o,r,start,turn,head,tail,width,tint,alpha=1.0,tilt=0.0):
 		var a = start+turn*lerpf(tail,head,u)
 		var d = (Vector2(cos(a),sin(a))*r).rotated(tilt)
 		edge.append(o+d)
-		normal.append(d.normalized())
+		# True outward direction, so flat spins stay as thick in front as at the sides.
+		normal.append(Vector2(cos(a)/r.x,sin(a)/r.y).normalized().rotated(tilt))
 		thick.append(width*sin(PI*pow(u,1.5)))
 	var shade = Color(INK,0.5*alpha)
 	var clear = Color(tint,0)
@@ -286,6 +297,8 @@ func paint(c,s):
 	# Most of the arc is there on the frame that hits, because hit-stop holds exactly that frame.
 	var head = maxf(0.74,1-pow(1-t,2.2))
 	var out = clampf(float(s.age-s.active*0.6)/(LINGER+s.active*0.4),0,1)
+	if s.has("holds"):
+		out = clampf(float(s.age-s.active)/LINGER,0,1)
 	var tail = 0.96*smoothstep(0,1,out)
 	var fade = 1-out*out
 	var face = s.face
@@ -310,6 +323,9 @@ func paint(c,s):
 		cut(c,a.lerp(b,tail*0.8),a.lerp(b,head),width*(1-out),tint,fade)
 	var ground = Vector2(o.x,c.f.cfg.floor)
 	var r = s.reach
+	if s.who=="boss":
+		boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out)
+		return
 	match s.id:
 		# Katana: thin, cold, exact.
 		"j1": arc.call(0,-28,r,30,1.25,-2.2,13,ICE)
@@ -440,7 +456,9 @@ func paint(c,s):
 					flare(at,44,LIME,8)
 				spray(at,dir,14 if big else 5,7 if big else 4,0.5 if big else 0.8,LIME)
 				spray(at,-dir,4,2.5,0.6,DUST,"smoke",14)
-		_: boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out)
+
+func head_of(s):
+	return 1-pow(1-clampf(float(s.age+1)/s.active,0,1),2.2)
 
 func boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out):
 	match s.id:
@@ -495,6 +513,13 @@ func boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out):
 				for side in [-1,1]:
 					spray(ground+Vector2(side*r*0.45,0),Vector2(side,-0.4),2,4,0.4,RUST)
 					spray(ground+Vector2(side*r*0.3,0),Vector2(side,-0.2),1,3,0.3,DUST,"smoke",18)
+		"stance":
+			# A wall of light before the shield: striking it is a mistake.
+			var beat_ = 0.6+0.4*sin(s.age*0.35)
+			for i in 3:
+				sweep(c,o+Vector2((8+i*5)*face,-34),Vector2(28*face,38),-1.25,2.5,1.0,0.0,(9.0-i*3)*beat_,GOLD if i==0 else STEEL,fade)
+			if live and s.age%5==0:
+				spray(o+Vector2(36*face,-34+rng.randi_range(-26,26)),Vector2(0,-1),1,1.5,0.3,GOLD,"ember",22)
 		"crescent","throw":
 			arc.call(0,-34,46,52,1.2 if s.id=="crescent" else -2.6,-2.6 if s.id=="crescent" else 2.8,20,STEEL)
 			if first: ring(o+Vector2(44*face,-30),24,STEEL,10)
@@ -510,6 +535,11 @@ func boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out):
 				spray(at,Vector2.UP,40,9,PI,RUST,"ember",30)
 				spray(at,Vector2.UP,20,8,PI,GOLD)
 				mark(ground,60,"scorch")
+			var heart = o-Vector2(0,34)
+			for i in 18:
+				var dir = Vector2.RIGHT.rotated(i*TAU/18+0.13*sin(i*5.0))
+				var far = r*(0.72+0.28*absf(sin(i*2.7)))*maxf(0.6,head_of(s))
+				cut(c,heart+dir*r*0.15*(1+out*3),heart+dir*far,(15.0-(i%3)*4)*(1-out),[FIRE,GOLD,RUST][i%3],fade)
 		"blades":
 			if first:
 				slam(ground+Vector2(16*face,0),26,RUST)
@@ -520,10 +550,10 @@ func boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out):
 			var back_ = -v.normalized() if v.length()>1 else Vector2(-face,0)
 			var tint = ACCENT.get(c.f.boss.cfg.name,WHITE)
 			var high = c.f.boss.cfg.height
+			var side = back_.orthogonal()
 			for i in 6:
-				var y = -8-i*(high-12)/6.0
 				var length = (70+(i*37+s.age*23)%60)*(1-out)
-				var at = o+Vector2((20-i*5)*face,y)
+				var at = o-Vector2(0,high*0.5)+side*(i-2.5)*high/6.0-back_*(16-i*4)
 				cut(c,at+back_*length,at,3.5 if i%2 else 2.0,tint,0.75*fade)
 			# Compressed air in front.
 			arc.call(16,-high*0.5,34,high*0.55,-1.2,2.4,10,WHITE)
