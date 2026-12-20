@@ -6,7 +6,7 @@
  "body":0.6,"core":2.0,"half":0.4,"core_box":[68,84],
  "ledges":[[40,126,176],[354,440,176]],
  "lift":{"middle":172,"swing":22,"pace":0.011,"jam_speed":3},
- "hard":{"warning":0.92,"gap":0.9,"link":0.65,"chain":3,"damage":1.045},
+ "hard":{"warning":0.92,"gap":0.9,"link":0.65,"chain":3,"damage":0.982},
  "easy":{"damage":0.9},
  "normal":{"warning":1,"damage":0.67,"gap":1},
  "acts":["태엽이 풀려난다","부서진 시계"],
