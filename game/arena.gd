@@ -28,7 +28,7 @@ var pending := {}
 
 func _ready():
 	font.font_names = PackedStringArray(["Galmuri9","Malgun Gothic","Noto Sans CJK KR"])
-	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 
 func _physics_process(_delta):
 	if Input.is_action_just_pressed("debug_view"):
@@ -55,6 +55,15 @@ func _physics_process(_delta):
 	for action in ["jump","parry","dodge","light","heavy","skill","potion"]:
 		if Input.is_action_just_pressed(action):
 			pending[action] = true
+	var held := {}
+	for action in ["left","right","down"]:
+		if Input.is_action_pressed(action):
+			held[action] = true
+	if Input.is_action_pressed("heavy"):
+		held.held = true
+	advance_frame(held)
+
+func advance_frame(held := {}):
 	if not f.boss.intro:
 		elapsed += 1
 	while log_hits and elapsed - log_hits.front().x >= 600:
@@ -77,11 +86,7 @@ func _physics_process(_delta):
 		fraction -= 1
 	else:
 		ghosts.clear()
-	for action in ["left","right","down"]:
-		if Input.is_action_pressed(action):
-			pending[action] = true
-	if Input.is_action_pressed("heavy"):
-		pending.held = true
+	pending.merge(held)
 	var old_p = f.p
 	var old_b = f.b
 	var health = f.boss.hp
@@ -98,7 +103,7 @@ func _physics_process(_delta):
 		recent += damage
 		log_hits.append(Vector2(elapsed,damage))
 		effects.append({"at":f.b-Vector2(6,49),"life":25,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter"})
-	if slow:
+	if slow and (ghosts.is_empty() or ghosts.back().distance_to(old_p) >= 6):
 		ghosts.append(old_p)
 		if ghosts.size() > 3:
 			ghosts.pop_front()
@@ -148,9 +153,9 @@ func hud():
 	for i in range(int(w.config.capacity)):
 		var a = Vector2(10+i*10,18 if pulse and i == w.energy-1 else 21)
 		draw_colored_polygon(PackedVector2Array([a+Vector2(-4,0),a+Vector2(0,-4),a+Vector2(4,0),a+Vector2(0,4)]), SILVER if i < w.energy else INK)
-	label(40,24,"L 일섬",9,SILVER if w.energy else Color("7f708a"))
-	label(83,24,"R 약 ×%d" % f.potions)
-	label(183,10,boss.cfg.name)
+	label(40,24,"L 일섬",11,GOLD if w.energy else SKY)
+	label(83,24,"R 약 ×%d" % f.potions,11)
+	label(183,11,boss.cfg.name,11)
 	label(281,10,str(ceili(boss.hp)))
 	bar(184,13,130,5,boss.hp/boss.cfg.hp,RUST)
 	draw_rect(Rect2(184+roundf(130*boss.cfg.phase),13,1,5),INK)
@@ -163,8 +168,10 @@ func _draw():
 	courtyard(f)
 	var stage = mini(4,1+int(dead/6.0))
 	var tip = garon(f,marching,stage if result == "승리" else 0,blink)
-	for point in ghosts:
-		draw_texture(HERO,point.round()-Vector2(8,24),Color(SILVER,0.38))
+	for i in range(ghosts.size()):
+		draw_set_transform(ghosts[i].round(),0,Vector2(f.roll_face,1))
+		draw_texture(HERO,Vector2(-8,-24),Color(SILVER,0.28+i*0.14))
+	draw_set_transform(Vector2.ZERO)
 	swordsman(f,walking,stage if result == "패배" else 0,hurt)
 	if boss.warn:
 		T.paint(self,boss.beat.color,boss.area,boss.warn,tip,f.time)
@@ -206,9 +213,12 @@ func feedback():
 				var dx = i * age * (0.8 if fx.kind == "slam" else 0.3)
 				tile(fx.at.x+dx,fx.at.y-3-absf(sin(age*0.2+i))*5,4,3,MIST)
 		else:
+			if fx.kind == "perfect":
+				T.star(self,fx.at,GOLD,fx.life)
+				draw_arc(fx.at,5+age*2,0,TAU,24,SILVER)
 			for i in range(12 if fx.kind == "perfect" else 5):
 				var ray = Vector2.RIGHT.rotated(i*2.4) * (1+i%3)
-				draw_line(fx.at+ray*age*0.5,fx.at+ray*(age*0.5+2),GOLD if i%2 else SILVER)
+				draw_line(fx.at+ray*age*0.5,fx.at+ray*(age*0.5+4),GOLD if i%2 else SILVER)
 
 func diagnostics():
 	var g = f.boss

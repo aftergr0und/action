@@ -19,7 +19,7 @@ static func paint(canvas, kind, rect: Rect2, left, tip, tick):
 		canvas.draw_circle(center, radius + 1, Color.WHITE if kind == "yellow" else Color("2e222f"))
 		canvas.draw_circle(center, radius, c)
 		if kind == "yellow":
-			star(canvas, center + Vector2(radius,-radius), Color.WHITE, 2 + int(tick / 5.0) % 3)
+			star(canvas, center + Vector2(radius+2,-radius-2), Color.WHITE, 4 + int(tick / 5.0) % 3)
 		return
 	if kind == "white" or (kind in ["red","purple"] and flash(left)):
 		canvas.draw_rect(rect, Color.WHITE)
