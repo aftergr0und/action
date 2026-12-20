@@ -1,0 +1,23 @@
+{
+ "name":"녹슨 기사 가론","hp":2000,"spawn":230,"width":30,"height":48,
+ "speed":54,"engage":42,"min_gap":36,"salute":72,"phase":0.5,"roar":60,
+ "limit":100,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
+ "normal":{"warning":1,"damage":1,"gap":1,"link":0.18},
+ "patterns":[
+  {"name":"3연 베기","phase":1,"weight":5,"gap":54,"beats":["cut","cut","cut"]},
+  {"name":"방패 돌진","phase":1,"weight":2,"gap":65,"beats":["rush"]},
+  {"name":"도약 내려찍기","phase":1,"weight":2,"gap":70,"beats":["slam"]},
+  {"name":"결투의 예","phase":1,"weight":3,"gap":60,"beats":["duel"]},
+  {"name":"녹 파편","phase":2,"weight":3,"gap":48,"beats":["fan"]},
+  {"name":"분노 연격","phase":2,"weight":4,"gap":58,"beats":["fast","fast","rise"]}
+ ],
+ "beats":{
+  "cut":{"color":"red","warn":36,"width":56,"height":36,"step":10,"damage":12,"resist":1,"parry":true,"active":4},
+  "rush":{"color":"purple","warn":45,"height":29,"damage":18,"resist":1,"parry":false,"speed":13,"width":24},
+  "slam":{"color":"purple","warn":54,"height":46,"width":38,"damage":20,"resist":1,"parry":false,"jump":65,"wave":9,"active":5},
+  "duel":{"color":"red","warn":60,"width":74,"height":48,"damage":25,"resist":1,"parry":true,"fraction":0.5,"active":5},
+  "fan":{"color":"blue","warn":40,"width":6,"height":6,"damage":8,"resist":1,"parry":true,"speed":2.1,"angles":[-30,-15,0,15,30],"active":6,"origin":23},
+  "fast":{"color":"red","warn":24,"width":54,"height":37,"step":7,"damage":12,"resist":1,"parry":true,"active":3},
+  "rise":{"color":"purple","warn":26,"width":50,"height":63,"damage":18,"resist":1,"parry":false,"active":5}
+ }
+}

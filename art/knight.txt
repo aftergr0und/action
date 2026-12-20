@@ -1,0 +1,48 @@
+aa
+            aaarrra
+           arrrraaa
+           araaaaa
+           aaaaaaaa
+          addeeedda
+         adeeeedccca
+         adeeddcccca
+         addddccccca
+         aaaaaaaaaaa
+         aggggaagaaa
+         acccdaccbaa
+         abccdaccbaa
+        raabcdbbbaara
+      arrraaaaaaaarrrra
+    aarrroorrrrrrrrorraa
+   arrooaaaaaaaaaaaaoorrraa
+  arraaaeedddddddcccaaarrraa
+  araeedddcccccccccccbbaaraa
+  araeddcdceeeeeedcccbbaaraa
+  araddccbdeddddddcccbbaaraa
+ arraaccbbaddddddcccbbbaarrra
+ arraaaaabacddddccccbbbaarora
+ aroaadecbaccccccccbbbaaarrora
+ aroaaccbbaaaccccbbbaaabaarora
+ aoraaddcbacdaaaaabcdabcbarora
+ aroaaccbbacccddddcccbacbarora
+ aroaaddcbabcccccccbbbacbarora
+ aroaaccbbaaaaaaaaaaaaabbarrora
+ arroaabbagggggoogggooaaarrrra
+ arroaaaaraaaaaggaaaaarraarrra
+ aroorrrracdddddcccccbarrarrra
+ arroorracddccddccbbccbararrra
+ arororacddcccddccbbccbbaarrra
+ aroorracccbbbccbbbbbbbbaarrra
+ arorrarabbbbaaaabbbbaaararra
+ arorraaaaaaaarraaaaaaaararra
+ aroarrracccbaaaaracccbaarara
+ araarraadddba  aacddcbaarara
+ araarraacccba  aaccccbaarara
+ araaraacddcba  aacddcbaarara
+ ar araacccbaa  aacccbaaar ara
+ ar araacccba    acccbaa a ara
+ a  ar aaccba    acbcbaa   aa
+    aa aabbba    abbbbaa   a
+      aacccba    abcccbba
+     aaccccba    abcccccba
+     aaaaaaaa    aaaaaaaaa
