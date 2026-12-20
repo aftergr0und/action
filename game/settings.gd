@@ -1,7 +1,7 @@
 extends RefCounted
 # Keys, volume and window size. Saved apart from progress so a new game keeps them.
 
-const ACTIONS = [["left","왼쪽 이동"],["right","오른쪽 이동"],["down","아래"],["jump","점프"],["dodge","회피"],["parry","패링"],["light","약공격"],["heavy","강공격"],["skill","스킬"],["potion","물약 / 다시 도전"],["interact","시설 사용 / 허브로"]]
+const ACTIONS = [["left","왼쪽 이동"],["right","오른쪽 이동"],["down","아래"],["jump","점프"],["dodge","회피"],["parry","패링"],["light","약공격"],["heavy","강공격"],["skill","무기 스킬"],["element1","속성 1"],["element2","속성 2"],["map","지도"],["tree","스킬 트리"],["potion","물약 / 다시 도전"],["interact","시설 사용 / 허브로"]]
 const RESERVED = [KEY_ESCAPE,KEY_F1]
 const SIZES = ["960 x 540","1440 x 810","1920 x 1080","전체 화면"]
 static var path := ""
@@ -35,12 +35,17 @@ static func rebind(action,code):
 	if code in RESERVED or code==0:
 		return false
 	for other in keys:
-		if keys[other]==code:
+		if keys[other]==code and other!=action and not shared(action,other):
+			if keys[action] in keys.values() and keys.values().count(keys[action])>1:
+				return false
 			keys[other] = keys[action]
 	keys[action] = code
 	apply_keys()
 	store()
 	return true
+
+static func shared(a,b):
+	return a!=b and a in ["element2","interact"] and b in ["element2","interact"]
 
 static func apply_keys():
 	for action in keys:
@@ -82,13 +87,15 @@ static func restore():
 	music = number(raw,"music",10,5)
 	size = number(raw,"size",3,1)
 	var saved = raw.get("keys")
-	if saved is Dictionary:
+	if saved is Dictionary and saved.has("tree"):
 		var fixed = keys.duplicate()
 		var unique = {}
 		for action in fixed:
 			if saved.get(action) is float and saved[action]>0:
 				fixed[action] = int(saved[action])
-			unique[fixed[action]] = true
-		if unique.size()==fixed.size() and not RESERVED.any(func(x): return unique.has(x)):
+			if unique.has(fixed[action]) and not shared(action,unique[fixed[action]]):
+				return
+			unique[fixed[action]] = action
+		if not RESERVED.any(func(x): return unique.has(x)):
 			keys = fixed
 			apply_keys()

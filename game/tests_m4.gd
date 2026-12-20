@@ -244,17 +244,17 @@ func saving():
 
 func settings():
 	S.path = "user://test_settings.json"
-	check(S.text("{light}/{parry}")=="J/Q","hints show keys")
+	check(S.text("{light}/{parry}")=="J/F","hints show keys")
 	check(S.rebind("light",KEY_Z) and InputMap.action_get_events("light").any(func(e): return e is InputEventKey and e.physical_keycode==KEY_Z),"rebinding")
 	check(InputMap.action_get_events("light").any(func(e): return e is InputEventMouseButton),"mouse stays")
-	S.rebind("light",KEY_Q)
-	check(S.keys.light==KEY_Q and S.keys.parry==KEY_Z,"a used key swaps")
+	S.rebind("light",KEY_F)
+	check(S.keys.light==KEY_F and S.keys.parry==KEY_Z,"a used key swaps")
 	check(not S.rebind("light",KEY_ESCAPE),"Esc is reserved")
-	check("Q" in L.controls(0)[0],"control list follows")
+	check("F" in L.controls(0)[0],"control list follows")
 	S.keys = S.defaults.duplicate()
 	S.apply_keys()
 	S.restore()
-	check(S.keys.light==KEY_Q and S.keys.parry==KEY_Z,"keys are remembered")
+	check(S.keys.light==KEY_F and S.keys.parry==KEY_Z,"keys are remembered")
 	S.keys = S.defaults.duplicate()
 	S.apply_keys()
 	DirAccess.remove_absolute(S.path)
@@ -408,7 +408,7 @@ func journey():
 	change_scene_to_file("res://arena.tscn")
 	await scene_changed
 	await settle()
-	check(current_scene.f.boss.phases.size()==2 and current_scene.f.boss.cfg.patterns.any(func(x): return x.name=="맹세의 칼날"),"hard Garon")
+	check(current_scene.f.boss.level=="hard" and current_scene.f.boss.cfg.patterns.any(func(x): return x.name=="맹세의 칼날"),"hard Garon")
 	await slay()
 	check(P.amount("garon3")>=2,"cores drop")
 
@@ -502,6 +502,8 @@ func keyboard():
 	check(current_scene.scene_file_path=="res://arena.tscn" and current_scene.result=="" and not current_scene.paused,"E enters the fight")
 	await tap(KEY_ESCAPE)
 	check(current_scene.paused,"Esc pauses")
+	await tap(KEY_E,65)
+	check(current_scene.result=="포기","abandon result")
 	await tap(KEY_E,8)
 	check(current_scene.scene_file_path=="res://hub.tscn" and current_scene.menu==null and P.data.records.is_empty(),"E gives up without loot")
 	DirAccess.remove_absolute(P.path)
@@ -510,6 +512,14 @@ func keyboard():
 func slay():
 	var a = current_scene
 	a.set_physics_process(false)
+	while a.f.boss.get("kind")!=null:
+		a.f.boss.hp = 0
+		a.advance_frame()
+		while a.transition: a._physics_process(0)
+		if a.panel=="map":
+			var path = [5,a.run.rooms.find_key("key"),6,7]
+			a.travel(path.filter(func(i): return i not in a.run.cleared).front())
+			while a.transition: a._physics_process(0)
 	a.f.boss.intro = 0
 	a.f.boss.hp = 0
 	a.advance_frame()

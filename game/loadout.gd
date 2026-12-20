@@ -2,7 +2,7 @@ extends RefCounted
 
 const TYPES = [preload("res://katana.gd"),preload("res://hammer.gd"),preload("res://dual.gd"),preload("res://bow.gd")]
 const NAMES = ["카타나","대형 망치","쌍검","장궁"]
-const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","이동 연사와 관통 화살, Q 차기"]
+const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","이동 연사와 관통 화살, 근접 차기"]
 const COMMON = "{left} {right} 이동    {jump} 점프 (두 번)    {dodge} 회피    {parry} 패링    {potion} 물약"
 const CONTROLS = [
 	["{light} {light} {light}   3연격","{light} {light} {heavy}   올려 베기","{heavy} 길게   차지 발도, 차지 뒤 {skill} 발도 일섬","{skill}   일섬 (기 1~3 소모)","패링 직후 {light}   반격 베기      {heavy}+{parry}   자동 반격 자세"],
