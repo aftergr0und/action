@@ -16,14 +16,16 @@ static func paint(canvas, kind, rect: Rect2, left, tip, tick):
 	var center = rect.get_center().round()
 	if kind in ["yellow","blue"]:
 		var radius = rect.size.x / 2
+		center = center.clamp(Vector2(radius+1,37+radius),Vector2(479-radius,269-radius))
 		canvas.draw_circle(center, radius + 1, Color.WHITE if kind == "yellow" else Color("2e222f"))
 		canvas.draw_circle(center, radius, c)
 		if kind == "yellow":
 			star(canvas, center + Vector2(radius+2,-radius-2), Color.WHITE, 4 + int(tick / 5.0) % 3)
 		return
+	rect = rect.intersection(Rect2(0,36,480,234))
 	if kind == "white" or (kind in ["red","purple"] and flash(left)):
 		canvas.draw_rect(rect, Color.WHITE)
-		star(canvas, tip, Color.WHITE, 7)
+		star(canvas, tip.clamp(Vector2(7,43),Vector2(472,262)), Color.WHITE, 7)
 		return
 	canvas.draw_rect(rect, Color(c, 0.4))
 	if kind == "red":

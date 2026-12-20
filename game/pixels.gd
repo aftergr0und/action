@@ -97,9 +97,10 @@ func courtyard(f):
 			tile(x+4+j*14,ledge[2]+12,9,24,STONE)
 
 
+	tile(-4,36,488,195,Color("c3dcef",0.67 if f.boss.phase==1 else 0.5))
 	for foot in [f.p,f.b]:
 		if foot.y>=f.cfg.floor:
-			tile(foot.x-18,foot.y,36,2,Color(INK,0.7))
+			tile(foot.x-24,foot.y,48,2,Color(INK,0.7))
 			tile(foot.x-12,foot.y+2,24,1,Color(INK,0.55))
 	for i in 48:
 		var x = posmod(i*137+floori(f.time*(0.45+i%3*0.24)),500)-10
@@ -118,7 +119,9 @@ var lights = []
 
 func light_pass():
 	for args in lights:
-		if args.size()==3:
+		if args[0] is PackedVector2Array:
+			glow.draw_polyline(args[0],args[1],args[2])
+		elif args.size()==3:
 			glow.draw_circle(args[0],args[1],args[2])
 		else:
 			glow.draw_line(args[0],args[1],args[2],args[3])
@@ -160,22 +163,50 @@ func crescent(center,r,start,end,c,width):
 		lights.append([prev,point,Color(c,0.32),5+thick])
 		prev = point
 
+# Work in world coordinates so the additive pass follows the mirrored weapon.
+func slash(pos,face,id,reach):
+	var path = PackedVector2Array()
+	for i in 25:
+		var t = i/24.0
+		var p: Vector2
+		match id:
+			"j1":
+				var a = lerpf(1.13,-0.82,t)
+				p = Vector2(reach*cos(a),-28+23*sin(a)-12*t)
+			"j2":
+				var a = lerpf(-1.49,0.57,t)
+				p = Vector2(reach*cos(a),-32+39*sin(a))
+			"j3":
+				p = Vector2(4+(reach-4)*t,-30+14*sin(t*PI))
+			"upper":
+				var a = lerpf(0.71,-2.03,t)
+				p = Vector2(reach*cos(a),-39+45*sin(a))
+			"counter":
+				var a = lerpf(1.98,-3.64,t)
+				p = Vector2(reach*cos(a),-39+35*sin(a))
+		path.append((pos+p*Vector2(face,1)).round())
+	var w = 6 if id=="j2" else (4 if id=="j3" else 5)
+	var aura = Color("65efd9") if id=="j2" else Color("89cdf8")
+	draw_polyline(path,Color("26324b",0.6),w+4)
+	draw_polyline(path,aura,w+2)
+	draw_polyline(path,Color("f3fcff"),w)
+	if id=="j3":
+		path = path.slice(10)
+	lights.append([path,Color(aura,0.27),w+6])
+	lights.append([path,Color(aura,0.16),w+11])
+	lights.append([path,Color(aura,0.08),w+17])
+	if id=="j3":
+		draw_line(pos+Vector2(-face*12,-30),pos+Vector2(face*reach,-30),Color("f3fcff"),3)
+		halo(path[-1],aura,9)
+
 func smear(pos,face,id,r,level=0):
 	draw_set_transform(pos.round(),0,Vector2(face,1))
-	var center = Vector2(0,-23)
 	match id:
-		"j1": crescent(center,r,24,-36,SILVER,9)
-		"j2": crescent(center,r,-72,24,SKY,14)
-		"upper": crescent(center,r,28,-126,SILVER,12)
-		"counter": crescent(center,r,104,-195,SILVER,10)
-		"j3":
-			draw_colored_polygon(PackedVector2Array([Vector2(6,-31),Vector2(r+9,-26),Vector2(6,-21)]),SILVER)
-			draw_line(Vector2(10,-26),Vector2(r+9,-26),Color.WHITE,1)
 		"draw","charged","flash":
-			var span = 510 if level else r
-			var a = Vector2(-span,-19+span*0.07)
-			var b = Vector2(span,-19-span*0.07)
-			draw_line(a,b,Color.WHITE,level*2-1 if level else (4 if id=="charged" else 2))
+			var span = 510 if level else r+18
+			var a = Vector2(-span,-29+span*0.07)
+			var b = Vector2(span,-29-span*0.07)
+			draw_line(a,b,Color.WHITE,level*2-1 if level else (6 if id=="charged" else 4))
 			for i in range(1,level+2):
 				draw_line(a+Vector2(0,i*5),b-Vector2(0,i*3),Color(SILVER,0.7))
 		"rush":
@@ -199,7 +230,7 @@ func particles(at,age,n,c,kind):
 	for i in n:
 		var ray = Vector2.RIGHT.rotated(i*TAU/n + 0.18)
 		var speed = 1.8+i%3*0.76
-		var p = at+ray*(6+age*speed)
+		var p = at+ray*((12 if kind=="spark" else 6)+age*speed)
 		match kind:
 			"dust","slam":
 				p = at+Vector2(ray.x*(age+3)*speed,-absf(ray.y)*age*0.85)

@@ -100,7 +100,7 @@ func advance_frame(held := {}):
 		var damage = health - f.boss.hp
 		recent += damage
 		log_hits.append(Vector2(elapsed,damage))
-		effects.append({"at":f.b-Vector2(6,72),"life":25,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter"})
+		effects.append({"at":f.b-Vector2(35*f.boss.face if f.weapon.move=="counter" else 6,96),"life":25,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter"})
 	if f.time - f.roll_at < f.cfg.roll:
 		ghosts.push_front(old_p)
 		if ghosts.size()>8:
@@ -109,6 +109,14 @@ func advance_frame(held := {}):
 		ghosts.clear()
 	if f.time == f.roll_at or f.time == f.landing:
 		burst("dust",old_p)
+	if f.weapon.move in ["draw","charged","flash","counter","upper"] and f.weapon.age==f.weapon.stats.wind+1:
+		var direction = Vector2(f.face,-0.07)
+		if f.weapon.move=="upper":
+			direction = Vector2(f.face*0.33,-1)
+		elif f.weapon.move=="counter":
+			direction = Vector2(f.face,-0.39)
+		var span = 510 if f.weapon.move=="flash" else f.weapon.stats.reach+18
+		effects.append({"kind":"line","life":10,"at":f.p-Vector2(0,29),"delta":direction*span})
 	if f.weapon.move=="flash" and f.weapon.age==f.weapon.stats.wind+1:
 		freeze = int(f.weapon.config.flash_stop[f.weapon.level-1])
 		if f.weapon.level==3:
@@ -139,7 +147,7 @@ func advance_frame(held := {}):
 				burst("hurt",old_p-Vector2(0,24))
 		if event in ["perfect","block"]:
 			guarding = 4
-			var contact = Vector2(Pose.GUARD[2],-Pose.GUARD[3]) + Vector2.RIGHT.rotated(deg_to_rad(Pose.GUARD[4]))*12
+			var contact = Vector2(Pose.GUARD[2],-Pose.GUARD[3])*preload("res://rig.gd").HERO_SCALE + Vector2.RIGHT.rotated(deg_to_rad(Pose.GUARD[4]))*12
 			contact.x *= f.face
 			burst(event,f.p+contact.round(),24)
 		elif event in ["miss","slam","roar","stun"]:
@@ -185,7 +193,11 @@ func _draw():
 	if not f.grounded and f.time-f.flip_at<18 and not w.move and not ghosts and not hurt and not result:
 		spin = TAU*floor((f.time-f.flip_at)/3.0)/6
 	var face = f.face
-	hero.bake(Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed())
+	var reach = 0.0
+	if w.move.begins_with("j") and w.age>w.stats.wind:
+		var recovery = maxf(0,w.age-w.stats.wind-w.stats.active)
+		reach = w.stats.reach+recovery*3
+	hero.bake(Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),reach)
 	knight.bake(Pose.knight(f,marching,stage if result=="승리" else 0),f.time-g.intro,0,false,false)
 	if not dead and (g.active or f.time==g.finish):
 		g.trail(self,f.b)
@@ -208,10 +220,12 @@ func _draw():
 	feedback()
 
 func caption(at,word,c):
-	var width = SMALL.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x
+	var font = SMALL if word.is_valid_int() else TEXT
+	var size = 10 if font==SMALL else 14
+	var width = font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 	var pt = Vector2(clampf(at.x-width/2,2,478-width),maxf(48,at.y)).round()
-	draw_string_outline(SMALL,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,10,2,INK)
-	draw_string(SMALL,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,10,c)
+	draw_string_outline(font,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,3,Color("181d30"))
+	draw_string(font,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,c)
 
 func feedback():
 	if slow or hurt:
@@ -222,44 +236,62 @@ func feedback():
 	if f.boss.stun and not dead:
 		for i in 3:
 			var orbit = Vector2.RIGHT.rotated(f.time*0.12+i*TAU/3)
-			T.star(self,(f.b-Vector2(0,57)+orbit*Vector2(14,5)).round(),GOLD,3)
+			T.star(self,(f.b-Vector2(0,72)+orbit*Vector2(14,5)).round(),GOLD,3)
 	if result=="승리" and dead<12:
 		tile(0,0,480,270,Color(SILVER,(12-dead)*0.065))
 	for fx in effects:
 		var at = fx.at
 		var age = fx.get("duration",25)-fx.life
 		match fx.kind:
+			"line":
+				var power = fx.life/10.0
+				var a = at-fx.delta
+				if fx.delta.y < -40:
+					a = at-fx.delta*minf(1,(f.cfg.floor-at.y)/-fx.delta.y)
+				var b = at+fx.delta
+				if fx.life>=7:
+					draw_line(a,b,Color("f3fcff",power),2)
+				lights.append([a,b,Color(SILVER,0.32*power),6])
+				lights.append([a,b,Color(SILVER,0.19*power),13])
+				lights.append([a,b,Color(SILVER,0.08*power),21])
 			"damage": caption(at-Vector2(0,age),str(roundi(fx.amount)),GOLD if fx.counter else Color.WHITE)
-			"evade": caption(f.p-Vector2(0,53),"DODGE",JADE)
-			"stun": caption(at-Vector2(-12,76),"BREAK!",GOLD)
+			"evade": caption(f.p-Vector2(0,68),"DODGE",JADE)
+			"stun": caption(at-Vector2(-14,110),"BREAK!",GOLD)
 			"roar": draw_arc(at-Vector2(0,40),5+age*4,0,TAU,48,SILVER,2)
 			"miss":
-				draw_arc(f.p-Vector2(0,50),6,age*0.5,age*0.5+5,18,SKY,2)
+				var center = f.p-Vector2(0,62)
+				var start = age*0.5
+				draw_arc(center,7,start,start+5,18,INK,4)
+				draw_arc(center,7,start,start+5,18,SKY,2)
+				draw_arc(center,3,start+PI,start+PI+4,12,SHADE,2)
 				particles(at,age,6,MIST,"dust")
 			"dust","slam": particles(at,age,14,SKY,fx.kind)
 			"hurt": particles(at,age,11,Color("b33831"),"hurt")
 			"hit","heavy":
 				particles(at,age,9,RUST,"rust")
 				if age<8:
-					T.star(self,at,SILVER,14-age)
-					halo(at,SILVER,18-age)
-					particles(at,age,7,SILVER,"spark")
+					T.star(self,at,Color("f3fcff"),21-age*2)
+					halo(at,SILVER,26-age*2)
+					particles(at,age,13,Color("f3fcff"),"spark")
+					particles(at,age,6,GOLD,"spark")
 				if fx.kind=="heavy":
 					draw_arc(at,6+age*2,0,TAU,40,SILVER,2)
 			"perfect","block":
 				var perfect = fx.kind=="perfect"
-				var c = GOLD if perfect else SKY
+				var c = GOLD if perfect else SILVER
 				if perfect and age<6:
 					tile(0,0,480,270,Color(SILVER,0.22))
 				if age<16:
 					particles(at,age,16 if perfect else 5,c,"spark")
 					var r = (16+age*3) if perfect else (5+age)
-					draw_arc(at,r,0,TAU,56,Color(c,1-age/18.0),3 if perfect else 1)
+					if not perfect:
+						draw_arc(at,r,0,TAU,56,INK,4)
+					draw_arc(at,r,0,TAU,56,Color(c,1-age/18.0),3 if perfect else 2)
 					if perfect:
 						draw_arc(at,r+4,0,TAU,56,Color(GOLD,0.63),1)
-					halo(at,c,20)
-					T.star(self,at,c,16-age)
-				caption(at-Vector2(0,34),"PARRY" if perfect else "GUARD",c)
+					halo(at,c,13)
+					T.star(self,at,c,maxi(2,11-age))
+				caption(at-Vector2(0,43),"PARRY" if perfect else "GUARD",c)
 
 func foreground():
 	var g = f.boss

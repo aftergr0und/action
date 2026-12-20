@@ -329,6 +329,27 @@ func _init():
 func visuals():
 	var pose = preload("res://poses.gd")
 	var f = fresh()
+	var rig = f.weapon.create_rig()
+	rig.bake(pose.REST,0,0,false,false)
+	var height = rig.page.get_used_rect().size.y
+	check(height>=59 and height<=62,"six-head standing sprite")
+	check(absf(rig.grip.distance_to(rig.tip)+7-height*0.8)<2,"katana including handle")
+	for id in ["j1","j2","j3"]:
+		var data = f.weapon.config.moves[id]
+		rig.bake(f.weapon.poses[id][1],1,0,false,false,false,data.reach)
+		check(rig.tip.x-rig.ORIGIN.x<=data.reach+1,"blade stays within "+id)
+		check(data.active>=3 and data.active<=4,"trail ticks "+id)
+	var g = f.boss
+	g.gap = 0
+	g.pattern = g.cfg.patterns[2]
+	var knight = g.create_rig()
+	f.step()
+	var min_y = f.cfg.floor
+	while g.warn:
+		knight.bake(pose.knight(f,false,0),f.time,0,false,false)
+		min_y = minf(min_y,knight.world(f.b,g.face,knight.tip).y)
+		f.step()
+	check(min_y>=36,"slam windup clears HUD")
 	check(f.cfg.arena==480 and f.cfg.floor==231 and f.cfg.distance==84,"native arena")
 	check(f.cfg.speed==135 and f.boss.cfg.speed==81 and f.weapon.config.moves.j1.reach==45,"movement scale")
 	for action in ["idle","run","jump","flip","landing","dodge","guard","miss","hurt","death","drink"]:

@@ -122,7 +122,7 @@ func trail(canvas,pos,face):
 	var tier = level if move=="flash" else 0
 	for i in tier:
 		canvas.hero.paint(canvas,pos-Vector2(face*15*(i+1),0),face,Color(2,2,2,0.45-i*0.11))
-	canvas.smear(pos,face,move,stats.reach,tier)
-	if tier or move in ["draw","charged"]:
-		var r = 510 if tier else stats.reach
-		canvas.lights.append([pos+Vector2(-face*r,-19+r*0.07),pos+Vector2(face*r,-19-r*0.07),Color(canvas.SILVER,0.3),9+tier*3])
+	if move in ["draw","charged","flash"]:
+		canvas.smear(pos,face,move,stats.reach,tier)
+	else:
+		canvas.slash(pos,face,move,stats.reach)
