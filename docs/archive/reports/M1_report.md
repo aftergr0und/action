@@ -52,7 +52,7 @@ Godot 4.8.stable.official.6b1d9928d에서 서체 적용 후 가져오기, 헤드
 5. 테스트에서 이동 속도를 90에서 120으로 바꿔 1틱에 2px 이동함을 확인했다. 보스 데이터 변경 전후 비교는 아래와 같다.
 6. `M1 checks = 372 failures = 0`을 확인했다. 두 글꼴의 로드와 렌더링 설정, HUD·결과·보스명·패턴명에 쓰이는 한글 및 숫자와 곱셈 기호의 글리프를 검사했다. 키보드 13개 및 마우스 2개 매핑 검사도 포함한다.
 7. 경고 전용 장면을 실행하고 여섯 경고를 한 화면에서 확인했다.
-8. 보고서, [시뮬레이션 기록](M1_simulation.txt), PNG 8장을 작성했다.
+8. 보고서, [시뮬레이션 기록](../../reports/M1_simulation.txt), PNG 8장을 작성했다.
 
 ### 행동 표 대조
 
@@ -92,7 +92,7 @@ Godot 4.8.stable.official.6b1d9928d에서 서체 적용 후 가져오기, 헤드
 
 Godot 뷰포트의 실제 320×180 렌더링을 저장했다. 재현성을 위해 위치와 패턴, 전환 직전 체력과 그로기 누적량을 지정했다. 번들 서체에 맞춰 HUD의 보스 이름과 게이지 사이에 여백을 두고 결과 패널의 항목과 숫자를 별도 열에 배치했다. 결과 화면에서는 전투 경고를 숨긴다. 승리와 패배는 실제 판정으로 발생시켰으며 시간과 횟수는 여러 자리 숫자의 배치를 확인하기 위해 설정한 예시다. 패링 불꽃을 키우고 잔상 간격을 넓혔다. 경고 장면은 탄 예시를 확대했다. 캡처 8장에서 이름과 약 개수, 방패와 검, 경고 무늬, 승패 제목과 기록, 재시작·종료 안내가 겹치거나 잘리지 않는지 육안으로 확인했다.
 
-[시작](media/opening.png) · [완벽 패링](media/perfect_parry.png) · [완벽 회피](media/perfect_dodge.png) · [그로기](media/stagger.png) · [페이즈 전환](media/phase_transition.png) · [경고 6종](media/warnings.png) · [승리](media/victory.png) · [패배](media/defeat.png)
+[시작](../../reports/media/opening.png) · [완벽 패링](../../reports/media/perfect_parry.png) · [완벽 회피](../../reports/media/perfect_dodge.png) · [그로기](../../reports/media/stagger.png) · [페이즈 전환](../../reports/media/phase_transition.png) · [경고 6종](../../reports/media/warnings.png) · [승리](../../reports/media/victory.png) · [패배](../../reports/media/defeat.png)
 
 ## 미확인 항목과 결정이 필요한 사항
 

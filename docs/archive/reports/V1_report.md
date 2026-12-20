@@ -4,7 +4,7 @@
 
 ### 검수 후 수정
 
-[원본과 수정본 비교](media/V1/comparison.png)에서 왼쪽은 검수 전, 오른쪽은 검수 후다. 한 칸은 480×270이며 위부터 대기, J1, J2, J3, 완벽 패링, 완벽 회피 순이다. 두 화면을 같은 크기로 놓고 팔꿈치가 얼굴을 가리는 자세, 궤적의 광원 이음새, 반격 피해 숫자와 PARRY 겹침, 헛패링 소용돌이 대비를 수정했다.
+[원본과 수정본 비교](../../reports/media/V1/comparison.png)에서 왼쪽은 검수 전, 오른쪽은 검수 후다. 한 칸은 480×270이며 위부터 대기, J1, J2, J3, 완벽 패링, 완벽 회피 순이다. 두 화면을 같은 크기로 놓고 팔꿈치가 얼굴을 가리는 자세, 궤적의 광원 이음새, 반격 피해 숫자와 PARRY 겹침, 헛패링 소용돌이 대비를 수정했다.
 
 1. 전투 카메라를 유지하고 리그의 좌표와 부위 도트를 확대했다. 플레이어는 대기 기준 약 60px, 머리 10px, 가론은 약 80px다. 1차 V1의 이동·공격 거리, 판정 상자와 패링·회피 시간은 바꾸지 않았다. `game/telegraph.gd`에서 경고 영역을 전투 화면과 교차시키고 화면 끝의 탄과 타이밍 신호가 HUD나 바깥으로 잘리지 않게 했다. 도약 중 검이 HUD를 침범하지 않도록 준비 각도도 조정했다.
 2. 배경에 옅은 청회색 안개를 덧입히고 인물에는 어두운 1px 외곽선과 가장자리 빛을 넣었다. 팔꿈치와 무릎은 관절과 앞뒤 마디의 명도를 나눴다.
@@ -55,13 +55,13 @@ git diff --check
 
 | 검수 대상 | 연속 화면 |
 |---|---|
-| 카타나 기본기 | [J1·J2·J3 각 3장](media/V1/combo.png) · [JJK](media/V1/upper.png) · [짧은 발도](media/V1/tap.png) · [차지 발도](media/V1/draw.png) |
-| 일섬 | [기 1](media/V1/flash1.png) · [기 2](media/V1/flash2.png) · [기 3과 반전](media/V1/flash3.png) |
-| 패링 | [완벽](media/V1/parry.png) · [일반](media/V1/guard.png) · [실패](media/V1/miss.png) · [카운터 자세와 반격](media/V1/counter.png) |
-| 회피·피격 | [완벽 회피](media/V1/dodge.png) · [일반 회피](media/V1/roll.png) · [피격](media/V1/hurt.png) · [그로기](media/V1/break.png) |
-| 가론 | [3연 베기](media/V1/cut.png) · [방패 돌진](media/V1/rush.png) · [도약 내려찍기](media/V1/slam.png) · [결투의 예](media/V1/duel.png) · [녹 파편](media/V1/fan.png) · [분노 연격](media/V1/fury.png) |
-| 기본 동작 | [대기](media/V1/idle.png) · [달리기](media/V1/run.png) · [이중점프](media/V1/jump.png) · [회복](media/V1/drink.png) |
-| 화면 연출 | [페이즈 변화](media/V1/phase.png) · [승리](media/V1/victory.png) · [패배](media/V1/defeat.png) |
+| 카타나 기본기 | [J1·J2·J3 각 3장](../../reports/media/V1/combo.png) · [JJK](../../reports/media/V1/upper.png) · [짧은 발도](../../reports/media/V1/tap.png) · [차지 발도](../../reports/media/V1/draw.png) |
+| 일섬 | [기 1](../../reports/media/V1/flash1.png) · [기 2](../../reports/media/V1/flash2.png) · [기 3과 반전](../../reports/media/V1/flash3.png) |
+| 패링 | [완벽](../../reports/media/V1/parry.png) · [일반](../../reports/media/V1/guard.png) · [실패](../../reports/media/V1/miss.png) · [카운터 자세와 반격](../../reports/media/V1/counter.png) |
+| 회피·피격 | [완벽 회피](../../reports/media/V1/dodge.png) · [일반 회피](../../reports/media/V1/roll.png) · [피격](../../reports/media/V1/hurt.png) · [그로기](../../reports/media/V1/break.png) |
+| 가론 | [3연 베기](../../reports/media/V1/cut.png) · [방패 돌진](../../reports/media/V1/rush.png) · [도약 내려찍기](../../reports/media/V1/slam.png) · [결투의 예](../../reports/media/V1/duel.png) · [녹 파편](../../reports/media/V1/fan.png) · [분노 연격](../../reports/media/V1/fury.png) |
+| 기본 동작 | [대기](../../reports/media/V1/idle.png) · [달리기](../../reports/media/V1/run.png) · [이중점프](../../reports/media/V1/jump.png) · [회복](../../reports/media/V1/drink.png) |
+| 화면 연출 | [페이즈 변화](../../reports/media/V1/phase.png) · [승리](../../reports/media/V1/victory.png) · [패배](../../reports/media/V1/defeat.png) |
 
 ## 미확인 항목과 결정이 필요한 사항
 

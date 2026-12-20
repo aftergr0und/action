@@ -1,6 +1,6 @@
 # [코덱스 → 클로드] M2 무기 확장
 
-가론 보통 +0 숙련 입력 시뮬레이션에서 네 무기 모두 40전 40승을 기록했다. 최저 평균 DPS를 기준으로 최고와의 차이는 **가론 7.22%, 훈련 허수아비 8.12%**였다. [무기 선택](media/M2/select.png)에서 Enter로 가론, T로 [훈련](media/M2/training.png)에 진입한다.
+가론 보통 +0 숙련 입력 시뮬레이션에서 네 무기 모두 40전 40승을 기록했다. 최저 평균 DPS를 기준으로 최고와의 차이는 **가론 7.22%, 훈련 허수아비 8.12%**였다. [무기 선택](../../reports/media/M2/select.png)에서 Enter로 가론, T로 [훈련](../../reports/media/M2/training.png)에 진입한다.
 
 ## 구현 내용과 변경 파일
 
@@ -59,13 +59,13 @@ Godot 4.8에서 가져오기, 기존 검사 **422개**, M2 검사 **102개**, �
 
 | 대상 | 프레임 시퀀스 |
 |---|---|
-| 선택·훈련 | [시작 화면](media/M2/select.png) · [무기별 설명](media/M2/choices.png) · [훈련 DPS](media/M2/training.png) |
-| 망치 연격·차지 | [J1·J2](media/M2/hammer_j.png) · [짧은 K](media/M2/hammer_k0.png) · [1단](media/M2/hammer_k1.png) · [2단](media/M2/hammer_k2.png) · [3단](media/M2/hammer_k3.png) |
-| 망치 연계·기술 | [회피 후 K](media/M2/evade_k.png) · [낙하](media/M2/drop.png) · [붕괴 일격](media/M2/collapse.png) · [지진 강타](media/M2/quake.png) |
-| 쌍검 지상 | [찌르기](media/M2/dual_j1.png) · [왼손](media/M2/dual_j2.png) · [교차](media/M2/dual_j3.png) · [회전 2타](media/M2/dual_j4.png) · [도약 내려베기](media/M2/dual_j5.png) |
-| 쌍검 공중 | [J1](media/M2/air_j1.png) · [J2](media/M2/air_j2.png) · [J3](media/M2/air_j3.png) · [J4](media/M2/air_j4.png) |
-| 쌍검 연계·기술 | [회전](media/M2/spin.png) · [연장 회전](media/M2/spin_chain.png) · [공중 회전](media/M2/spin_air.png) · [잔상 반격](media/M2/shadow.png) · [난무 6타](media/M2/flurry6.png) · [난무 10타](media/M2/flurry10.png) |
-| 장궁 | [연사 두 자세](media/M2/rapid.png) · [관통](media/M2/pierce.png) · [공중 차지](media/M2/sky.png) · [집중 즉발](media/M2/focus.png) · [후퇴 사격](media/M2/retreat.png) · [화살비](media/M2/rain.png) · [근접 차기와 즉발](media/M2/kick.png) |
+| 선택·훈련 | [시작 화면](../../reports/media/M2/select.png) · [무기별 설명](../../reports/media/M2/choices.png) · [훈련 DPS](../../reports/media/M2/training.png) |
+| 망치 연격·차지 | [J1·J2](../../reports/media/M2/hammer_j.png) · [짧은 K](../../reports/media/M2/hammer_k0.png) · [1단](../../reports/media/M2/hammer_k1.png) · [2단](../../reports/media/M2/hammer_k2.png) · [3단](../../reports/media/M2/hammer_k3.png) |
+| 망치 연계·기술 | [회피 후 K](../../reports/media/M2/evade_k.png) · [낙하](../../reports/media/M2/drop.png) · [붕괴 일격](../../reports/media/M2/collapse.png) · [지진 강타](../../reports/media/M2/quake.png) |
+| 쌍검 지상 | [찌르기](../../reports/media/M2/dual_j1.png) · [왼손](../../reports/media/M2/dual_j2.png) · [교차](../../reports/media/M2/dual_j3.png) · [회전 2타](../../reports/media/M2/dual_j4.png) · [도약 내려베기](../../reports/media/M2/dual_j5.png) |
+| 쌍검 공중 | [J1](../../reports/media/M2/air_j1.png) · [J2](../../reports/media/M2/air_j2.png) · [J3](../../reports/media/M2/air_j3.png) · [J4](../../reports/media/M2/air_j4.png) |
+| 쌍검 연계·기술 | [회전](../../reports/media/M2/spin.png) · [연장 회전](../../reports/media/M2/spin_chain.png) · [공중 회전](../../reports/media/M2/spin_air.png) · [잔상 반격](../../reports/media/M2/shadow.png) · [난무 6타](../../reports/media/M2/flurry6.png) · [난무 10타](../../reports/media/M2/flurry10.png) |
+| 장궁 | [연사 두 자세](../../reports/media/M2/rapid.png) · [관통](../../reports/media/M2/pierce.png) · [공중 차지](../../reports/media/M2/sky.png) · [집중 즉발](../../reports/media/M2/focus.png) · [후퇴 사격](../../reports/media/M2/retreat.png) · [화살비](../../reports/media/M2/rain.png) · [근접 차기와 즉발](../../reports/media/M2/kick.png) |
 
 원본 크기에서 망치 머리가 얼굴을 가리는 대기 자세, 타격 때 내려찍기가 공중에서 멈추던 문제, 중첩 피해 숫자와 기술명·쿨타임 겹침을 수정했다. 화살비에 낙하 궤적을 추가하고 연속 명중 숫자는 12틱 이내에 모아 표시했다.
 
