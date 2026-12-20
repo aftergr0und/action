@@ -251,7 +251,7 @@ static func climax(a,c,s,q,ground,alpha,k,u):
 	var face = s.face
 	match int(s.id)%4:
 		0:
-			for i in 5: c.fx.sweep(c,q+Vector2(0,30-i*26),Vector2((70+i*22)*k,17+i*4),s.age*0.6+i*1.4,5.0,1,u*0.4,24-i*3,[ROSE,WHITE,DEEP][i%3],alpha)
+			for i in 5: a.arc(c,q+Vector2(0,30-i*26),Vector2((70+i*22)*k,17+i*4),s.age*0.34+i*1.1,5.0,k,u*0.65,21-i*3,[ROSE,WHITE,DEEP][i%3],alpha)
 			for i in 8:
 				var dir = Vector2.RIGHT.rotated(i*TAU/8+s.age*0.07)
 				links(c,PackedVector2Array([q+dir*26,q+dir*170*k]),alpha)
@@ -262,7 +262,7 @@ static func climax(a,c,s,q,ground,alpha,k,u):
 				var x = (i-3)*34
 				links(c,PackedVector2Array([ground+Vector2(x,4),ground+Vector2(x*1.5,-(126-absi(i-3)*24)*k)]),alpha)
 				head(c,ground+Vector2(x*1.5,-(126-absi(i-3)*24)*k),Vector2(x*0.02,-1).normalized(),1 if i>2 else -1,1.6,WHITE,alpha)
-			for side in [-1,1]: c.fx.cut(c,ground,ground+Vector2(side*210*k,0),12,WHITE,alpha)
+			for side in [-1,1]: a.streak(c,ground,ground+Vector2(side*210*k,0),12,WHITE,alpha)
 		2:
 			# Chains shoot out of the ground and meet above the boss.
 			var top = ground-Vector2(0,168)
@@ -276,6 +276,6 @@ static func climax(a,c,s,q,ground,alpha,k,u):
 		3:
 			for i in 3:
 				var dir = Vector2.RIGHT.rotated([-0.75,0.75,0.0][i])*230
-				c.fx.cut(c,q-dir,q-dir+dir*2*clampf((s.age-i+2)/2.0,0,1),(22-i*3)*(1-u*0.6),[ROSE,WHITE,ROSE][i],alpha)
+				a.streak(c,q-dir,q-dir+dir*2*clampf((s.age-i+2)/2.0,0,1),(22-i*3)*(1-u*0.6),[ROSE,WHITE,ROSE][i],alpha)
 				head(c,q+dir*0.8*k,dir.normalized(),face,2.4,WHITE,alpha)
-			for i in 2: c.fx.sweep(c,q,Vector2(96-i*22,96-i*22)*k,s.age*0.5+i*PI,4.3,1,u*0.4,22-i*6,WHITE if i else ROSE,alpha)
+			for i in 2: a.arc(c,q,Vector2(96-i*22,96-i*22)*k,s.age*0.32+i*PI,4.3,k,u*0.72,22-i*6,WHITE if i else ROSE,alpha)

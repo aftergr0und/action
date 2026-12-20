@@ -105,24 +105,24 @@ static func climax(a,c,s,q,ground,alpha,k,u):
 				var late = clampf((s.age+5-i*0.45)/3.0,0,1)
 				var foot = ground+Vector2((i-3)*25*face,3)
 				a.shard(c,foot,(46+absf(sin(i*2.3))*74)*late,9,(5+i%3*4)*face,DEEP.darkened(0.45),GOLD if i%2 else PALE,alpha)
-			c.fx.cut(c,ground-Vector2(140*face,0),ground+Vector2(420*face,0),24*(1-u*0.6),WHITE,alpha)
-			for i in 5: c.fx.cut(c,ground+Vector2(i*52*face,0),ground+Vector2((i*52+22)*face,-190+i*16),13*(1-u),GOLD if i%2 else WHITE,alpha)
+			a.streak(c,ground-Vector2(140*face,0),ground+Vector2(420*face,0),24*(1-u*0.6),WHITE,alpha)
+			for i in 5: a.streak(c,ground+Vector2(i*52*face,0),ground+Vector2((i*52+22)*face,-190+i*16),13*(1-u),GOLD if i%2 else WHITE,alpha)
 		1:
-			for i in 4: c.fx.sweep(c,q+Vector2(0,i*11-18),Vector2(150-i*17,46-i*7),s.age*0.5+i*1.6,5.2,k,u*0.4,34-i*7,[GOLD,WHITE,DEEP,PALE][i],alpha,(i-1.5)*0.12)
+			for i in 4: a.arc(c,q+Vector2(0,i*11-18),Vector2(150-i*17,46-i*7),s.age*0.3+1.3*k+i*1.45,5.2,k,u*0.65,32-i*7,[GOLD,WHITE,DEEP,PALE][i],alpha,(i-1.5)*0.12)
 			a.star(c,q,12,20,130*k,15,GOLD,alpha,s.age*0.1)
 		2:
 			a.blade(c,ground+Vector2(0,6),236*k,13,GOLD,alpha)
 			for i in 9:
 				var x = (i-4)*27
 				a.shard(c,ground+Vector2(x,3),(92-absi(i-4)*15)*clampf((s.age+4-absi(i-4))/3.0,0,1),9,x*0.16,DEEP.darkened(0.45),GOLD,alpha)
-			for side in [-1,1]: c.fx.cut(c,ground,ground+Vector2(side*230*k,0),16,WHITE,alpha)
+			for side in [-1,1]: a.streak(c,ground,ground+Vector2(side*230*k,0),16,WHITE,alpha)
 		3:
 			# Three true cuts left standing in the air at once.
 			for i in 3:
 				var dir = Vector2.RIGHT.rotated([-0.62,0.62,-1.5][i])*260
-				c.fx.cut(c,q-dir,q-dir+dir*2*clampf((s.age-i+2)/2.0,0,1),(30-i*4)*(1-u*0.6),[GOLD,WHITE,GOLD][i],alpha)
-				c.fx.cut(c,q-dir*0.8,q+dir*0.8,12*(1-u),WHITE,alpha)
+				a.streak(c,q-dir,q-dir+dir*2*clampf((s.age-i*2+2)/2.0,0,1),(30-i*4)*(1-u*0.6),[GOLD,WHITE,GOLD][i],alpha)
+				a.streak(c,q-dir*0.8,q+dir*0.8,9*(1-u),WHITE,alpha*smoothstep(-1,2,s.age-i*2)*(1-smoothstep(4,12,s.age-i*2)))
 			a.star(c,q,12,18,130*k,9,GOLD,alpha)
 			for i in 10:
 				var x = q.x-180+i*40
-				c.fx.cut(c,Vector2(x,ground.y),Vector2(x+6,ground.y-40-absf(sin(i*1.9))*90),8*(1-u),GOLD,alpha)
+				a.streak(c,Vector2(x,ground.y),Vector2(x+6,ground.y-40-absf(sin(i*1.9))*90),8*(1-u),GOLD,alpha)

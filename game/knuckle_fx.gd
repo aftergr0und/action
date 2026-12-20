@@ -179,33 +179,43 @@ static func state(c,f,w):
 	if f.time-f.roll_at<f.cfg.roll:
 		for i in 3: c.fx.sweep(c,f.p-Vector2(0,20+i*8),Vector2(22*f.roll_face,9),2.0,2.3,1,0,4,AZURE if i%2 else WHITE,0.5)
 
+static func impact(a,c,at,dir,k,alpha):
+	var side = dir.orthogonal()
+	a.cloud(c,at,Vector2.ONE*42*k,AZURE,alpha*0.78)
+	fist(c,at,dir,k*0.65,alpha*0.34,AZURE)
+	for i in 4:
+		var tip = at+(dir*(10-absf(i-1.5)*2)+side*(i-1.5)*3.2)*k
+		a.streak(c,tip-dir*25*k,tip,3.4*k,AZURE,alpha)
+		a.arc(c,tip-dir*k,Vector2(1.3,1.6)*k,-1.5,3,1,0,1.2*k,WHITE,alpha,dir.angle())
+	a.arc(c,at,Vector2(11,7)*k,-1.7,3.4,1,0,2.5*k,AZURE,alpha,dir.angle())
+
 static func climax(a,c,s,q,ground,alpha,k,u):
 	var face = s.face
 	var go = Vector2(face,0)
 	match int(s.id)%4:
 		0:
-			for i in 14:
+			for i in 9:
 				var y = sin(i*2.4)*64
 				var d = fposmod(i*0.37+s.age*0.07,1.0)
 				var at = q+Vector2((d*190-90)*face,y)
-				c.fx.cut(c,at-go*70,at,9*(1-u),AZURE if i%2 else WHITE,alpha)
+				a.streak(c,at-go*70,at,9*(1-u),AZURE if i%2 else WHITE,alpha)
 				fist(c,at,go,1.0+d*0.8,alpha*(1-d*0.6))
-			fist(c,q+Vector2(46*k*face,0),go,3.6*k,alpha)
+			impact(a,c,q+Vector2(46*k*face,0),go,3.6*k,alpha)
 			a.star(c,q+Vector2(80*face,0),10,20,110*k,12,WHITE,alpha)
 		1:
-			for i in 4: c.fx.sweep(c,ground-Vector2(0,20+i*44),Vector2((96-i*15)*k,20-i*2),s.age*0.6+i*1.5,4.8,1,u*0.4,24-i*3,[AZURE,WHITE,AZURE,DEEP][i],alpha)
-			c.fx.cut(c,ground+Vector2(0,4),ground-Vector2(0,230*k),46*(1-u*0.6),AZURE,alpha)
-			c.fx.cut(c,ground+Vector2(0,4),ground-Vector2(0,210*k),17*(1-u*0.6),WHITE,alpha)
-			fist(c,ground-Vector2(0,150*k),Vector2(0,-1),3.4,alpha)
+			for i in 4: a.arc(c,ground-Vector2(0,20+i*44),Vector2((96-i*15)*k,20-i*2),s.age*0.35+i*1.2,4.8,k,u*0.65,24-i*3,[AZURE,WHITE,AZURE,DEEP][i],alpha)
+			a.streak(c,ground+Vector2(0,4),ground-Vector2(0,230*k),46*(1-u*0.6),AZURE,alpha)
+			a.streak(c,ground+Vector2(0,4),ground-Vector2(0,210*k),17*(1-u*0.6),WHITE,alpha)
+			impact(a,c,ground-Vector2(0,150*k),Vector2(0,-1),3.4,alpha)
 		2:
 			for i in 11:
 				var x = (i-5)*25
 				a.shard(c,ground+Vector2(x,4),(104-absi(i-5)*15)*clampf((s.age+5-absi(i-5)*0.7)/3.0,0,1),11,x*0.24,DEEP.darkened(0.5),AZURE if i%2 else PALE,alpha)
-			for i in 3: a.loop(c,ground,(80+i*50)*k,12+i*5,s.age*0.05+i,WHITE if i==1 else AZURE,alpha,10-i*2)
-			for side in [-1,1]: c.fx.cut(c,ground,ground+Vector2(side*240*k,0),15,WHITE,alpha)
+			for i in 3: a.loop(c,ground,(80+i*50)*(0.5+0.5*smoothstep(-4,7,s.age-i*2)),12+i*5,s.age*0.05+i,WHITE if i==1 else AZURE,alpha,10-i*2)
+			for side in [-1,1]: a.streak(c,ground,ground+Vector2(side*240*k,0),15,WHITE,alpha)
 		3:
 			for i in 9:
 				var dir = go.rotated((i-4)*0.21)
-				c.fx.cut(c,q-dir*40,q+dir*(270-absi(i-4)*20)*k,(30-absi(i-4)*4)*(1-u*0.6),[AZURE,WHITE,DEEP][i%3],alpha)
-			fist(c,q+Vector2(30*k*face,0),go,5.6*k,alpha)
-			for i in 3: c.fx.sweep(c,q+Vector2((70+i*22)*face,0),Vector2(22+i*5,74+i*20)*k,-1.6,3.2,1,u*0.5,14-i*3,WHITE if i==0 else AZURE,alpha,0.0 if face>0 else PI)
+				a.streak(c,q-dir*40,q+dir*(270-absi(i-4)*20)*k,(28-absi(i-4)*5)*(1-u*0.75),[AZURE,WHITE,DEEP][i%3],alpha)
+			impact(a,c,q+Vector2(30*k*face,0),go,5.6*k,alpha)
+			for i in 3: a.arc(c,q+Vector2((70+i*22)*face,0),Vector2(22+i*5,74+i*20)*k,-1.6,3.2,1,u*0.5,14-i*3,WHITE if i==0 else AZURE,alpha,0.0 if face>0 else PI)

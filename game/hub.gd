@@ -192,8 +192,7 @@ func fire(at,t):
 	for i in 5:
 		var x = at.x-8+i*4
 		var h = 10+5*sin(t*0.21+i*2.1)+(6 if i==2 else 0)
-		draw_colored_polygon(PackedVector2Array([Vector2(x-3,at.y-4),Vector2(x+sin(t*0.17+i)*2,at.y-5-h),Vector2(x+4,at.y-4)]),Color("f48b39"))
-		draw_colored_polygon(PackedVector2Array([Vector2(x-1,at.y-4),Vector2(x+1,at.y-4-h*0.6),Vector2(x+2,at.y-4)]),Color("fbdf9a"))
+		art.flame(self,Vector2(x,at.y-4),h,4,t*0.16+i*1.7,1)
 	halo(at-Vector2(0,12),Color("f48b39"),34)
 	for i in 8:
 		var age = posmod(t+i*23,120)
@@ -223,7 +222,7 @@ func smithy(at,t):
 	halo(at+Vector2(-2,-9),Color("f48b39"),12)
 	for i in 4:
 		var age = posmod(t+i*30,120)
-		draw_circle(at+Vector2(5+sin(age*0.05+i)*4,-58-age*0.35),2+age*0.03,Color("7f8798",0.3*(1-age/120.0)))
+		art.cloud(self,at+Vector2(5+sin(age*0.05+i)*4,-58-age*0.35),Vector2.ONE*(10+age*0.12),Color("7f8798"),0.5*(1-age/120.0))
 
 # Practice posts under a hanging scroll.
 func dojo(at,t):

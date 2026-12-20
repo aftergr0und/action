@@ -493,7 +493,7 @@ func _draw():
 		for i in 3:
 			var age = posmod(f.time+i*13,39)/39.0
 			var puff = f.b+Vector2(g.face*(g.cfg.width*0.3+6+age*16),-minf(130,g.cfg.height*0.86)-age*9)
-			draw_circle(puff.round(),2+age*4,Color(0.92,0.96,1,0.6*(1-age)))
+			art.cloud(self,puff,Vector2(1.5,1)*(8+age*16),SILVER,0.8*(1-age))
 	if ghosts and not dead:
 		var n = 4 if slow else 2
 		for i in range(n,0,-1):
@@ -621,10 +621,7 @@ func impact(fx,age):
 		var size = (26 if fx.strong else 14)-age*3
 		for i in 4:
 			var ray = Vector2.RIGHT.rotated(i*PI/4+fx.seed*0.7)*size*(1.0 if i%2==0 else 0.5)
-			var side = ray.orthogonal().normalized()*(4 if fx.strong else 3)
-			for end in [ray,-ray]:
-				draw_colored_polygon(PackedVector2Array([at+side,at+end,at-side]),fx.color)
-				draw_colored_polygon(PackedVector2Array([at+side*0.5,at+end*0.65,at-side*0.5]),Color.WHITE)
+			art.streak(self,at-ray,at+ray,9 if fx.strong else 5,fx.color,1-age*0.12)
 		halo(at,fx.color,size*1.3)
 	for i in (12 if fx.strong else 7):
 		var angle = sin(i*12.9+fx.seed)*0.95
@@ -674,7 +671,7 @@ func feedback():
 				var path = PackedVector2Array()
 				for i in 9:
 					path.append(Vector2(at.x+sin(i*2.6+at.x)*9*(1-i/8.0),36+(at.y-36)*i/8.0))
-				draw_polyline(path,Color("26324b"),6)
+				art.ribbon(self,path,11,SKY,SILVER,1-age/12.0)
 				draw_polyline(path,Color.WHITE if age<5 else SILVER,3)
 				lights.append([path,Color(SILVER,0.3*(1-age/12.0)),12])
 			"evade": caption(f.p-Vector2(0,68),"완벽 회피",JADE)
@@ -711,7 +708,7 @@ func feedback():
 						draw_arc(at,r,0,TAU,56,INK,4)
 					draw_arc(at,r,0,TAU,56,Color(c,1-age/18.0),3 if perfect else 2)
 					if perfect:
-						draw_arc(at,r+4,0,TAU,56,Color(GOLD,0.63),1)
+						art.arc(self,at,Vector2.ONE*(r+4),age*0.22,5.6,1,0,7,GOLD,1-age/16.0)
 					halo(at,c,13)
 					T.star(self,at,c,maxi(2,11-age))
 				caption(at-Vector2(0,43),"패링!" if perfect else "방어",c)

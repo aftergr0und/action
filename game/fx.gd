@@ -193,8 +193,8 @@ func trail(c):
 			var qa = q[0].lerp(q[1],1-(1-t*0.8)*pow(wide,1.3)*0.9)
 			if (q[1]-p[1]).length()>70: continue
 			quad(c,[pa,p[1],q[1],qa],Color(item.c,0.04*show),Color(item.c,0.9*show))
-			c.draw_line(p[1]+(p[1]-pa).normalized(),q[1]+(q[1]-qa).normalized(),Color(INK,0.55*show),2)
-			quad(c,[pa.lerp(p[1],0.72),p[1],q[1],qa.lerp(q[1],0.72)],Color(WHITE,0.25*show),Color(WHITE,show))
+			c.draw_line(p[1]+(p[1]-pa).normalized(),q[1]+(q[1]-qa).normalized(),Color(item.c,0.20*show),3)
+			quad(c,[pa.lerp(p[1],0.72),p[1],q[1],qa.lerp(q[1],0.72)],Color(WHITE,0.04*show),Color(WHITE,show))
 			c.lights.append([PackedVector2Array([pa,p[1],q[1],qa]),PackedColorArray([Color(item.c,0),Color(item.c,0.16*show),Color(item.c,0.16*show),Color(item.c,0)])])
 
 func quad(c,points,near,far):
@@ -271,7 +271,7 @@ func back(c):
 		var fade = minf(1,(m.life-m.age)/50.0)
 		if m.kind=="scorch":
 			c.draw_set_transform(m.p+Vector2(0,3),0,Vector2(1,0.16))
-			c.draw_circle(Vector2.ZERO,m.size,Color(INK,0.5*fade))
+			c.art.cloud(c,Vector2.ZERO,Vector2.ONE*m.size*2.6,INK,0.86*fade)
 			c.draw_set_transform(Vector2.ZERO)
 		for line in m.lines:
 			var points = PackedVector2Array()
@@ -291,19 +291,21 @@ func front(c):
 		var t = float(r.age)/r.life
 		var size = r.r*(1-pow(1-t,3))
 		c.draw_set_transform(r.p.round(),0,Vector2(1,r.flat))
-		c.draw_arc(Vector2.ZERO,maxf(1,size),0,TAU,48,Color(INK,0.5*(1-t)),r.w*(1-t)+2)
-		c.draw_arc(Vector2.ZERO,maxf(1,size),0,TAU,48,Color(r.c,1-t*t),maxf(1,r.w*(1-t)))
+		c.draw_arc(Vector2.ZERO,maxf(1,size),0,TAU,64,Color(r.c,0.18*(1-t)),r.w*(1-t)+5)
+		c.draw_arc(Vector2.ZERO,maxf(1,size),0,TAU,64,Color(r.c,1-t*t),maxf(1,r.w*(1-t)))
 		c.draw_set_transform(Vector2.ZERO)
 	for b in bits:
 		var t = float(b.age)/b.life
 		var at = b.p.round()
 		match b.kind:
-			"smoke": c.draw_circle(at,1.5+b.size*(0.6+t*1.6),Color(b.c,0.5*(1-t)))
+			"smoke": c.art.cloud(c,at,Vector2(1.4,1)*(6+b.size*(2+t*5)),b.c,0.76*(1-t))
 			"chip":
 				c.tile(at.x-1,at.y-1,b.size+1,b.size+1,INK)
 				c.tile(at.x,at.y,b.size,b.size,Color(b.c,minf(1,2-2*t)))
 			"ember","mote":
-				c.tile(at.x,at.y,b.size,b.size,Color(b.c,1-t*0.7 if b.kind=="ember" else 0.3+t*0.7))
+				var fade = 1-t*0.7 if b.kind=="ember" else 0.3+t*0.7
+				c.art.streak(c,at-b.v*1.6,at+b.v*0.4,b.size*1.5,b.c,fade)
+				c.tile(at.x,at.y,1,1,Color(b.c,fade))
 				c.lights.append([at,2.0+b.size*0.6,Color(b.c,0.14)])
 			"arc":
 				var side = b.v.orthogonal().normalized()*4
@@ -314,63 +316,11 @@ func front(c):
 		var t = 1-float(s.age)/s.life
 		c.lights.append(["soft",s.p,s.r*(0.8+0.3*t),Color(s.c,0.6*t)])
 
-# Blade arc: thick in the middle, thin at both ends, solid at the edge and clear inside.
 func sweep(c,o,r,start,turn,head,tail,width,tint,alpha=1.0,tilt=0.0):
-	if head-tail<0.03 or alpha<=0.02:
-		return
-	var n = 18
-	width = minf(width,absf(r.y)*1.1)
-	var edge = PackedVector2Array()
-	var normal = PackedVector2Array()
-	var thick = PackedFloat32Array()
-	for i in n+1:
-		var u = float(i)/n
-		var a = start+turn*lerpf(tail,head,u)
-		var d = (Vector2(cos(a),sin(a))*r).rotated(tilt)
-		edge.append(o+d)
-		# True outward direction, so flat spins stay as thick in front as at the sides.
-		normal.append((Vector2(cos(a)*r.y,sin(a)*r.x)*signf(r.x*r.y)).normalized().rotated(tilt))
-		thick.append(width*sin(PI*pow(u,1.5)))
-	var shade = Color(INK,0.5*alpha)
-	var clear = Color(tint,0)
-	for i in n:
-		var u = float(i+1)/n
-		var p = edge[i]
-		var q = edge[i+1]
-		var np = normal[i]
-		var nq = normal[i+1]
-		var tp = thick[i]
-		var tq = thick[i+1]
-		c.draw_primitive(PackedVector2Array([p+np*1.5,q+nq*1.5,q-nq*tq*0.7,p-np*tp*0.7]),PackedColorArray([shade,shade,shade,shade]),PackedVector2Array())
-		var body = Color(tint,(0.45+0.55*u)*alpha)
-		c.draw_primitive(PackedVector2Array([p,q,q-nq*tq,p-np*tp]),PackedColorArray([body,body,Color(tint,0.12*alpha),Color(tint,0.12*alpha)]),PackedVector2Array())
-		var core = Color(WHITE,u*alpha)
-		c.draw_primitive(PackedVector2Array([p,q,q-nq*tq*0.22,p-np*tp*0.22]),PackedColorArray([core,core,core,core]),PackedVector2Array())
-		# The glow swells and thins with the blade.
-		var glow = Color(tint,0.34*u*alpha)
-		c.lights.append([PackedVector2Array([p,q,q+nq*tq*0.7,p+np*tp*0.7]),PackedColorArray([glow,glow,clear,clear])])
-		c.lights.append([PackedVector2Array([p,q,q-nq*tq*1.1,p-np*tp*1.1]),PackedColorArray([glow,glow,clear,clear])])
-	# Loose hairs of light beside the main arc.
-	for k in 2:
-		var hair = PackedVector2Array()
-		for i in range(4+k*3,n+1):
-			hair.append((edge[i]+normal[i]*([4.0,-1.35*width][k])).round())
-		c.draw_polyline(hair,Color(tint,0.55*alpha),1)
+	c.art.arc(c,o,r,start,turn,head,tail,width,tint,alpha,tilt)
 
-# A straight cut, pointed at both ends.
 func cut(c,a,b,width,tint,alpha=1.0):
-	if width<0.4 or alpha<=0.02:
-		return
-	var mid = a.lerp(b,0.62)
-	var side = (b-a).normalized().orthogonal()
-	for part in [[width+3,Color(INK,0.5*alpha)],[width,Color(tint,alpha)],[width*0.45,Color(WHITE,alpha)]]:
-		var s = side*part[0]/2
-		var k = PackedColorArray([part[1],part[1],part[1],part[1]])
-		c.draw_primitive(PackedVector2Array([a,mid+s,b,mid-s]),k,PackedVector2Array())
-	var wide = side*(width*1.6+4)
-	var glow = Color(tint,0.4*alpha)
-	for s in [-1,1]:
-		c.lights.append([PackedVector2Array([a,mid,b,mid+wide*s]),PackedColorArray([glow,glow,glow,Color(tint,0)])])
+	c.art.streak(c,a,b,width,tint,alpha)
 
 func paint(c,s):
 	var t = clampf(float(s.age+1)/s.active,0,1)
@@ -546,9 +496,7 @@ func paint(c,s):
 							continue
 						var foot = ground+Vector2(x,0)
 						var peak = foot+Vector2(side*5,-high)
-						c.draw_colored_polygon(PackedVector2Array([foot-Vector2(8,0),peak-Vector2(0,2),foot+Vector2(8,0)]),INK)
-						c.draw_colored_polygon(PackedVector2Array([foot-Vector2(5,0),peak,foot+Vector2(4,0)]),STONE)
-						c.draw_line(foot+Vector2(2,0),peak,FIRE,2)
+						c.art.shard(c,foot,high,7,side*5,STONE,FIRE,1-out)
 						c.lights.append([foot,peak,Color(FIRE,0.3*(1-out)),9])
 						if live and s.age==int(i*1.3)+1:
 							spray(foot,Vector2(side*0.4,-1),5,5,0.5,STONE,"chip",30)

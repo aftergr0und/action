@@ -1,5 +1,7 @@
 extends RefCounted
 
+static var brush = preload("res://fx_brush.gd").new()
+
 const COLORS = {"red":Color("e83b3b"), "purple":Color("a23be8"), "yellow":Color("fbe14d"),
 	"blue":Color("4da6fb"), "green":Color("4de86b"), "white":Color.WHITE}
 
@@ -91,7 +93,7 @@ static func zone(canvas,item,tick):
 				# Thick jets from the grating, tinted with the warning green.
 				for i in 16:
 					var age_ = posmod(tick*3+i*23,60)/60.0
-					canvas.draw_circle(Vector2(r.position.x+r.size.x*(0.12+0.76*fposmod(i*0.37,1))+4*sin(tick*0.1+i),r.end.y-r.size.y*age_),3+8*age_,Color(c.lerp(Color.WHITE,0.55),0.42*(1-age_)))
+					brush.cloud(canvas,Vector2(r.position.x+r.size.x*(0.12+0.76*fposmod(i*0.37,1))+4*sin(tick*0.1+i),r.end.y-r.size.y*age_),Vector2(1,1.4)*(13+27*age_),c.lerp(Color.WHITE,0.55),0.7*(1-age_))
 		return
 	if item.has("drop"):
 		var x = r.get_center().x
@@ -122,6 +124,7 @@ static func zone(canvas,item,tick):
 				var lean = (i-1)*4
 				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-5,r.end.y),Vector2(x+lean,r.end.y-high-3),Vector2(x+5,r.end.y)]),Color("2e222f"))
 				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-3,r.end.y),Vector2(x+lean,r.end.y-high),Vector2(x+3,r.end.y)]),c)
+				brush.streak(canvas,Vector2(x,r.end.y),Vector2(x+lean,r.end.y-high),7,c)
 				canvas.draw_line(Vector2(x,r.end.y),Vector2(x+lean,r.end.y-high),Color.WHITE)
 			return
 		"flame":
@@ -138,7 +141,7 @@ static func zone(canvas,item,tick):
 					left_.append(mid-Vector2(half,0))
 					right_.append(mid+Vector2(half,0))
 				for i in 12:
-					canvas.draw_primitive(PackedVector2Array([left_[i],right_[i],right_[i+1],left_[i+1]]),PackedColorArray([k[2],k[2],k[2],k[2]]),PackedVector2Array())
+					canvas.draw_primitive(PackedVector2Array([left_[i],right_[i],right_[i+1],left_[i+1]]),PackedColorArray([Color(k[2],0.28),Color(k[2],0.28),k[2],k[2]]),PackedVector2Array())
 			return
 		"current":
 			canvas.draw_rect(r,Color(c,0.5))
@@ -153,7 +156,8 @@ static func zone(canvas,item,tick):
 	for i in steps+1:
 		points.append(Vector2(r.get_center().x+sin(i*9.1+tick*1.7)*r.size.x*0.3*(1 if i<steps else 0),r.position.y+r.size.y*i/steps).round())
 	canvas.draw_rect(r,Color(c,0.25))
-	canvas.draw_polyline(points,c,7)
+	brush.ribbon(canvas,points,10,c,Color.WHITE,0.68)
+	canvas.draw_polyline(points,c,5)
 	canvas.draw_polyline(points,Color.WHITE,3)
 	for i in range(1,points.size()-1,2):
 		var way = 1 if (i+tick/2)%2 else -1
@@ -261,7 +265,7 @@ static func shot(canvas,item,tick):
 	if look=="lantern" or look=="orb":
 		for i in range(5,0,-1):
 			var p = at-v*i*1.5+dir.orthogonal()*sin(tick*0.5+i*1.1)*i*0.45
-			canvas.draw_circle(p.round(),maxf(1,r*(1-i*0.15)),Color(c,0.34-i*0.05))
+			brush.cloud(canvas,p,Vector2.ONE*r*(3-i*0.4),c,0.58-i*0.09)
 	match look:
 		"dart":
 			canvas.draw_line(at-dir*9,at+dir*5,dark,4)
@@ -288,6 +292,7 @@ static func shot(canvas,item,tick):
 				var x = at.x-f*(i*11-8)
 				var high = (26-i*5)*(0.7+0.3*absf(sin(tick*0.9+i*2)))
 				var y = item.rect.end.y+1
+				brush.cloud(canvas,Vector2(x,y-high*0.25),Vector2(24,high*1.5),c,0.6)
 				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-7,y),Vector2(x+f*5,y-high-3),Vector2(x+7,y)]),dark)
 				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-5,y),Vector2(x+f*4,y-high),Vector2(x+4,y)]),c if i else c.lerp(Color.WHITE,0.4))
 		"sword","scythe":
@@ -323,10 +328,10 @@ static func shot(canvas,item,tick):
 			canvas.draw_circle(at,r+3,dark)
 			canvas.draw_circle(at,r+1,c)
 			canvas.draw_circle(at,r*0.5,Color.WHITE)
-			for i in 4: canvas.draw_circle(at-v*(i+1)*1.6,r*(0.8-i*0.16),Color(c,0.4-i*0.08))
+			brush.streak(canvas,at-v*7,at-v,r,c,0.6)
 		"missile":
 			var side = dir.orthogonal()
-			for i in range(5,0,-1): canvas.draw_circle(at-dir*(r+i*5)+side*sin(tick*0.6+i)*2,1+i*0.9,Color(0.88,0.91,0.9,0.5-i*0.08))
+			for i in range(5,0,-1): brush.cloud(canvas,at-dir*(r+i*5)+side*sin(tick*0.6+i)*2,Vector2.ONE*(7+i*2),Color("e0e8e5"),0.64-i*0.1)
 			for k in [[r+2.5,dark],[r,c]]:
 				canvas.draw_colored_polygon(PackedVector2Array([at+dir*(k[0]+5),at+dir*2+side*k[0]*0.75,at-dir*k[0]+side*k[0]*0.75,at-dir*(k[0]+3)+side*k[0]*1.2,at-dir*(k[0]+3)-side*k[0]*1.2,at-dir*k[0]-side*k[0]*0.75,at+dir*2-side*k[0]*0.75]),k[1])
 			canvas.draw_line(at-dir*r*0.6,at+dir*r,Color.WHITE,2)

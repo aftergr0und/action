@@ -1,5 +1,7 @@
 extends Node2D
 
+var brush = preload("res://fx_brush.gd").new()
+
 const INK = Color("2e222f")
 const SILVER = Color("c7dcd0")
 const GOLD = Color("fbb954")
@@ -177,7 +179,7 @@ func particles(at,age,n,c,kind):
 		match kind:
 			"dust","slam":
 				p = at+Vector2(ray.x*(age+3)*speed,-absf(ray.y)*age*0.85)
-				draw_circle(p.round(),maxf(1,4-age*0.23),Color(c,0.6))
+				brush.cloud(self,p,Vector2(1.5,1)*(10+age*0.48),c,0.62*maxf(0,1-age/19.0))
 			"rust","hurt":
 				p.y += age*age*0.1
 				draw_line(p.round(),(p+ray*3).round(),c,1+i%3)
