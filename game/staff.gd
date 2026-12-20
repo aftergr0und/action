@@ -216,6 +216,9 @@ func planted():
 	return 0
 
 func pose(f,guarding,moving):
+	if not move and f.grounded and (guarding or f.guard>=0):
+		# The parry flicks the lower end up from the floor.
+		return Motion.P.beyond(PAIRS.t2[0],PAIRS.t2[1 if guarding else 2],1.0 if guarding else smoothstep(0,7,f.time-f.guard+2))
 	if not move: return Motion.idle(f,guarding,moving,READY,"staff")
 	var keys = PAIRS[move]
 	var k = age-stats.wind
