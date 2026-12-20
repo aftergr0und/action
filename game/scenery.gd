@@ -187,3 +187,79 @@ static func clocktower(c,f):
 		var x = posmod(i*83+int(t*(0.1+i%3*0.07)),500)-10
 		var y = 230-posmod(i*47+t*(0.2+i%4*0.12),190)
 		c.tile(x,y,1+i%2,1+i%2,Color("ffb45e",0.18+0.2*sin(t*0.06+i*2)) if g.phase>=2 or i%3==0 else Color("e8d7b0",0.25))
+
+# The garden bridge under a moon that fills as the fight goes on.
+static func moonbridge(c,f):
+	var t = f.time
+	var pan = f.p.x-240
+	var far = roundf(-pan*0.02)
+	var near = roundf(-pan*0.08)
+	var phase = mini(3,f.boss.phase)
+	for i in 14: c.tile(-10,30+i*15,500,15,Color("12132b").lerp(Color("39406e"),i/14.0))
+	for i in 44:
+		c.tile(posmod(i*97,480)+far,40+(i*53)%110,1,1,Color("dfe9ff",0.25+0.3*absf(sin(t*0.02+i*1.7))))
+	# New, half, full: the dark disc slides off the bright one.
+	var moon = Vector2(240+far,104)
+	for k in 4: c.draw_circle(moon,80-k*7,Color("9fb4ea",0.035+0.02*phase))
+	c.draw_circle(moon,52,Color("20234a"))
+	var lit = PackedVector2Array()
+	var rim = [0.58,-0.05,-1.0][phase-1]
+	for i in 33:
+		var a = -PI/2+i*PI/32
+		lit.append(moon+Vector2(cos(a),sin(a))*50)
+	for i in 33:
+		var a = PI/2-i*PI/32
+		lit.append(moon+Vector2(cos(a)*50*rim,sin(a)*50))
+	c.draw_colored_polygon(lit,Color("b9c8ee"))
+	var spots = [[26,-14,7],[32,14,5],[14,30,6],[-14,-20,9],[-24,12,7],[4,2,5]]
+	for k in spots:
+		if k[0]>50*rim: c.draw_circle(moon+Vector2(k[0],k[1]),k[2],Color("9fb0dd"))
+	for i in 7:
+		var x = posmod(i*91+int(t*(0.05+i%3*0.03)),600)-60
+		c.tile(x,70+(i*37)%70,70+(i*23)%40,5,Color("2a2f5c",0.5))
+	# Far hills, a pagoda, garden trees.
+	for i in 10:
+		c.draw_circle(Vector2(i*58-16+far,214),34+(i*17)%22,Color("232650"))
+	var px = 66+near
+	for i in 4:
+		c.tile(px-14+i*2,206-i*22,28-i*4,16,Color("1a1b3a"))
+		c.draw_colored_polygon(PackedVector2Array([Vector2(px-26+i*4,206-i*22),Vector2(px-14+i*3,197-i*22),Vector2(px+14-i*3,197-i*22),Vector2(px+26-i*4,206-i*22)]),Color("151632"))
+		c.tile(px-3,209-i*22,6,7,Color("f2c98a",0.5))
+	for side in [-1,1]:
+		var root = Vector2(240+side*(206)+near,232)
+		for k in 5: c.draw_line(root+Vector2(-side*k*k*2.4,-k*23),root+Vector2(-side*(k+1)*(k+1)*2.4,-(k+1)*23),Color("17172f"),9-k)
+		for layer in 3:
+			for i in 16:
+				var q = root+Vector2(-side*(4+i*6.3),-112-22*sin(i*0.2+0.3)+((i*37)%17)-layer*5+sin(t*0.02+i))
+				c.draw_circle(q.round(),[12,8,3][layer]+(i*7)%4,[Color("3f3560"),Color("5d4878"),Color("8a6694")][layer])
+	# Pond below, with the moon broken on it.
+	for i in 6:
+		c.tile(-10,207+i*4,500,3,Color("2b3366",0.8))
+		c.tile(moon.x-30+(i*13)%21+3*sin(t*0.05+i),207+i*4,46-(i*11)%26,1,Color("b9c8ee",0.5))
+	c.tile(0,36,480,195,Color("1b1d40",0.22))
+	# Paper lanterns on cords: the chain sickle's anchors.
+	for k in f.cfg.anchors.size():
+		var spot = f.cfg.anchors[k]
+		var at = Vector2(spot[0],spot[1])
+		c.draw_line(Vector2(at.x-60,36),at-Vector2(0,10),Color("15162f"),1)
+		c.draw_line(Vector2(at.x+60,36),at-Vector2(0,10),Color("15162f"),1)
+		c.tile(at.x-6,at.y-9,12,17,Color("15162f"))
+		c.tile(at.x-5,at.y-7,10,13,Color("c98a6a"))
+		c.tile(at.x-3,at.y-5,6,9,Color("f6d9a0"))
+		c.draw_line(at+Vector2(0,8),at+Vector2(sin(t*0.04+k)*2,15),Color("b25a6a"),1)
+		c.halo(at,Color("f6c98a"),13)
+	if phase==3: c.tile(0,30,480,201,Color("6c5ab8",0.10+0.03*sin(t*0.05)))
+	# The bridge: rail behind, planks under foot.
+	c.tile(-10,201,500,4,Color("3a2a4a"))
+	c.tile(-10,201,500,1,Color("8d6f8e"))
+	c.tile(-10,215,500,2,Color("2d2140"))
+	for i in 9:
+		c.tile(i*60-4,194,8,38,Color("3a2a4a"))
+		c.tile(i*60-4,194,2,38,Color("6e5474"))
+		c.tile(i*60-6,191,12,4,Color("8d6f8e"))
+	ground(c,f,Color("a58bb0"),Color("4d3f60"),Color("221c34"))
+	shadows(c,f)
+	for i in 34:
+		var x = posmod(i*61-int(t*(0.35+i%3*0.15)),500)-10
+		var y = 40+posmod(i*47+int(t*(0.4+i%4*0.12)),194)
+		c.tile(x+roundf(5*sin(t*0.03+i)),y,2,1+i%2,Color("f4a9c8",0.55) if i%3 else Color("dfe9ff",0.4))

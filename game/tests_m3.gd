@@ -303,6 +303,75 @@ func orgon():
 	f.receive(f.boss.cfg.beats.smash)
 	check(is_equal_approx(100-f.hp,21*f.boss.mod.damage*0.6) and f.plate_until==0,"a heavy hit shields the next blow, once")
 
+func serin():
+	# The duel: "good" lists which of the six are parried perfectly.
+	var duel = func(good,resist=1.0,before=0.0):
+		var f = fight(4)
+		use(f,"검무 결투")
+		f.boss.meter = before
+		f.b.x = f.p.x+55
+		var peak = 0.0
+		var answered = ""
+		for i in 420:
+			var g = f.boss
+			var n = int(g.id.right(1)) if g.id.begins_with("dance") else 0
+			var act_ = n in good and g.warn==5 and answered!=g.id
+			if act_: answered = g.id
+			f.immune_until = 0 if n in good else f.time+9
+			f.hp = 100
+			f.step({"parry":true} if act_ else {})
+			peak = maxf(peak,g.meter/g.limit)
+			if g.stun: return [f,1.0,true]
+			if g.id=="" and i>60 and g.gap>0: break
+		return [f,peak,false]
+	var all = duel.call([1,2,3,4,5,6])
+	check(all[2] and all[0].parries==6,"six perfect parries break her balance at once")
+	var none = duel.call([])
+	check(not none[2] and none[1]<0.02,"no parry, no stagger")
+	var half = duel.call([1,3,5])
+	check(not half[2] and absf(half[1]-0.5)<0.12,"three of six give about half (%.2f)" % half[1])
+	var five = duel.call([1,2,3,4,5])
+	check(not five[2] and five[1]>half[1]+0.2,"five give more, but not the break (%.2f)" % five[1])
+	var late = duel.call([2,3,4,5,6],1.0,40.0)
+	check(late[2] and late[0].boss.steps.size()==6,"on an already strained balance five are enough, but only when the dance ends")
+
+	for i in 20:
+		var f = fight(4)
+		use(f,"분신 교차")
+		f.boss.pattern = f.boss.pattern.duplicate()
+		f.boss.pattern.beats = ["cross"]
+		f.boss.pattern.gap = 999
+		f.step()
+		var g = f.boss
+		if g.decoys.size()!=1 or not g.fake.has_area() or signf(f.b.x-f.p.x)==signf(g.decoys[0].x-f.p.x):
+			check(false,"two of her, one on each side")
+		for k in 80: f.step()
+		if f.hits!=1: check(false,"only the true one cuts (%d)" % f.hits)
+	var source = FileAccess.get_file_as_string("res://serin.gd")
+	check("T.paint(canvas,\"red\",fake,20" in source,"the false one never turns white")
+
+	var f = fight(4)
+	use(f,"그림자 베기")
+	f.step()
+	var spot = f.boss.target
+	for i in 30: f.step()
+	check(f.b.x==spot and f.boss.warn>9,"she steps out where the shadow lay, before the flash")
+
+	# Moon silk: a perfect parry sharpens the blade and sends a double after it.
+	f = fight(4)
+	f.gear.echo = 18
+	f.gear.moon = 0.1
+	f.b.x = f.p.x+50
+	f.shine()
+	var hp = f.boss.hp
+	f.boss.gap = 99
+	for i in 14: f.step()
+	check(f.boss.hp<hp and f.moon_until>f.time,"the double cuts a moment later")
+	hp = f.boss.hp
+	f.shine()
+	for i in 14: f.step()
+	check(f.boss.hp==hp,"but not twice in a row")
+
 # Plays one attack string over and over; returns the hits taken in 25 seconds.
 func exposure(boss,beats,bot,slot=0):
 	var hits = 0
@@ -422,13 +491,13 @@ func witch_tricks():
 	check(f.bound_until==0,"a dodge breaks it")
 
 func rigs():
-	for boss in [1,2]:
+	for boss in [1,2,4]:
 		var f = fight(boss,"hard")
 		var g = f.boss
 		var rig = g.create_rig()
 		var states = [func(): pass,func(): g.stun = 9,func(): g.roar = 9,func(): g.reel = 9]
 		for id in g.cfg.beats:
-			if id not in ["spark","wisp","mirror","throw_back","spring"]:
+			if id not in ["spark","wisp","mirror","throw_back","spring","fullmoon"]:
 				states.append(func():
 					g.id = id
 					g.beat = g.cfg.beats[id]
@@ -482,7 +551,7 @@ func endings():
 
 # Every weapon move and boss beat owns a drawn effect, and particles stay under their cap.
 func effects_cover():
-	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")
+	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")+FileAccess.get_file_as_string("res://serin_fx.gd")
 	for slot in range(4,Loadout.TYPES.size()): source += FileAccess.get_file_as_string("res://%s_fx.gd" % preload("res://profile.gd").G.weapons.keys()[slot])
 	for slot in Loadout.TYPES.size():
 		for id in Loadout.TYPES[slot].new().config.moves:
@@ -491,7 +560,7 @@ func effects_cover():
 	for boss in Loadout.BOSSES.size():
 		for id in Loadout.BOSSES[boss].new("hard").cfg.beats:
 			var key = preload("res://poses.gd").attack(id,0) if boss==0 else ("bite" if id in ["bite2","bite3"] else id)
-			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","spring"],"effect for beat "+id)
+			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","spring","fullmoon"],"effect for beat "+id)
 	var fx = preload("res://fx.gd").new()
 	for i in 50:
 		fx.spray(Vector2.ZERO,Vector2.UP,40,5,1,Color.WHITE)
@@ -508,7 +577,7 @@ func poses_cover():
 		var g = a.f.boss
 		g.intro = 0
 		for id in g.cfg.beats:
-			if id in ["spark","wisp","mirror","throw_back","spring"]:
+			if id in ["spark","wisp","mirror","throw_back","spring","fullmoon"]:
 				continue
 			for warn in [20,0]:
 				g.id = id
@@ -528,6 +597,7 @@ func _init():
 	iella()
 	volkar()
 	orgon()
+	serin()
 	for id in Loadout.Profile.G.bosses:
 		check(preload("res://music.gd").TUNES.has(id) and Loadout.Profile.G.grading.has(id) and Loadout.Profile.G.families.has(id) and preload("res://rig.gd").AURA.has(id) and preload("res://menus.gd").FAMILY.has(id),"everything a boss needs "+id)
 	variety()

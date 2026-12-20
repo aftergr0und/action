@@ -14,7 +14,7 @@ const DIM = Color("a3a6bd")
 const SKY = Color("8fc1d8")
 const CARD = Rect2(208,37,260,184)
 const ROWS = 8
-const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e")}
+const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e"),"serin":Color("b9c8ff")}
 const GOLD = Color("fbb954")
 const UP = Color("8fd68a")
 const DOWN = Color("ef7a6d")
@@ -330,7 +330,7 @@ func anvil(id):
 
 # --- Drawing. Every clickable place is registered while it is drawn.
 static func icon(o,id,at,r=5):
-	var base = {"steel":Color("a7b4bd"),"garon":Color("b7714a"),"iella":Color("9a86b8"),"volkar":Color("7fb3bf"),"orgon":Color("c9974a")}[id.rstrip("123")]
+	var base = {"steel":Color("a7b4bd"),"garon":Color("b7714a"),"iella":Color("9a86b8"),"volkar":Color("7fb3bf"),"orgon":Color("c9974a"),"serin":Color("8f9fe0")}[id.rstrip("123")]
 	match int(P.G.materials[id].grade):
 		0:
 			o.draw_colored_polygon(PackedVector2Array([at+Vector2(-r,r-1),at+Vector2(-1,-r),at+Vector2(r,-1),at+Vector2(2,r)]),INK)

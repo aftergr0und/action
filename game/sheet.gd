@@ -82,7 +82,7 @@ func _init():
 	knight.call(Pose.fall(Pose.KNIGHT,8))
 	save(folder+"/garon.png",cells,5)
 	cells.clear()
-	for kind in ["garon","iella","volkar"]:
+	for kind in preload("res://profile.gd").G.bosses:
 		for slot in preload("res://loadout.gd").TYPES.size():
 			var id = preload("res://profile.gd").G.weapons.keys()[slot]
 			var w = preload("res://loadout.gd").TYPES[slot].new()
@@ -100,14 +100,14 @@ func _init():
 		for pair in all.PAIRS.values():
 			for p in pair: add.call(p)
 		save(folder+"/"+type.resource_path.get_file().get_basename()+".png",cells,7)
-	for kind in 2:
+	for kind in 3:
 		cells.clear()
-		var g = [preload("res://iella.gd"),preload("res://volkar.gd")][kind].new("hard")
+		var g = [preload("res://iella.gd"),preload("res://volkar.gd"),preload("res://serin.gd")][kind].new("hard")
 		g.intro = 0
 		use.rig = g.create_rig()
 		var snap = func(moving,death):
 			use.rig.bake(g.pose(f,moving,death),0,0,false,false)
-			cells.append(cell(use.rig,Vector2i(170,120) if kind else Vector2i(110,110)))
+			cells.append(cell(use.rig,Vector2i(170,120) if kind==1 else Vector2i(110,110)))
 		for t in [0,30]:
 			f.time = t
 			snap.call(false,0)
@@ -130,12 +130,12 @@ func _init():
 		g.roar = 9
 		snap.call(false,0)
 		g.roar = 0
-		if kind:
+		if kind==1:
 			g.panting = true
 			snap.call(false,0)
 		for d in [4,8]:
 			snap.call(false,d)
-		save(folder+["/iella.png","/volkar.png"][kind],cells,6 if kind else 7)
+		save(folder+["/iella.png","/volkar.png","/serin.png"][kind],cells,6 if kind else 7)
 	for id in Motion.READY:
 		cells.clear()
 		use.rig = preload("res://equipment.gd").new(id)

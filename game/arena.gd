@@ -254,6 +254,11 @@ func advance_frame(held := {}):
 				var heart_ = f.b-Vector2(0,60)
 				fx.ring(heart_,40,GOLD,12,1.0,4)
 				fx.spray(heart_,Vector2(-f.face,-0.4),14,8,0.9,GOLD)
+			"fall","step": sound_requested.emit("petal" if event=="fall" else "combo_milestone")
+			"echo":
+				var at_ = f.b-Vector2(0,minf(40,f.boss.cfg.height*0.5))
+				fx.ring(at_,34,SILVER,14,1.0,3)
+				effects.append({"kind":"echo","at":at_,"life":14,"duration":14,"dir":f.face})
 			"plated":
 				fx.ring(f.p-Vector2(0,20),26,GOLD,16,1.0,3)
 				sound_requested.emit("clank")
@@ -659,6 +664,13 @@ func feedback():
 				draw_arc(center,7,start,start+5,18,SKY,2)
 				draw_arc(center,3,start+PI,start+PI+4,12,SHADE,2)
 				particles(at,age,6,MIST,"dust")
+			"echo":
+				# The double steps through and is gone.
+				var u = age/14.0
+				var x_ = fx.dir
+				self.fx.sweep(self,at,Vector2(40*x_,30),-2.4,3.4,minf(1,0.5+u),u,13,Color("cfe0ff"),1-u)
+				self.fx.sweep(self,at,Vector2(34*x_,36),1.4,-3.2,minf(1,0.4+u),u*0.8,9,Color("9a86e8"),1-u)
+				hero.paint(self,Vector2(at.x-x_*(26-u*20),f.p.y),x_,Color(0.8,1.0,2.2,0.6*(1-u)))
 			"dust","slam": particles(at,age,14,SKY,fx.kind)
 			"hurt": particles(at,age,11,Color("b33831"),"hurt")
 			"hit","heavy":

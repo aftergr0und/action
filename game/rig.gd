@@ -17,8 +17,9 @@ const CLOTH = {
 	"garon":[[Color("5d4a48"),Color("8f7468"),Color("c2a58c")],[Color("3b3238"),Color("574748"),Color("75605a")]],
 	"iella":[[Color("3a2d55"),Color("5f4b82"),Color("9480b5")],[Color("241c36"),Color("3a2d55"),Color("54437a")]],
 	"volkar":[[Color("2c3a4c"),Color("52667a"),Color("a3b4c0")],[Color("1f2838"),Color("34435a"),Color("4b5d74")]],
-	"orgon":[[Color("6b4a2c"),Color("b1823f"),Color("eac27c")],[Color("3d2f2b"),Color("6d4f30"),Color("96703f")]]}
-const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e")}
+	"orgon":[[Color("6b4a2c"),Color("b1823f"),Color("eac27c")],[Color("3d2f2b"),Color("6d4f30"),Color("96703f")]],
+	"serin":[[Color("5f6da6"),Color("a9b9e6"),Color("eef4ff")],[Color("2f2c58"),Color("4a4785"),Color("7a78bd")]]}
+const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e"),"serin":Color("cfe0ff")}
 var wear := {}
 static var discs := {}
 var atlas = PARTS.get_image()
@@ -390,6 +391,16 @@ func helmet(head,angle):
 			stroke(at.call(-6,0),at.call(5,0),0,Color("4a352c"))
 			disc(at.call(4,-1),2.5,INK)
 			disc(at.call(4,-1),1.5,Color("ffe2a8"))
+		"serin":
+			# A long pin with a silver moon, and a veil falling behind.
+			tube(at.call(-4,-3),at.call(-10-lag*0.4,9),[2.5,1.5],INK,1)
+			tube(at.call(-4,-3),at.call(-10-lag*0.4,9),[2.5,1.5],Color("a9b9e6"))
+			stroke(at.call(-5,-4),at.call(-9-lag*0.4,6),0,Color("eef4ff"))
+			stroke(at.call(-7,-8),at.call(3,-5),1,INK)
+			stroke(at.call(-7,-8),at.call(3,-5),0,Color("e9cf8a"))
+			for i in 9:
+				var bend = -2.9+i*0.46
+				disc(at.call(-7+cos(bend)*4,-10+sin(bend)*4),1.0,Color("eef4ff"))
 
 func charm(hip):
 	var at = hip+Vector2(-5,5).rotated(spin)
@@ -409,6 +420,11 @@ func charm(hip):
 			for i in 6: disc(at+Vector2(0,2)+Vector2.RIGHT.rotated(i*TAU/6+spin)*3.5,1.0,Color("c39350"))
 			disc(at+Vector2(0,2),3.0,Color("c39350"))
 			disc(at+Vector2(0,2),1.0,INK)
+		"serin":
+			stroke(at,at+Vector2(-1-lag*0.3,10),1,INK)
+			stroke(at,at+Vector2(-1-lag*0.3,10),0,Color("f4a9c8"))
+			disc(at+Vector2(0,3),3.0,INK)
+			disc(at+Vector2(0,3),2.0,Color("eef4ff"))
 
 # Toes drop while a trailing foot is in the air and rise just before a heel strike.
 func foot_pitch(x,lift,lying):

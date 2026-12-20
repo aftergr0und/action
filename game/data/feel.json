@@ -1,5 +1,6 @@
 {
  "stops": {
+  "echo": 1,
   "j1": 3,
   "j2": 3,
   "j3": 5,
@@ -128,6 +129,7 @@
   "retreat",
   "rain",
   "rune",
+  "echo",
   "soar",
   "plunge",
   "flow",

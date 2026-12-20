@@ -344,7 +344,7 @@ func portrait(i,at,shut,width=68):
 			var rig = g.create_rig()
 			rig.bake(g.pose(f,false,0),0,0,false,false)
 			portraits.append(ImageTexture.create_from_image(rig.page))
-	var source = [Rect2(94,66,68,92),Rect2(98,66,68,92),Rect2(148,76,68,84),Rect2(94,66,68,92)][i].grow_individual((width-68)/2.0,0,(width-68)/2.0,0)
+	var source = [Rect2(94,66,68,92),Rect2(98,66,68,92),Rect2(148,76,68,84),Rect2(94,66,68,92),Rect2(98,80,68,84)][i].grow_individual((width-68)/2.0,0,(width-68)/2.0,0)
 	overlay.draw_texture_rect_region(portraits[i],Rect2((at-Vector2(width/2.0,source.size.y)).round(),source.size),source,Color(0.08,0.08,0.12) if shut else Color.WHITE)
 
 func hud():

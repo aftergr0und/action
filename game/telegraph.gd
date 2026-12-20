@@ -80,6 +80,13 @@ static func zone(canvas,item,tick):
 			for i in int(r.size.x/14):
 				var y = posmod(tick*0.6+i*17,26)
 				canvas.draw_rect(Rect2(roundf(r.position.x+i*14+5*sin(tick*0.05+i)),roundf(r.end.y-y),2,2),Color(c,1-y/26.0))
+			if item.data.get("look","")=="shadow":
+				# Hands of shadow reach out of the pool.
+				for i in int(r.size.x/9):
+					var root = Vector2(r.position.x+5+i*9,r.end.y)
+					var high = 9+7*sin(tick*0.09+i*1.9)
+					canvas.draw_line(root,root+Vector2(3*sin(tick*0.12+i),-high),Color("241f45",0.9),4)
+					canvas.draw_line(root,root+Vector2(3*sin(tick*0.12+i),-high),Color(c,0.8),1)
 			if item.data.get("look","")=="steam":
 				# Thick jets from the grating, tinted with the warning green.
 				for i in 16:
@@ -305,6 +312,13 @@ static func shot(canvas,item,tick):
 			FX.cog(canvas,at,r+2,9,turn,dark)
 			FX.cog(canvas,at,r,9,turn,c)
 			FX.cog(canvas,at,r*0.62,9,-turn,c.lerp(Color.WHITE,0.5),0.4)
+		"moon": preload("res://serin_fx.gd").flying(canvas,at,v,item.rect.size.y,tick,c)
+		"petal":
+			var spin_ = tick*0.13+at.x
+			for k in [[8.5,dark],[7.0,c],[4.0,Color("ffd9e8")]]:
+				for n in 5: canvas.draw_circle(at+Vector2.RIGHT.rotated(spin_+n*TAU/5)*k[0]*0.55,k[0]*0.46,k[1])
+			canvas.draw_circle(at,1.5,Color.WHITE)
+			for i in 3: canvas.draw_rect(Rect2((at+Vector2(4*sin(tick*0.2+i*2),-10-i*7)).round(),Vector2(2,2)),Color(c,0.7-i*0.2))
 		"weight":
 			canvas.draw_circle(at,r+3,dark)
 			canvas.draw_circle(at,r+1,c)
