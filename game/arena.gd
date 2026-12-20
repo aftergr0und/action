@@ -174,6 +174,11 @@ func advance_frame(held := {}):
 		jolt("medium" if f.weapon.level<3 else "strong",Vector2.DOWN)
 	if f.weapon.move in feel.slams and f.weapon.age==f.weapon.stats.wind+1:
 		jolt("strong" if f.weapon.move in feel.strong else "medium",Vector2.DOWN)
+	if f.time==f.landing and f.weapon.config.get("id") in ["hammer","great"]:
+		# Heavy iron comes down with its owner.
+		fx.mark(Vector2(f.p.x,f.cfg.floor),12)
+		fx.ring(Vector2(f.p.x,f.cfg.floor),34,fx.DUST,14,0.22,3)
+		for side in [-1,1]: fx.spray(Vector2(f.p.x,f.cfg.floor),Vector2(side,-0.2),7,4,0.3,fx.DUST,"smoke",24)
 	if f.time == f.roll_at or f.time == f.landing:
 		burst("dust",old_p)
 	if f.weapon.move=="flash" and f.weapon.age==f.weapon.stats.wind+1:
@@ -442,15 +447,14 @@ func _draw():
 	if not dead and w.move:
 		spin = w.spin_angle(f)
 	var face = f.face
-	var reach = 0.0
-	if w.move.begins_with("j") and w.age>w.stats.wind:
-		var recovery = maxf(0,w.age-w.stats.wind-w.stats.active)
-		reach = w.stats.reach+recovery*3
 	if w.config.has("id"):
 		hero.white_hot = w.move=="collapse"
 	hero.bare = w.get("thrown")==true
 	settle()
-	hero.bake(blend("hero",Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),[w.move,w.charging,f.guard>=0,guarding>0,hurt>0,f.grounded,f.time-f.roll_at<f.cfg.roll,f.drink_until>0,f.miss_until>f.time,w.stance_until>f.time,walking],0.3 if hurt else 0.52),f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),reach)
+	var go = Pose.carry(w) if not result and not hurt else [0.0,0.0,0.0]
+	var stance_ = blend("hero",Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),[w.move,w.charging,f.guard>=0,guarding>0,hurt>0,f.grounded,f.time-f.roll_at<f.cfg.roll,f.drink_until>0,f.miss_until>f.time,w.stance_until>f.time,walking],0.3 if hurt else 0.52)
+	hero.bake(stance_,f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),0)
+	fx.follow(self,stance_,go,spin)
 	knight.bare = g.get("unarmed")==true
 	var striking = g.id!="" and not g.warn
 	var body = g.pose(f,marching,stage if result=="승리" else 0)
@@ -494,10 +498,8 @@ func _draw():
 			hero.paint(self,pos,face,Color(0.25,2.5,2.4,0.68-i*0.12))
 	w.paint_extra(self,f)
 	if w.move!="shadow" or w.age>w.stats.wind:
-		var lift = Vector2.ZERO
-		if w.move=="d5":
-			lift.y = -roundf(14*sin(PI*minf(1,w.age/(w.stats.wind+w.stats.active))))
-		hero.paint(self,f.p+lift,face,Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else lit(f.p)*Color(1+0.22*hero.rim,1+0.22*hero.rim,1+0.22*hero.rim),f.dodge_grade()>0)
+		var lift = Vector2(roundf(go[0]*f.face),-roundf(go[1]))
+		hero.paint(self,f.p+lift,face*fx.facing(go[2]),Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else lit(f.p)*Color(1+0.22*hero.rim,1+0.22*hero.rim,1+0.22*hero.rim),f.dodge_grade()>0)
 	if dead<60:
 		fx.front(self)
 	if (w.charging or w.stance_until>f.time) and not result and not w.config.has("id"):

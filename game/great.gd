@@ -2,26 +2,26 @@ extends "res://action_weapon.gd"
 # Greatsword: nearly all of its damage sits in charged slashes, each one feeding the next.
 
 const FX = preload("res://great_fx.gd")
-const READY = [19,1,3,27,-138,9,22,11,0,-10,0]
+const READY = [19,3,-1,31,142,9,22,11,0,-10,0]
 const LIFT = [
-	[18,-2,0,31,-146,6,27,11,0,-10,0],
-	[17,-4,-3,37,-154,2,32,12,0,-11,0],
-	[16,-6,-6,40,-163,-1,34,13,0,-13,0],
-	[15,-9,-9,42,-174,-4,36,14,0,-15,0]
+	[18,-1,-8,28,-212,6,27,11,0,-10,0],
+	[17,-4,-9,36,-222,2,32,12,0,-11,0],
+	[16,-7,-9,39,-230,-1,34,13,0,-13,0],
+	[15,-10,-10,41,-240,-4,36,14,0,-15,0]
 ]
 const RAM = [13,14,5,20,-158,12,22,16,0,-13,0]
 const PAIRS = {
-	"g1":[[17,-5,-8,29,-170,0,28,9,0,-12,0],[15,9,18,20,6,10,18,15,0,-12,0]],
-	"g2":[[14,9,13,11,34,8,13,15,0,-13,0],[19,-4,5,41,-118,-1,35,9,0,-11,0]],
-	"tap":[[18,-4,-3,38,-150,2,33,10,0,-11,0],[14,9,17,15,20,10,15,15,0,-13,0]],
-	"quick":[[14,9,-9,16,168,0,18,13,0,-14,0],[14,11,20,21,-6,11,19,17,0,-15,0]],
-	"backcut":[[14,10,16,13,28,9,13,16,0,-14,0],[17,-4,-7,31,-196,0,28,10,0,-13,0]],
-	"rise":[[13,10,-6,11,146,3,14,14,0,-14,0],[21,-5,5,43,-100,-2,36,7,3,-7,9]],
-	"cleave":[[18,-5,-2,42,-140,-1,36,10,9,-7,11],[12,12,17,12,48,11,12,15,0,-14,0]],
-	"rift":[[16,-9,-9,42,-176,-4,36,14,0,-15,0],[12,14,20,9,24,13,11,18,0,-16,0]],
+	"g1":[[15,-4,-14,19,-196,-8,18,9,0,-13,0],[14,12,16,19,12,10,18,16,0,-13,0],[13,13,-7,14,160,-9,13,16,0,-9,0]],
+	"g2":[[13,12,-11,12,164,-6,12,14,0,-14,0],[18,-1,14,32,-40,8,30,11,0,-12,0],[20,-7,-8,41,-206,-4,38,10,0,-10,0]],
+	"tap":[[18,-5,-9,38,-222,-4,35,10,0,-11,0],[13,11,17,15,20,10,14,15,0,-14,0]],
+	"quick":[[14,9,-12,17,-190,-6,18,13,0,-14,0],[13,12,18,20,4,11,18,17,0,-15,0],[12,14,-6,14,156,-9,13,17,0,-12,0]],
+	"backcut":[[13,12,-9,12,160,-6,12,14,0,-14,0],[16,4,16,26,-20,9,24,14,0,-13,0],[18,-5,-9,38,-206,-4,35,11,0,-12,0]],
+	"rise":[[13,11,-11,11,162,-5,12,14,0,-14,0],[21,-4,11,41,-64,6,36,7,3,-7,9],[22,-8,-7,45,-200,-3,40,7,5,-6,10]],
+	"cleave":[[18,-6,-8,41,-228,-1,36,10,9,-7,11],[12,12,17,12,48,11,12,15,0,-14,0]],
+	"rift":[[16,-10,-9,42,-238,-4,36,14,0,-15,0],[12,14,20,9,24,13,11,18,0,-16,0]],
 	"whirl":[[15,6,-11,20,-178,-2,20,14,0,-14,0],[15,4,18,23,0,10,21,14,0,-14,0]],
 	"skyfall":[[18,-6,-5,42,-156,-3,36,9,10,-8,12],[11,13,16,9,64,11,9,16,0,-15,0]],
-	"unleash":[[15,-9,-9,42,-174,-4,36,14,0,-15,0],[12,13,20,11,18,12,12,18,0,-16,0]]
+	"unleash":[[15,-10,-10,41,-238,-4,36,14,0,-15,0],[12,13,20,11,18,12,12,18,0,-16,0]]
 }
 const SLASHES = ["slash1","slash2","slash3","apex","awake"]
 const JOINS = ["slash1","slash2","slash3","apex","awake","quick"]
@@ -39,6 +39,7 @@ var ram_until := 0
 var ram_dir := 1
 var ram_hit := []
 var now := 0
+var drag_x := 0.0
 
 func _init():
 	super("great")
@@ -206,7 +207,7 @@ func tick(f):
 func pose(f,guarding,moving):
 	if f.time<ram_until and charging: return RAM
 	if charging: return Motion.P.walk(f.time,moving,LIFT[level])
-	if not move: return Motion.idle(f,guarding,moving,READY)
+	if not move: return Motion.idle(f,guarding,moving,READY,"great")
 	var pair = PAIRS.get(move,[LIFT[level],[13-mini(level,2),9+level,17+level,13,20,11,13,16+level,0,-14,0]])
 	if move=="whirl" and age>stats.wind:
 		return Motion.turning(pair[1],(age-stats.wind)*TAU/12.0)
@@ -244,7 +245,11 @@ func paint_extra(c,f):
 				var x = sin(i*3.7+floor(f.time/5.0))*(26+level*7)
 				c.draw_rect(Rect2((ground+Vector2(x,-fposmod(f.time*1.3+i*11,34))).round(),Vector2(2,2)),tint)
 		if full: c.halo(f.p-Vector2(0,20),tint,38+4*sin(f.time*0.4))
-	elif f.time<primed_until and not move:
+	elif not move and f.grounded and absf(f.p.x-drag_x)>0.5 and f.time%4==0:
+		# The end of the slab scrapes along the ground.
+		c.fx.spray(Vector2(c.hero.world(f.p,f.face,c.hero.tip).x,f.cfg.floor),Vector2(-f.face*0.6,-1),2,3,0.6,tint,"spark",12)
+	drag_x = f.p.x
+	if f.time<primed_until and not move and not charging:
 		c.halo(c.hero.world(f.p,f.face,c.hero.tip),tint,20+4*sin(f.time*0.5))
 	if energy>=config.capacity and not move:
 		for i in 5:

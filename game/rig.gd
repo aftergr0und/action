@@ -20,6 +20,7 @@ const CLOTH = {
 	"orgon":[[Color("2c5a57"),Color("4f9a8c"),Color("a4e0c8")],[Color("3d2f2b"),Color("6d4f30"),Color("96703f")]],
 	"serin":[[Color("5f6da6"),Color("a9b9e6"),Color("eef4ff")],[Color("2f2c58"),Color("4a4785"),Color("7a78bd")]]}
 const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e"),"serin":Color("cfe0ff")}
+const PUMPS = ["dual","knuckle","sickle","bow"]
 var wear := {}
 static var discs := {}
 var atlas = PARTS.get_image()
@@ -42,6 +43,7 @@ var joints := []
 # Extra swing of scarf or cape, in pixels.
 var sway := Vector2.ZERO
 var bare := false
+var far_shoulder := Vector2.ZERO
 
 func _init(knight := false):
 	big = knight
@@ -309,6 +311,40 @@ func skirt(hip,h):
 	polygon([hip-side*3,hip+side,back+side*2-down*3],cloth[1])
 	stroke(hip+side*6+down,hip+side*7+down*5,0,cloth[2])
 
+# The shoulder of the weapon arm goes with the hand: the trunk opens on the backswing and closes as the blow lands.
+func shoulders(p,neck,hip,across):
+	var chest = neck.lerp(hip,0.2)
+	if big: return [(chest-across).round(),(chest+across*0.8).round()]
+	var open_ = clampf((p[2]-(p[5] if PUMPS.has(get("id")) else p[2]*-0.6))/22.0,-1,1)
+	return [(chest+across*(1.5*open_-0.5)).round(),(chest-across*(1.4*open_-0.4)).round()]
+
+func length():
+	return {"hammer":40,"dual":23,"great":66,"sickle":34,"knuckle":8,"bow":12}.get(get("id"),42)
+
+# A blade that would go into the ground lies along it instead.
+func edge_of(p,hand):
+	var edge = Vector2.RIGHT.rotated(deg_to_rad(p[4])+spin)
+	if not spin and edge.y>0:
+		var limit = clampf((ORIGIN.y-hand.y-2-(5 if get("id")=="great" else 0))/(53.0 if big else maxf(length(),30.0)),0,1)
+		if edge.y>limit:
+			edge = Vector2(sqrt(1-limit*limit)*signf(edge.x),limit)
+	return edge
+
+# Where hand and point of the weapon are in a pose, without drawing it.
+func ghost(p):
+	var lean = p[1]
+	var neck = point(lean,p[0]+15-absf(lean)*0.38)
+	var both = shoulders(p,neck,point(0,p[0]),Vector2(2.0,0).rotated(spin)*scale_factor)
+	var hand = reachable(both[0],point(p[2],p[3]),false)
+	var far = reachable(both[1],point(p[5],p[6]),false)
+	var out = [both[0],hand,hand+edge_of(p,hand)*length()]
+	if get("id")=="dual": out += [far,far+far_edge(both[1],far)*length()]
+	return out
+
+# The second dagger sticks out past the fist, bent back a little.
+func far_edge(shoulder,hand):
+	return (hand-shoulder).normalized().rotated(-0.5+spin*0) if hand.distance_to(shoulder)>3 else Vector2.RIGHT
+
 func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 	spin = angle
 	if t != last_tick:
@@ -329,16 +365,12 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 	var neck = point(lean,h+15-absf(lean)*(0.88 if lying else 0.38))
 	var hip = point(0,h)
 	var across = Vector2(3.5 if big else 2.0,0).rotated(spin)*scale_factor
-	var chest = neck.lerp(hip,0.2)
-	var back_shoulder = (chest+across*0.8).round()
-	var front_shoulder = (chest-across).round()
+	var both = shoulders(p,neck,hip,across)
+	var back_shoulder = both[1]
+	var front_shoulder = both[0]
 	grip = reachable(front_shoulder,point(p[2],p[3]),false)
 	off = reachable(back_shoulder,point(p[5],p[6]),false)
-	var edge = Vector2.RIGHT.rotated(deg_to_rad(p[4])+spin)
-	if not spin and edge.y>0:
-		var limit = clampf((ORIGIN.y-grip.y-2)/(53 if big else 42),0,1)
-		if edge.y>limit:
-			edge = Vector2(sqrt(1-limit*limit)*signf(edge.x),limit)
+	var edge = edge_of(p,grip)
 	var blade = 51 if big else (18 if short_blade else 40)
 	# Foreshorten the blade as the arm reaches out, keeping its tip on the combat arc.
 	if reach>0 and edge.x>0.1:
@@ -372,6 +404,10 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 			polygon([neck+lift*(1+g),neck-lift*(2+g),tail-lift*(3+g),tail+flow*(11+g)-lift*(2-lag*0.4),tail+flow*3-lift,tail+flow*(7+g)+lift*(4+lag*0.3),tail+lift*(2+g)],c)
 		stroke(neck+lift,tail+flow*6+lift*(3+lag*0.3),0,Color("ea4f36"))
 	var far_hand = support(edge,drink,sheathed)
+	# Behind the back the weapon is hidden by its owner.
+	var hidden = not big and not sheathed and not bare and get("id") not in ["knuckle","bow"] and p[2]<=0 and edge.x<0.2
+	far_shoulder = back_shoulder
+	if hidden: arm_weapon(edge)
 	limb(back_shoulder,far_hand,false,false)
 	limb(hip+across*0.35,point(p[9],2+p[10]),false,true,foot_pitch(p[9],p[10],lying))
 	limb(hip-across*0.35,point(p[7],2+p[8]),true,true,foot_pitch(p[7],p[8],lying))
@@ -420,18 +456,21 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 	if sheathed:
 		bone(grip,grip+Vector2(7,-3),1,Color("694f62"))
 		stroke(grip-Vector2(1,3),grip+Vector2(1,3),0,LIGHT)
-	elif not bare:
-		sword(edge)
-		var family = worn("weapon")
-		if family:
-			var glow = AURA[family]
-			for i in 3:
-				disc(grip.lerp(tip,0.35+i*0.25),1.0,glow)
-			disc(tip,1.5,glow)
+	elif not bare and not hidden:
+		arm_weapon(edge)
 	if texture:
 		texture.update(page)
 	else:
 		texture = ImageTexture.create_from_image(page)
+
+func arm_weapon(edge):
+	sword(edge)
+	var family = worn("weapon")
+	if family and get("id")!="great":
+		var glow = AURA[family]
+		for i in 3:
+			disc(grip.lerp(tip,0.35+i*0.25),1.0,glow)
+		disc(tip,1.5,glow)
 
 func worn(slot):
 	var id = wear.get(slot,"")

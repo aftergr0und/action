@@ -88,11 +88,9 @@ static func paint(x,c,s,arc,line,first,live,ground,r,face,o,fade,out):
 				x.flare(o+Vector2(r*0.9*face,-24),46,ROSE,7)
 				x.spray(o+Vector2(r*0.9*face,-24),Vector2(face,-0.2),12,7,0.6,ROSE)
 		"s1":
-			arc.call(0,-30,r,36,-2.4,2.9,13,ROSE)
-			arc.call(0,-30,r*0.7,25,-2.2,2.7,6,WHITE,0.2)
+			pass
 		"s2":
-			arc.call(0,-32,r,44,1.0,-3.4,14,WHITE)
-			arc.call(0,-32,r*0.75,33,0.9,-3.2,7,ROSE,0.2)
+			pass
 		"a1": lash(x,c,up,r,62,-1.7,2.5,s,out,fade,face)
 		"a2": lash(x,c,up,r,64,1.3,-2.6,s,out,fade,face)
 		"a3":

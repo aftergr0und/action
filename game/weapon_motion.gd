@@ -12,10 +12,10 @@ const READY = {
 	"bow":[20,0,15,24,15,0,25,7,0,-7,0]
 }
 const LIFT = [
-	[16,6,-7,20,-196,-12,20,14,0,-12,0],
-	[17,2,-8,29,-178,-10,27,13,0,-12,0],
-	[18,-4,-7,38,-154,-6,36,12,0,-11,0],
-	[19,-9,-6,43,-128,-4,41,11,0,-9,0]
+	[16,6,-9,20,-200,-12,20,14,0,-12,0],
+	[17,0,-10,30,-212,-10,27,13,0,-12,0],
+	[18,-5,-9,38,-222,-6,36,12,0,-11,0],
+	[19,-9,-8,42,-236,-4,41,11,0,-9,0]
 ]
 const SHOTS = {
 	"shot1":[20,3,16,32,0,-4,32,9,0,-6,0],
@@ -30,29 +30,31 @@ const SHOTS = {
 	"retreat":[14,5,13,19,-12,-3,16,9,5,-10,7]
 }
 const PAIRS = {
-	"h1":[[16,-8,-11,27,-176,3,27,6,0,-12,0],[16,9,17,21,17,11,19,15,0,-10,0]],
-	"h2":[[15,7,15,16,12,8,15,13,0,-11,0],[16,-4,-8,30,-187,1,27,6,0,-16,0]],
-	"drop":[[15,8,13,27,-57,8,24,10,9,-7,10],[13,9,10,14,17,6,13,13,0,-14,0]],
-	"quake":[[21,-2,3,42,-95,4,36,5,0,-5,0],[15,7,7,26,83,8,21,13,0,-11,0]],
-	"uplift":[[14,9,-9,11,150,4,14,14,0,-13,0],[21,-5,4,43,-108,-1,36,8,0,-8,2]],
-	"crush":[[19,-6,-5,42,-132,-2,37,8,0,-12,0],[13,9,18,14,18,11,16,15,0,-13,0]],
-	"bulwark":[[16,-5,-12,24,-170,0,28,9,0,-12,0],[14,12,21,22,2,10,20,17,0,-15,0]],
+	# Swung flat from behind until it drags its owner round; then a leap and the whole weight from above.
+	"h1":[[15,-3,-14,18,-194,-8,18,9,0,-13,0],[15,11,16,20,12,10,18,16,0,-12,0],[14,12,-7,15,160,-9,14,15,0,-9,0]],
+	"h2":[[21,-9,-8,42,-236,-4,40,8,7,-8,9],[12,12,16,13,20,11,12,15,0,-15,0]],
+	"drop":[[19,-6,-8,40,-228,-4,38,10,9,-7,10],[12,12,12,12,24,8,11,14,0,-14,0]],
+	"quake":[[21,-8,-8,44,-232,-4,42,6,0,-8,0],[13,11,10,15,66,8,13,15,0,-14,0]],
+	"uplift":[[13,11,-11,10,164,-5,10,14,0,-14,0],[21,-4,10,40,-64,6,36,8,0,-8,2],[22,-8,-7,44,-196,-3,40,8,2,-6,8]],
+	"crush":[[19,-6,-8,42,-226,-4,38,8,0,-12,0],[13,11,17,14,20,11,14,15,0,-14,0]],
+	"bulwark":[[16,-6,-13,24,-206,-4,26,9,0,-12,0],[14,12,21,22,2,10,20,17,0,-15,0]],
 	"soar":[[14,9,6,11,60,12,14,12,0,-13,0],[21,-4,9,41,-84,-9,37,4,6,-5,11]],
 	"plunge":[[16,8,16,22,40,-12,24,9,10,-9,8],[13,11,17,10,34,15,12,15,0,-14,0]],
 	"cross":[[14,9,-10,20,160,9,18,13,0,-14,0],[14,13,21,25,-12,-11,30,15,0,-16,0]],
 	"flow":[[17,3,-8,26,170,13,27,10,0,-10,0],[16,9,19,25,-24,-6,21,14,0,-12,0]],
-	"d1":[[17,-2,-4,25,-22,11,28,6,0,-9,0],[15,9,21,24,0,-8,21,14,0,-12,0]],
-	"d2":[[16,4,13,11,32,-6,31,9,0,-12,0],[17,7,-5,23,153,20,31,12,0,-8,0]],
-	"d3":[[19,-2,4,40,-123,10,12,6,0,-6,0],[16,6,17,14,36,16,37,12,0,-11,0]],
+	# One blade after the other, each in its own full circle, and the body turning under them.
+	"d1":[[17,-4,-13,27,-206,14,26,8,0,-11,0],[15,9,18,21,18,-9,27,14,0,-13,0],[14,11,-1,13,128,-13,31,14,0,-11,0]],
+	"d2":[[15,10,-9,14,150,-14,28,12,0,-12,0],[17,4,14,31,-44,16,18,13,0,-12,0],[19,-2,-9,37,-196,4,12,12,0,-10,0]],
+	"d3":[[18,-6,-11,38,-228,-12,34,8,0,-11,0],[14,12,17,18,26,15,24,15,0,-14,0],[13,14,0,11,124,2,12,15,0,-13,0]],
 	"d4":[[17,-5,-12,21,-177,13,26,7,0,-11,0],[18,4,16,31,164,-13,18,10,0,-9,0]],
-	"d5":[[22,2,9,41,-100,0,40,9,9,-7,7],[13,11,18,10,28,15,14,16,0,-14,0]],
-	"a1":[[16,5,9,29,-100,-9,16,10,7,-6,5],[17,9,19,16,32,-11,21,14,8,-9,3]],
-	"a2":[[16,-4,-9,16,144,7,27,0,9,-8,6],[19,-3,9,37,-52,13,17,8,2,-8,10]],
-	"a3":[[18,6,16,19,41,-8,21,9,11,-11,3],[15,0,-14,28,-176,18,29,13,3,-13,9]],
-	"a4":[[18,-5,-6,38,-124,12,31,3,5,-7,8],[14,10,14,10,58,20,12,13,5,-6,3]],
+	"d5":[[22,-4,-8,43,-236,-10,41,9,9,-7,9],[12,13,18,12,28,15,14,16,0,-15,0],[11,16,4,8,122,0,9,16,0,-14,0]],
+	"a1":[[16,-2,-12,28,-208,14,26,10,7,-6,5],[17,9,17,20,20,-10,28,14,8,-9,3],[16,10,0,12,126,-13,30,12,8,-9,5]],
+	"a2":[[16,9,-9,15,152,-13,28,6,9,-8,6],[18,2,14,32,-46,15,18,8,4,-8,10],[19,-3,-8,38,-198,4,13,8,4,-8,10]],
+	"a3":[[18,-5,-11,37,-226,-12,33,9,11,-11,6],[15,9,17,19,24,14,23,13,5,-13,9],[15,11,0,12,124,2,13,12,5,-13,9]],
+	"a4":[[18,-7,-9,39,-234,-11,36,5,7,-7,9],[13,11,15,12,34,13,14,13,5,-8,4],[13,12,2,9,124,-1,10,12,5,-8,4]],
 	"spin":[[14,3,10,18,-47,1,14,11,0,-14,0],[16,0,17,23,0,-16,21,9,0,-9,0]],
 	"flurry":[[14,8,-3,17,171,-6,21,10,0,-14,0],[15,11,18,26,-33,-8,16,15,0,-13,0]],
-	"shadow":[[14,-2,-9,17,158,6,23,9,4,-7,6],[19,3,13,35,-49,-13,15,7,0,-11,0]]
+	"shadow":[[14,9,-10,14,160,-12,24,9,4,-9,6],[17,5,15,30,-40,15,19,11,0,-12,0],[19,-3,-9,38,-200,3,13,10,0,-10,0]]
 }
 
 static func pose(w,f,guarding,moving):
@@ -69,7 +71,7 @@ static func pose(w,f,guarding,moving):
 		return P.mix_pose(base,target,0.35+0.65*(f.time-w.charge_at)/(w.config.air_charge if w.airborne else w.config.charge))
 	if not w.move:
 		if f.grounded and f.guard<0 and not guarding and not f.drink_until and f.time-f.roll_at>=f.cfg.roll and f.time-f.landing>=6:
-			return P.walk(f.time,moving,base)
+			return P.walk(f.time,moving,base,id)
 		return []
 	var s = w.stats
 	var age = w.age-s.wind
@@ -88,17 +90,19 @@ static func pose(w,f,guarding,moving):
 	else:
 		pair = [LIFT[w.level],[13-w.level,7+w.level,16+w.level,14,18,11,16,13+w.level,0,-12,0]]
 	var heft = 2 if id=="hammer" else 0
+	var after = pair[2] if pair.size()>2 else []
+	if after: heft = mini(heft,1)
 	if age<=0 and (w.move in ["drop","plunge","crush"] or w.move.begins_with("smash")):
 		# It hangs for a moment, then its own weight pulls it over.
 		return P.chain(pair[0],pair[1],[1.0,0.6,0.0][mini(2,-age)],[0.5,0.2,-0.08][mini(2,-age)],[0.42,0.12,-0.06][mini(2,-age)]) if s.wind>2 else pair[0]
 	if age<=0 or age>s.active:
-		return P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end,heft)
+		return P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end,heft,false,after)
 	if w.move=="crush":
 		var k = fposmod(t*2,1) if t<1 else 1.0
 		return P.mix_pose(pair[1],pair[0],sin(PI*smoothstep(0.35,1.0,k))) if t<0.5 else pair[1]
 	if id=="hammer" and w.move not in ["h1","h2","uplift"]:
 		return pair[1]
-	var p = P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end,heft)
+	var p = P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end,heft,false,after)
 	if w.move=="flow":
 		var beat = fposmod(t*s.hits*0.5,1)
 		return P.mix_pose(pair[0],pair[1],0.5-0.5*cos(TAU*beat))
@@ -111,9 +115,9 @@ static func pose(w,f,guarding,moving):
 	return p
 
 # Standing or walking with a weapon; empty while the body does something shared by all weapons.
-static func idle(f,guarding,moving,base):
+static func idle(f,guarding,moving,base,id):
 	if f.grounded and f.guard<0 and not guarding and not f.drink_until and f.time-f.roll_at>=f.cfg.roll and f.time-f.landing>=6:
-		return P.walk(f.time,moving,base)
+		return P.walk(f.time,moving,base,id)
 	return []
 
 # One swing; "hold" stays cocked until the blow falls.
@@ -122,7 +126,7 @@ static func act(w,base,pair,hold=false,heft=0):
 		var left = int(w.stats.wind)-w.age
 		# The body already turns while the blade still lags behind.
 		return P.chain(pair[0],pair[1],[1.0,0.5,0.0][mini(2,left)],[0.35,0.1,-0.1][mini(2,left)],[0.12,-0.04,-0.08][mini(2,left)]) if w.stats.wind>2 else pair[0]
-	return P.swing(base,pair[0],pair[1],w.age,w.stats.wind,w.stats.active,w.stats.end,heft)
+	return P.swing(base,pair[0],pair[1],w.age,w.stats.wind,w.stats.active,w.stats.end,heft,false,pair[2] if pair.size()>2 else [])
 
 static func turning(base,angle):
 	var p = base.duplicate()

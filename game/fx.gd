@@ -16,6 +16,7 @@ const ASH = Color("a89fbd")
 const BOLT = Color("cfe9f2")
 const STONE = Color("8a7f86")
 const DUST = Color("b9b4b8")
+const Pose = preload("res://poses.gd")
 const LINGER = 9
 const MOST = 200
 const ACCENT = {"녹슨 기사 가론":RUST,"등불 마녀 이엘라":CREAM,"천둥 짐승 볼카르":BOLT,"태엽 거신 오르곤":FIRE,"달그림자 검무희 세린":Color("cfe0ff")}
@@ -123,6 +124,82 @@ func step(a):
 	shots(f,g)
 	wind(a,f,g)
 
+# How wide a body looks while it turns on its heel.
+static func facing(turn):
+	var c = cos(turn*TAU)
+	return signf(c)*maxf(0.45,absf(c)) if c else 0.45
+
+# The blade leaves its own shape in the air: everything between the last pose and this one, measured off the real arm.
+const EDGE = {"katana":ICE,"hammer":FIRE,"dual":Color("65efd9"),"great":Color("c9ced9"),"sickle":Color("f59ac1"),"knuckle":Color("8fb8ff")}
+var ribbon := []
+var last_pose := []
+var last_go := []
+var ribbon_at := -1
+func follow(a,pose,go,spin):
+	var f = a.f
+	var w = f.weapon
+	if f.time==ribbon_at: return
+	ribbon_at = f.time
+	for item in ribbon.duplicate():
+		item.age += 1
+		if item.age>item.life: ribbon.erase(item)
+	var id = w.config.get("id","katana")
+	var before = last_pose
+	var was = last_go
+	last_pose = pose.duplicate()
+	last_go = go
+	if not EDGE.has(id) or not w.move or w.sheathed() or spin or before.size()!=pose.size() or w.get("thrown")==true: return
+	var s = w.stats
+	# Heavy heads start to fall just before they strike.
+	if w.age<=s.wind-(2 if id in ["hammer","great"] and pose[4]-before[4]>20 else 0) or w.age>s.wind+s.active+s.end*0.4: return
+	var turn = absf(pose[4]-before[4])
+	var to = go[2] if go[2]>=was[2] else 1.0
+	if turn<3 and absf(to-was[2])<0.02 and id!="knuckle": return
+	var n = clampi(ceili(turn/9.0+absf(to-was[2])*24),2,26)
+	var inner = 0.3 if id=="katana" else 0.55 if id=="great" else 0.5 if id=="dual" else 0.6 if id=="sickle" else 0.0
+	var life = 7+int(minf(5,turn/40.0))
+	for side in 2 if id=="dual" else 1:
+		var strip = []
+		for i in n+1:
+			var t = float(i)/n
+			var g = a.hero.ghost(Pose.chain(before,pose,t,t,t))
+			var hand = g[1+side*2]
+			var tip = g[2+side*2]
+			var yaw = lerpf(was[2],to,t)*TAU
+			var base = f.p+Vector2(lerpf(was[0],go[0],t)*f.face,-lerpf(was[1],go[1],t))
+			var place = func(v):
+				var d = v-a.hero.ORIGIN
+				return base+Vector2(d.x*cos(yaw)*f.face,minf(d.y+absf(d.x)*sin(yaw)*0.22,0))
+			var root = hand.lerp(tip,inner)
+			if id=="hammer": root = tip-(tip-hand).normalized()*12
+			elif id=="knuckle": root = hand+(g[0]-hand).limit_length(9)
+			strip.append([place.call(root),place.call(tip+(tip-hand).normalized()*(10 if id=="hammer" else 2))])
+		ribbon.append({"from":0.0 if w.age<=s.wind+1 and (ribbon.is_empty() or ribbon[-1].age>0 and ribbon[-1].move!=w.move) else 1.0,"move":w.move,"strip":strip,"age":0,"life":life,"c":EDGE[id]})
+
+func trail(c):
+	for item in ribbon:
+		# Thins toward the edge as it fades.
+		var t = float(item.age)/item.life
+		for i in item.strip.size()-1:
+			var p = item.strip[i]
+			var q = item.strip[i+1]
+			var u = float(i+1)/item.strip.size()
+			# A crescent: a hair at the start of the cut, the full blade at its end.
+			var wide = lerpf(item.from,1,u)
+			var show = (1-t)*(1-t*0.3)*lerpf(0.45,1,wide)
+			var pa = p[0].lerp(p[1],1-(1-t*0.8)*pow(lerpf(item.from,1,u-1.0/item.strip.size()),1.3)*0.9)
+			var qa = q[0].lerp(q[1],1-(1-t*0.8)*pow(wide,1.3)*0.9)
+			if (q[1]-p[1]).length()>70: continue
+			quad(c,[pa,p[1],q[1],qa],Color(item.c,0.04*show),Color(item.c,0.9*show))
+			c.draw_line(p[1]+(p[1]-pa).normalized(),q[1]+(q[1]-qa).normalized(),Color(INK,0.55*show),2)
+			quad(c,[pa.lerp(p[1],0.72),p[1],q[1],qa.lerp(q[1],0.72)],Color(WHITE,0.25*show),Color(WHITE,show))
+			c.lights.append([PackedVector2Array([pa,p[1],q[1],qa]),PackedColorArray([Color(item.c,0),Color(item.c,0.16*show),Color(item.c,0.16*show),Color(item.c,0)])])
+
+func quad(c,points,near,far):
+	var v = PackedVector2Array(points)
+	for tri in [[0,1,2],[0,2,3]]:
+		c.draw_primitive(PackedVector2Array(tri.map(func(i): return v[i])),PackedColorArray(tri.map(func(i): return near if i in [0,3] else far)),PackedVector2Array())
+
 # Light streams into the weapon while a boss readies an attack.
 func gather(a,f,g):
 	if g.warn<14 or g.id=="" or f.time%2:
@@ -205,6 +282,7 @@ func back(c):
 		c.knight.paint(c,t.p,t.face,Color(t.c.r*1.4,t.c.g*1.4,t.c.b*1.4,0.42*(1-float(t.age)/t.life)))
 
 func front(c):
+	trail(c)
 	for s in swings:
 		paint(c,s)
 	for r in rings:
@@ -330,15 +408,12 @@ func paint(c,s):
 	if own and own.paint(self,c,s,arc,line,first,live,ground,r,face,o,fade,out): return
 	match s.id:
 		# Katana: thin, cold, exact.
-		"j1": arc.call(0,-33,r,46,-1.95,2.75,15,ICE)
-		"j2": arc.call(0,-28,r,30,1.25,-2.2,13,ICE)
+		# The plain cuts are drawn by the blade itself (see follow).
+		"j1","j2": pass
 		"j3":
-			line.call(-14,-30,r+16,-31,9,ICE)
-			line.call(0,-38,r-6,-34,2,STEEL)
-			line.call(0,-23,r-10,-28,2,STEEL)
 			if first:
-				ring(o+Vector2(r*face,-31),15,WHITE,10)
-				spray(o+Vector2(r*face,-31),Vector2(face,0),9,6,0.4,ICE)
+				ring(ground+Vector2(r*face,-6),20,WHITE,10,0.4)
+				spray(ground+Vector2(r*face,-4),Vector2(face*0.6,-1),9,6,0.5,ICE)
 		"upper":
 			arc.call(0,-38,r,60,1.15,-3.2,18,ICE)
 			arc.call(0,-38,r*0.7,42,1.0,-2.9,8,STEEL,0.2)
@@ -443,17 +518,14 @@ func paint(c,s):
 				flare(o+Vector2(44*face,-34),120,GOLD,12)
 				spray(o+Vector2(44*face,-34),Vector2(face,0),34,10,0.8,FIRE)
 		"h1":
-			arc.call(0,-32,r,42,-2.6,3.5,22,FIRE)
 			if live: spray(o+Vector2(r*0.8*face,-20),Vector2(face,-0.3),2,3,0.8,FIRE,"ember",22)
 		"h2":
-			arc.call(0,-32,r,40,1.0,-3.8,22,FIRE)
-			if live: spray(o+Vector2(r*0.8*face,-34),Vector2(-face,-0.5),2,3,0.8,FIRE,"ember",22)
+			if first:
+				slam(ground+Vector2(44*face,0),24,DUST)
+				flare(ground+Vector2(44*face,-6),40,FIRE,8)
+				spray(ground+Vector2(44*face,0),Vector2(0,-1),10,7,0.9,FIRE,"ember",26)
 		"tap","smash1","smash2","smash3","collapse","drop","quake":
 			var power = {"tap":0,"drop":2,"quake":3,"smash1":1,"smash2":2,"smash3":3,"collapse":5}[s.id]
-			var hot = WHITE if s.id=="collapse" else FIRE
-			arc.call(0,-34,54,54,-2.7,3.1,20+power*4,hot)
-			if power>1:
-				arc.call(0,-34,40,40,-2.7,3.0,10+power*2,GOLD,0.15)
 			if first:
 				var at = ground+Vector2(36*face,0)
 				slam(at,18+power*7,FIRE if power>2 else DUST)
@@ -481,14 +553,10 @@ func paint(c,s):
 							spray(foot,Vector2.UP,3,4,0.6,FIRE,"ember",26)
 		# Dual blades: thin, doubled, never still.
 		"d1":
-			line.call(-10,-30,r+12,-33,8,JADE)
-			line.call(-4,-24,r,-27,3,WHITE)
+			pass
 		"d2":
-			arc.call(0,-30,r,34,-1.9,2.6,12,JADE)
-			arc.call(0,-30,r*0.75,26,-1.7,2.4,6,WHITE,0.2)
+			pass
 		"d3":
-			line.call(-6,-54,r+8,-8,9,JADE)
-			line.call(-6,-6,r+8,-56,9,JADE)
 			if first: ring(o+Vector2(r*0.55*face,-31),18,JADE,10)
 		"d4","spin":
 			var laps = s.age*0.62
@@ -496,17 +564,10 @@ func paint(c,s):
 				sweep(c,o+Vector2(0,-30+i*7-7),Vector2((r-i*4)*face,13+i*4),laps+i*TAU/3,2.3,1.0,0.0,9.0*(1-out),JADE if i!=1 else WHITE,fade,(i-1)*0.12)
 			if live: spray(o+Vector2(r*cos(laps)*face,-26),Vector2(-sin(laps),-0.3),2,4,0.5,JADE)
 		"d5":
-			arc.call(0,-30,r,48,-2.4,3.0,14,JADE)
-			arc.call(8,-28,r*0.85,42,-2.2,2.8,10,WHITE,0.2)
 			if first: ring(ground+Vector2(r*0.7*face,0),26,JADE,12,0.25)
-		"a1": arc.call(0,-26,r,30,-0.8,3.2,11,JADE)
-		"a2": arc.call(0,-28,r,34,1.2,-3.6,12,JADE)
-		"a3":
-			arc.call(0,-26,r,36,-1.9,4.0,12,JADE)
-			arc.call(0,-26,r*0.7,24,1.2,-4.0,7,WHITE,0.1)
+		"a1","a2","a3": pass
 		"a4":
-			arc.call(0,-28,r,48,-2.8,4.4,17,JADE)
-			line.call(0,-66,r*0.7,10,7,WHITE)
+			if first: ring(o+Vector2(r*0.6*face,-24),20,JADE,10)
 		"soar":
 			arc.call(0,-40,r,72,1.4,-3.3,14,JADE)
 			arc.call(6,-36,r*0.75,56,1.2,-3.0,8,WHITE,0.15)

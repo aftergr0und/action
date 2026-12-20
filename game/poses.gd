@@ -5,17 +5,18 @@ const REST = [21,1,10,20,-33,7,18,9,0,-8,0]
 const GUARD = [17,3,12,24,-79,9,21,10,0,-9,0]
 const LOW = [15,8,4,17,-196,1,16,13,0,-11,0]
 const MOVES = {
-	# From over the shoulder down across the body, back up along the same line, then the thrust.
-	"j1":[[19,-3,-3,40,-142,-7,38,7,0,-9,0],[16,9,15,15,34,11,17,14,0,-12,0]],
-	"j2":[[15,7,11,12,52,7,14,13,0,-12,0],[18,-4,9,36,-72,5,33,11,0,-13,0]],
-	"j3":[[17,-6,-9,25,-3,-5,25,7,0,-11,0],[13,13,17,24,-1,13,24,17,0,-15,0]],
-	"upper":[[14,7,9,10,74,-6,21,12,0,-14,0],[21,-3,7,42,-117,-10,21,7,0,-7,3]],
-	"draw":[LOW,[16,8,20,21,-5,-3,16,14,0,-13,0]],
-	"charged":[LOW,[14,11,23,18,-11,-4,15,16,0,-15,0]],
+	# Third pose: where the blade runs on to after the cut. The angle keeps counting one way, so the edge goes all the way round.
+	# Dragged from behind the hip over the head and through; turned about and cut back up; leapt and split.
+	"j1":[[16,9,-12,20,-192,-8,20,14,0,-11,0],[15,10,14,20,24,9,18,15,0,-13,0],[14,13,-3,13,138,-5,13,15,0,-10,0]],
+	"j2":[[14,11,-11,14,168,-7,14,12,0,-14,0],[18,-1,14,30,-34,9,28,12,0,-13,0],[20,-5,-8,39,-204,-4,36,11,0,-10,0]],
+	"j3":[[20,-9,-10,39,-232,-6,36,7,4,-9,6],[12,13,17,14,30,13,14,16,0,-15,0],[11,16,6,8,118,3,9,16,0,-14,0]],
+	"upper":[[13,11,-11,12,160,-7,13,13,0,-14,0],[21,-3,12,39,-76,8,36,7,0,-8,4],[22,-7,-7,44,-206,-4,40,7,3,-6,9]],
+	"draw":[LOW,[14,11,20,21,-5,-3,16,16,0,-16,0],[14,14,-4,20,-232,-7,19,16,0,-13,0]],
+	"charged":[LOW,[12,13,21,18,-11,-4,15,18,0,-16,0],[12,16,-6,18,-236,-9,17,18,0,-14,0]],
 	"step":[[14,9,-7,17,172,3,16,13,0,-14,0],[14,13,20,20,3,-8,20,15,0,-16,0]],
 	"fall":[[20,7,11,30,82,7,28,12,9,-6,11],[13,10,13,12,58,10,15,14,0,-14,0]],
 	"still":[[19,-2,8,27,-150,0,22,9,0,-8,0],[18,3,4,18,-196,1,17,10,0,-9,0]],
-	"scale":[[18,-6,-6,41,-146,-3,35,9,0,-10,0],[14,12,20,14,24,14,17,16,0,-15,0]],
+	"scale":[[19,-8,-9,41,-236,-5,38,9,0,-10,0],[13,13,17,14,24,13,14,16,0,-15,0],[12,16,-2,9,130,-5,10,16,0,-13,0]],
 	"flash":[[14,8,3,14,-189,0,13,13,0,-14,0],[14,12,19,20,-4,-6,12,17,0,-16,0]],
 	"counter":[GUARD,[18,5,16,31,-383,-8,21,11,0,-9,0]]
 }
@@ -57,16 +58,57 @@ static func beyond(a,b,t):
 		out.append(roundi(lerpf(a[i],b[i],t if i<7 else clampf(t,0,1))))
 	return out
 
+# The hands travel round the shoulder the way the blade turns, not straight through the chest.
+static func around(a,b,t):
+	var turn = b[4]-a[4]
+	var from = Vector2(a[2]-a[1]*0.8,-(a[3]-a[0]-11))
+	var to = Vector2(b[2]-b[1]*0.8,-(b[3]-b[0]-11))
+	var sweep = wrapf(to.angle()-from.angle(),-PI,PI)
+	if absf(turn)>90 and signf(sweep)!=signf(turn) and absf(sweep)>0.6: sweep += TAU*signf(turn)
+	var at = Vector2.RIGHT.rotated(from.angle()+sweep*t)*maxf(6,lerpf(from.length(),to.length(),t))
+	return at
+
+# How the whole body goes with a blow: [pixels forward, pixels off the ground, turns on the heel].
+# Turns above zero happen while winding up, below zero the weight drags the body round afterwards.
+const BODY = {
+	"katana":{"j1":[9,0,0],"j2":[10,0,1],"j3":[12,9,0],"upper":[7,6,0],"draw":[14,0,0],"charged":[14,0,0],"scale":[12,5,1],"counter":[10,0,0]},
+	"hammer":{"h1":[10,0,-1],"h2":[12,9,0],"tap":[8,0,0],"smash1":[9,0,0],"smash2":[11,4,0],"smash3":[14,10,1],"collapse":[14,14,1],"uplift":[8,8,0],"crush":[10,0,0],"bulwark":[14,0,1]},
+	"dual":{"d1":[8,0,0],"d2":[8,0,1],"d3":[10,0,0],"d4":[8,0,0],"d5":[12,0,1],"a1":[6,0,0],"a2":[6,0,1],"a3":[6,0,0],"a4":[8,0,1],"shadow":[10,0,1]},
+	"bow":{"shot1":[-6,0,0],"shot2":[-7,3,0],"pierce":[-12,5,0],"snap":[-10,5,1],"scatter":[-13,9,0],"boom":[-14,10,0],"rain":[-6,6,0]},
+	"great":{"g1":[11,0,-1],"g2":[10,4,0],"tap":[9,0,0],"slash1":[10,0,0],"slash2":[12,5,0],"slash3":[14,10,0],"apex":[14,14,1],"awake":[14,16,1],"quick":[12,0,0],"backcut":[12,0,1],"rift":[14,8,0]},
+	"sickle":{"w1":[8,0,0],"w2":[8,0,1],"w3":[10,8,1],"s1":[8,0,0],"s2":[10,0,1],"a1":[5,0,0],"a2":[5,0,1],"a3":[6,0,1],"throw":[10,0,0],"reap":[12,0,1],"recoil":[-12,6,1]},
+	"knuckle":{"p1":[7,0,0],"p2":[9,0,0],"p3":[10,0,0],"p4":[12,9,0],"blow":[12,0,0],"iron":[14,0,0],"finish":[14,6,1],"cjab":[12,0,0],"cblow":[10,8,0],"ascend":[8,0,1],"stomp":[6,10,0],"release":[14,0,0]}
+}
+
+# Where the body stands against its own box, and how far it has turned (one is a full turn).
+static func carry(w):
+	var id = w.config.get("id","katana")
+	var own = BODY[id].get(w.move) if w.move else null
+	if own==null: return [0.0,0.0,0.0]
+	var s = w.stats
+	var lead = maxf(1,minf(5,s.wind))
+	var x = clampf((w.age-s.wind+lead)/(lead+1.0),0,1)
+	var back = smoothstep(0.35,1,clampf((w.age-s.wind-s.active)/maxf(1,s.end),0,1))
+	var turn = 0.0
+	if own[2]>0: turn = smoothstep(0,1,clampf(w.age/(s.wind+1.0),0,1))
+	elif own[2]<0: turn = smoothstep(0,1,clampf((w.age-s.wind-2)/(s.active+s.end*0.35),0,1))
+	return [own[0]*smoothstep(0,1,x)*(1-back),own[1]*sin(PI*clampf((w.age-s.wind+lead)/(lead+3.0),0,1)),fposmod(turn,1.0)]
+
 # The foot lands first, the body turns over it, the hands and the weapon come last.
 static func chain(a,b,feet,body,hands):
 	var out = []
 	for i in a.size():
 		out.append(roundi(lerpf(a[i],b[i],clampf(feet,0,1) if i>6 else body if i<2 else hands)))
+	if absf(b[4]-a[4])>90:
+		var at = around(a,b,hands)
+		out[2] = roundi(at.x+out[1]*0.8)
+		out[3] = maxi(3,roundi(out[0]+11-at.y))
 	return out
 
 # Coil and creep deeper, snap within two frames, be carried past the goal, settle.
 # "heft" is the weight of the weapon (0 to 2): a heavy one falls late, drags the rear foot along and comes back slowly.
-static func swing(rest,ready,strike,age,wind,active,end,heft=0,shake=false):
+# "after" is where a cut that is not stopped by the ground runs out: across the body and behind it.
+static func swing(rest,ready,strike,age,wind,active,end,heft=0,shake=false,after=[]):
 	if age<=wind:
 		var x = float(age)/maxf(1,wind)
 		var coil = beyond(rest,ready,(1-pow(1-x,3))*(1+0.14*x*x))
@@ -76,12 +118,20 @@ static func swing(rest,ready,strike,age,wind,active,end,heft=0,shake=false):
 		return coil
 	if age<=wind+active:
 		var k = age-wind
-		var go = [0.0,0.5,0.97] if heft<2 else [0.0,0.32,0.86]
+		# Contact comes on the first frame after the wind-up, with the whole arc already behind the blade.
+		var go = [0.0,0.8,1.0] if heft<2 else [0.0,0.62,0.94]
+		if after and k>2: return chain(strike,after,1,run(k-2,active,end),run(k-2,active,end))
 		var arms = go[k] if k<3 else 1.0+0.1*minf(1,(k-2)/4.0)
 		return chain(ready,strike,1,minf(arms+0.3,1.04),arms)
 	var passed = age-wind-active
 	var y = clampf(float(passed)/maxf(1,end),0,1)
 	var hold = [0.28,0.34,0.36][heft]
+	if after:
+		hold = 0.45
+		if y<hold: return chain(strike,after,1,run(active-2+passed,active,end),run(active-2+passed,active,end))
+		var last = after.duplicate()
+		last[4] = roundi(rest[4]+wrapf(last[4]-rest[4],-180,180))
+		return settle(last,rest,(y-hold)/(1-hold),shake and end>=12)
 	if y<hold:
 		# Heavy heads stay where they fell; blades run on.
 		var out = strike.duplicate() if heft==2 else chain(ready,strike,1,1.04,1.1+0.05*sin(PI*y/hold))
@@ -98,15 +148,101 @@ static func swing(rest,ready,strike,age,wind,active,end,heft=0,shake=false):
 		done[4] = roundi(rest[4]+wrapf(done[4]-rest[4],-180,180))
 	var z = (y-hold)/(1-hold)
 	var p = beyond(done,rest,smoothstep(0,1,z) if heft<2 else z*z*(3-2*z)*z+z*(1-z)*0.4)
-	if shake and end>=12:
-		# Shake the blade clean before it returns to guard.
-		var flick = sin(PI*clampf((z-0.15)/0.5,0,1))
-		p[4] += roundi(62*flick)
-		p[2] += roundi(5*flick)
-		p[3] -= roundi(3*flick)
 	return p
 
-static func walk(t, moving, base):
+# Share of the follow-through: fast at first, then the weight runs out.
+static func run(k,active,end):
+	return 1-pow(1-clampf(float(k)/maxf(3,active-2+end*0.22),0,1),2.2)
+
+static func settle(from,rest,z,shake):
+	var p = beyond(from,rest,smoothstep(0,1,z))
+	if shake:
+		# Shake the blade clean before it returns to guard.
+		var flick = sin(PI*clampf((z-0.15)/0.5,0,1))
+		p[4] += roundi(40*flick)
+		p[2] += roundi(5*flick)
+	return p
+
+# One gait per weapon: ticks for two steps, share of the cycle a foot stays down, lift, hip height, bob, lean, shift of the feet.
+# Ground speed is the same for all, so a longer cycle is a longer stride.
+const GAIT = {
+	"katana":[20.0,0.56,5.0,17,0.6,9,1],
+	"great":[36.0,0.46,9.0,17,2.6,12,0],
+	"hammer":[32.0,0.5,6.0,17,2.0,7,0],
+	"dual":[22.0,0.42,10.0,20,2.4,7,0],
+	"bow":[24.0,0.5,6.0,19,1.0,-1,2],
+	"sickle":[26.0,0.48,8.0,19,1.4,5,0],
+	"knuckle":[16.0,0.42,5.0,18,2.6,5,0]
+}
+const PACE = 2.27
+
+static func stride(t,base,id):
+	var g = GAIT[id]
+	var p = base.duplicate()
+	var span = PACE*g[0]*g[1]/1.45
+	var foot = []
+	for j in 2:
+		var u = fposmod(t/g[0]+j*0.5,1.0)
+		if u<g[1]: foot.append([lerpf(span/2,-span/2,u/g[1])+g[6],0.0])
+		else:
+			var v = (u-g[1])/(1-g[1])
+			foot.append([lerpf(-span/2,span/2,smoothstep(0,1,v))+g[6],maxf(1,sin(PI*v)*g[2])])
+	for j in 2:
+		p[7+j*2] = roundi(foot[j][0])
+		p[8+j*2] = roundi(foot[j][1])
+	# Highest as the legs pass, lowest as the foot lands.
+	var beat = cos(TAU*t*2/g[0])
+	p[0] = roundi(g[3]-beat*g[4]*0.5)
+	p[1] = g[5]
+	var arm = foot[0][0]
+	match id:
+		"katana":
+			# The hips glide; the point never leaves the enemy.
+			p[3] = base[3]+p[0]-base[0]+1
+			p[2] = base[2]+1
+		"great":
+			# The slab bounces a beat late on the shoulder.
+			var late = cos(TAU*(t-4)*2/g[0])
+			p[3] = base[3]+p[0]-base[0]-roundi(late*1.3)
+			p[4] += roundi(late*5)
+			p[2] += 3
+		"hammer":
+			# The body rocks from side to side while the head drags behind.
+			var rock = sin(TAU*t/g[0])
+			p[1] += roundi(rock*4)
+			p[2] += roundi(rock*2)
+			p[4] += roundi(sin(TAU*(t-5)/g[0])*9)
+			p[5] = roundi(8+arm*0.5)
+			p[6] = 16+absi(roundi(arm*0.2))
+		"dual":
+			# Both blades in reverse grip, arms pumping.
+			p[2] = roundi(2-arm*1.0)
+			p[3] = 19+roundi(absf(arm)*0.35)
+			p[4] = 150+roundi(arm*2.5)
+			p[5] = roundi(3+arm*1.0)
+			p[6] = 19+roundi(absf(arm)*0.35)
+		"bow":
+			# Half side-on, bow lowered, the string hand ready at the hip.
+			p[2] = 13
+			p[3] = 15+roundi(beat)
+			p[4] = 38
+			p[5] = 3
+			p[6] = 16+roundi(beat)
+		"sickle":
+			p[2] = 12-roundi(arm*0.35)
+			p[3] = 19
+			p[5] = -6
+			p[6] = 27
+		"knuckle":
+			# A boxer's bounce behind a raised guard.
+			p[2] = 11+roundi(beat*2)
+			p[3] = 30+p[0]-18
+			p[5] = 15-roundi(beat*2)
+			p[6] = 29+p[0]-18
+	return p
+
+static func walk(t, moving, base, id=""):
+	if moving and id: return stride(t,base,id)
 	var p = base.duplicate()
 	if moving:
 		var i = int(t/4.0)%8
@@ -116,16 +252,17 @@ static func walk(t, moving, base):
 			p[8+j*2] = [0,0,0,0,4,10,11,5][k]
 		p[0] = [19,18,20,21][i%4]
 		p[1] = 6
-		if base==REST:
-			# The sword stays on guard; only the hips carry it.
-			p[1] = 4
-			p[4] += p[7]>>2
-		else:
-			# Each hand swings against the leg on its own side.
-			p[2] -= roundi(p[7]*0.5)
-			p[3] += absi(p[7])>>2
-			p[4] += p[7]
-			p[5] += roundi(p[7]*0.5)
+		# Each hand swings against the leg on its own side.
+		p[2] -= roundi(p[7]*0.5)
+		p[3] += absi(p[7])>>2
+		p[4] += p[7]
+		p[5] += roundi(p[7]*0.5)
+	elif id=="knuckle":
+		# Never flat on the feet.
+		var up = absf(sin(t*0.16))
+		p[0] += roundi(up*2)
+		p[3] += roundi(up*2)
+		p[6] += roundi(up*2)
 	else:
 		var i = int(t/9.0)%6
 		p[0] -= [0,1,2,2,1,0][i]
@@ -202,9 +339,9 @@ static func stance(f,moving,death,hurt,guarding):
 		if w.move=="fall" and not f.grounded: return pair[0]
 		if age<=0 and (pair[0]==LOW or w.move=="counter"):
 			return pair[0]
-		if age>0 and age<=s.active and (pair[0]==LOW or w.move=="flash"):
+		if age>0 and age<=s.active and (w.move in ["flash","still"] or pair[0]==LOW and age<3):
 			return pair[1]
-		return swing(REST,pair[0],pair[1],w.age,s.wind,s.active,s.end,0,true)
+		return swing(REST,pair[0],pair[1],w.age,s.wind,s.active,s.end,0,true,pair[2] if pair.size()>2 else [])
 	if f.drink_until:
 		var i = mini(7,int(8*(1-(f.drink_until-t)/f.cfg.drink)))
 		return mix_pose(REST,[20,-4,10,16,24,1,39,6,0,-6,0],[0.2,0.53,0.82,1,0.96,0.91,0.64,0.35][i])
@@ -215,7 +352,7 @@ static func stance(f,moving,death,hurt,guarding):
 		return mix_pose(REST,[19,[-4,1,7][i>>1],14,28,20,-9,20,9,12,-9,6],0.78 if t%4<2 else 1)
 	if t-f.landing < 6:
 		return mix_pose(REST,[14,8,11,14,-15,-6,20,12,0,-14,0],[0.88,0.55,0.25][int((t-f.landing)/2.0)])
-	return walk(t,moving,REST)
+	return walk(t,moving,REST,"katana")
 
 static func attack(id,index):
 	if id=="cut":

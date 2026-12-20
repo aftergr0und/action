@@ -10,11 +10,9 @@ const STONE = Color("8a7f86")
 static func paint(x,c,s,arc,line,first,live,ground,r,face,o,fade,out):
 	match s.id:
 		"g1":
-			arc.call(0,-32,r,44,-2.7,3.3,24,GOLD)
-			arc.call(0,-32,r*0.72,30,-2.6,3.0,9,WHITE,0.2)
+			if first: x.spray(ground+Vector2(r*0.6*face,0),Vector2(face*0.5,-1),10,6,0.7,STONE,"chip",30)
 		"g2":
-			arc.call(0,-36,r,52,0.9,-3.3,24,GOLD)
-			arc.call(0,-36,r*0.72,38,0.8,-3.0,9,WHITE,0.2)
+			if first: x.spray(ground+Vector2(14*face,0),Vector2(face,-0.6),10,6,0.6,STONE,"chip",30)
 		"backcut":
 			arc.call(0,-32,r,38,0.5,-3.9,28,WHITE)
 			arc.call(0,-32,r*0.86,46,0.6,-3.7,14,GOLD,0.15,0.12)

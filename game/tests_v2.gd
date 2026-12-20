@@ -54,12 +54,12 @@ func anatomy():
 		for p in Pose.MOVES[id]:
 			body(katana,p,"katana "+id)
 	for t in 8:
-		body(katana,Pose.walk(t*4,true,Pose.REST),"run "+str(t))
+		body(katana,Pose.walk(t*Pose.GAIT.katana[0]/8,true,Pose.REST,"katana"),"run "+str(t))
 	for id in Motion.READY:
 		var rig = Equipment.new(id)
 		var poses = [Motion.READY[id]]
 		for t in 8:
-			poses.append(Pose.walk(t*4,true,Motion.READY[id]))
+			poses.append(Pose.walk(t*Pose.GAIT[id][0]/8,true,Motion.READY[id],id))
 		if id=="hammer":
 			poses += Motion.LIFT
 		for key in Motion.PAIRS:
@@ -77,7 +77,8 @@ func anatomy():
 		for key in ["RAM","HANG","FLY","WEAVE"]:
 			if all.has(key): poses.append(all[key])
 		for pair in all.PAIRS.values(): poses += pair
-		for t in 8: poses.append(Pose.walk(t*4,true,all.READY))
+		var id = type.resource_path.get_file().get_basename()
+		for t in 8: poses.append(Pose.walk(t*Pose.GAIT[id][0]/8,true,all.READY,id))
 		for p in poses: body(rig,p,type.resource_path+str(p),false)
 	var knight = Rig.new(true)
 	body(knight,Pose.KNIGHT,"Garon rest")
@@ -91,6 +92,51 @@ func anatomy():
 		var right = knight.world(Vector2(200,200),1,limb.j)-knight.world(Vector2(200,200),1,limb.a)
 		var left = knight.world(Vector2(200,200),-1,limb.j)-knight.world(Vector2(200,200),-1,limb.a)
 		check(right*Vector2(-1,1)==left,"whole body mirrors")
+
+# How far the point of the weapon travels round the shoulder in one move, off the drawn arm.
+static func swept(slot,id,level=0):
+	var f = preload("res://fight.gd").new(preload("res://loadout.gd").TYPES[slot].new())
+	f.boss.intro = 0
+	f.boss.gap = 9999
+	f.b.x = 440
+	var w = f.weapon
+	var rig = w.create_rig()
+	if w.get("level")!=null: w.level = level
+	w.start(f,id)
+	var last = Pose.hero(f,false,0,0,0)
+	var angle = null
+	var sum = 0.0
+	var most = 0.0
+	while w.move==id:
+		var recovering = w.age>=w.stats.wind+w.stats.active+w.stats.end*0.33
+		f.step()
+		var now = Pose.hero(f,false,0,0,0)
+		if not recovering:
+			for i in 41:
+				var g = rig.ghost(Pose.chain(last,now,i/40.0,i/40.0,i/40.0))
+				var a = (g[2]-g[0]).angle()
+				if angle!=null:
+					var d = clampf(wrapf(a-angle,-PI,PI),-0.5,0.5)
+					# Only one unbroken direction counts.
+					if sum and signf(d)!=signf(sum) and absf(d)>0.1: sum = 0.0
+					sum += d
+					most = maxf(most,absf(sum))
+				angle = a
+		last = now
+	return rad_to_deg(most)
+
+func arcs():
+	var combos = [["j1","j2","j3"],["h1","h2"],["d1","d2","d3","d5"],[],["g1","g2"],["s1","s2","w1","w2","w3"],["p3"]]
+	var great = [["scale",0],["smash3",3],["d5",0],[],["slash3",3],["w3",0],[]]
+	for slot in 7:
+		for id in combos[slot]:
+			var deg = swept(slot,id)
+			print("arc %s %d" % [id,deg])
+			check(deg>=150,"wide arc "+id+" "+str(deg))
+		if great[slot]:
+			var deg = swept(slot,great[slot][0],great[slot][1])
+			print("big arc %s %d" % [great[slot][0],deg])
+			check(deg>=220,"great arc "+great[slot][0]+" "+str(deg))
 
 func arena(slot,distance=40):
 	var a = preload("res://arena.gd").new()
@@ -222,6 +268,7 @@ func leaving():
 
 func run():
 	anatomy()
+	arcs()
 	combo()
 	hitstop()
 	buffer()

@@ -45,6 +45,28 @@ func dagger(hand,axis):
 	bone(hand+axis*3-cross*3,hand+axis*3+cross*3,0,LIGHT)
 	stroke(hand,hand,1,Color("ab947a"))
 
+# What each boss leaves on the slab: rivets, candle wax, crystal, a gauge line, a moon.
+func slab_mark(root,edge,n,family):
+	var glow = AURA[family]
+	match family:
+		"garon":
+			for i in 5: disc(root+edge*(8+i*11),1.5,Color("cd683d"))
+		"iella":
+			for i in 4: stroke((root+edge*(10+i*13)+n*6).round(),(root+edge*(10+i*13)-n*(1+i%2*3)).round(),1,glow)
+		"volkar":
+			for i in 4: spike(root+edge*(12+i*12)+n*6,root+edge*(17+i*12)+n*12,2.0,glow)
+		"orgon":
+			stroke((root+edge*5).round(),(root+edge*50).round(),1,Color("4a352c"))
+			stroke((root+edge*5).round(),(root+edge*50).round(),0,glow)
+			disc(root+edge*28,4.0,Color("c39350"))
+			disc(root+edge*28,2.0,INK)
+		"serin":
+			for i in 13:
+				var a = -2.4+i*0.36
+				disc(root+edge*(34+cos(a)*6)+n*sin(a)*5,1.0,glow)
+		_:
+			for i in 6: stroke((root+edge*(6+i*9)-n*3).round(),(root+edge*(10+i*9)+n*3).round(),0,glow)
+
 # Iron glove over hand and forearm.
 func gauntlet(hand,elbow,front):
 	var back = (elbow-hand).limit_length(12)
@@ -97,7 +119,7 @@ func sword(edge):
 				stroke(q,q,0,STEEL if i%2 else Color("8f9bb0"))
 			# The loose end is kept spinning; its own pull stretches the chain straight.
 			var turn = Vector2.RIGHT.rotated(last_tick*0.42)
-			var lead = off+Vector2(turn.x*13,turn.y*6+2)
+			var lead = off+Vector2(turn.x*(15 if off.x<ORIGIN.x else 11),turn.y*14)
 			lead.y = minf(lead.y,ORIGIN.y-4)
 			for i in 7:
 				var q = off.lerp(lead,i/6.0)
@@ -107,24 +129,33 @@ func sword(edge):
 				stroke(q.round(),q.round(),0,Color("8f9bb0") if i%2 else STEEL)
 			spike(lead-turn*2,lead+turn*5,2.5,STEEL)
 		"great":
-			# As tall as its owner: a dark spine between two bright edges.
+			# A slab of raw iron, longer than its owner is tall: unground edges, bites out of them, the end simply cut off.
 			var n = edge.orthogonal()
-			tip = (grip+edge*57).round()
-			if not spin: tip.y = minf(tip.y,ORIGIN.y-3)
-			var axis = (tip-grip).normalized()
-			n = axis.orthogonal()
-			bone(grip-axis*11,grip+axis*5,1,Color("694f62"))
-			stroke(grip-axis*12,grip-axis*12,2,LIGHT)
-			var root = grip+axis*8
-			var point_ = tip-axis*8
-			for part in [[6,INK],[5,Color("9babb2")],[2,Color("50596d")]]:
-				tube(root,point_,[part[0],part[0]*0.9],part[1])
-				tube(point_,tip,[part[0]*0.9,0.5],part[1])
-			stroke(root+n*4,point_+n*4,0,Color.WHITE)
-			stroke(root-n*4,point_-n*4,0,STEEL)
-			for i in 3: stroke(root.lerp(point_,0.25+i*0.25),root.lerp(point_,0.33+i*0.25),0,LIGHT)
-			bone(root-n*9,root+n*9,2,Color("ab7a3c"))
-			stroke(root-n*8,root+n*8,0,LIGHT)
+			if n.y>0: n = -n
+			var root = grip+edge*8
+			var last_ = grip+edge*66
+			tip = last_.round()
+			var family = worn("weapon")
+			var iron = [Color("23242c"),Color("3a3c47"),Color("595c69")]
+			if family: iron = iron.map(func(x): return x.lerp(AURA[family].darkened(0.45),0.22))
+			bone(grip-edge*15,root,1,Color("6f675f"))
+			for i in 5: stroke((grip-edge*(13-i*4)-n*2).round(),(grip-edge*(11-i*4)+n*2).round(),0,Color("b3a892"))
+			# A rag end flies off the pommel.
+			stroke(grip-edge*15,grip-edge*18+Vector2(-2-lag*0.5,4),0,Color("b3a892"))
+			polygon([root-n*8.5-edge,root+n*8.5-edge,last_+n*8.5-edge,last_-n*8.5+edge*5],INK)
+			polygon([root-n*7,root+n*7,last_+n*7-edge*2,last_-n*7+edge*3],iron[1])
+			polygon([root+n*7,root+n*4,last_+n*4-edge,last_+n*7-edge*2],iron[2])
+			polygon([root-n*7,root-n*5,last_-n*5+edge*2,last_-n*7+edge*3],iron[0])
+			stroke((root+n*7).round(),(last_+n*7-edge*3).round(),0,Color("8b8f9c"))
+			stroke((last_+n*6-edge*2).round(),(last_-n*6+edge*3).round(),0,Color("8b8f9c"))
+			# Hammer marks, and notches where other iron gave way.
+			for i in 6: stroke((root+edge*(6+i*9)+n*(1-i%3*2)).round(),(root+edge*(9+i*9)+n*(0-i%3*2)).round(),0,iron[0] if i%2 else iron[2])
+			for item in [[17,-1],[31,1],[44,-1],[52,1]]:
+				var bite = root+edge*item[0]+n*7.5*item[1]
+				polygon([bite-edge*2.5,bite-n*3*item[1],bite+edge*2.5],INK)
+			polygon([root-n*9-edge*2,root+n*9-edge*2,root+n*8+edge*3,root-n*8+edge*3],INK)
+			polygon([root-n*8-edge,root+n*8-edge,root+n*7+edge*2,root-n*7+edge*2],iron[2])
+			if family: slab_mark(root,edge,n,family)
 		"hammer":
 			var n = edge.orthogonal()
 			tip = (grip+edge*35).round()
@@ -148,9 +179,9 @@ func sword(edge):
 			stroke(grip,grip,2,Color("ab947a"))
 		"dual":
 			tip = grip+edge*21
-			# With the arms spread for a spin the far blade turns over into a reverse grip.
-			var apart_ = absf(off.x-grip.x)>30 and (off.x-ORIGIN.x)*(grip.x-ORIGIN.x)<0
-			dagger(off,-edge if apart_ else Vector2(1,-0.55 if edge.y>=0 else 0.65).normalized().rotated(spin))
+			var far = far_edge(far_shoulder,off)
+			if off.y+far.y*23>ORIGIN.y-2: far = Vector2(signf(far.x),0)
+			dagger(off,far)
 			dagger(grip,edge)
 		"bow":
 			var n = edge.orthogonal()
