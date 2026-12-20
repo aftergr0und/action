@@ -10,7 +10,7 @@
 
 ## 작업 시작 전에 읽을 것
 
-1. `docs/tasks/` — 지금 맡은 마일스톤의 작업 명세 (현재: `M1_core_combat.md`)
+1. `docs/tasks/` — 지금 맡은 마일스톤의 작업 명세 (현재: `V1_visual_overhaul.md` → `M2_M4_full_game.md` 순서)
 2. `docs/GDD.md` — 게임 기획 (규칙·수치·무기·보스·성장)
 3. `docs/DESIGN_GUIDE.md` — 화면·색·서체·연출 기준
 

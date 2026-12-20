@@ -1,0 +1,47 @@
+﻿level=0 wins=0/40 cumulative=0 median=0.00 mean=0.00
+level=1 wins=0/40 cumulative=0 median=0.00 mean=0.00
+level=2 wins=0/40 cumulative=0 median=0.00 mean=0.00
+level=3 wins=7/40 cumulative=7 median=94.60 mean=95.08
+level=4 wins=27/40 cumulative=30 median=93.57 mean=93.01
+expert 0 승리 83.28s avg=31.70 last10=38.96 hits=7 parries=23 dodges=1
+expert 1 승리 88.38s avg=29.87 last10=35.68 hits=3 parries=21 dodges=8
+expert 2 승리 90.48s avg=29.18 last10=35.36 hits=6 parries=21 dodges=5
+expert 3 승리 95.57s avg=27.62 last10=26.16 hits=7 parries=21 dodges=3
+expert 4 승리 78.47s avg=33.64 last10=43.68 hits=0 parries=24 dodges=4
+expert 5 승리 76.07s avg=34.71 last10=36.68 hits=2 parries=26 dodges=2
+expert 6 승리 85.18s avg=30.99 last10=20.00 hits=6 parries=24 dodges=6
+expert 7 승리 101.60s avg=25.98 last10=26.22 hits=8 parries=21 dodges=9
+expert 8 승리 85.78s avg=30.78 last10=48.20 hits=8 parries=24 dodges=6
+expert 9 승리 72.88s avg=36.22 last10=48.52 hits=1 parries=24 dodges=3
+expert 10 승리 92.10s avg=28.66 last10=36.28 hits=6 parries=21 dodges=8
+expert 11 승리 84.50s avg=31.24 last10=41.38 hits=4 parries=23 dodges=5
+expert 12 승리 82.17s avg=32.13 last10=26.22 hits=3 parries=24 dodges=5
+expert 13 승리 82.15s avg=32.14 last10=28.40 hits=2 parries=23 dodges=3
+expert 14 승리 87.43s avg=30.19 last10=32.88 hits=2 parries=21 dodges=8
+expert 15 승리 92.25s avg=28.62 last10=31.88 hits=5 parries=24 dodges=6
+expert 16 승리 87.60s avg=30.14 last10=34.72 hits=2 parries=22 dodges=4
+expert 17 승리 89.73s avg=29.42 last10=27.88 hits=4 parries=24 dodges=5
+expert 18 승리 94.53s avg=27.93 last10=24.76 hits=7 parries=22 dodges=4
+expert 19 승리 94.57s avg=27.92 last10=15.72 hits=6 parries=23 dodges=9
+expert 20 승리 89.25s avg=29.58 last10=49.98 hits=5 parries=24 dodges=7
+expert 21 승리 82.02s avg=32.19 last10=25.40 hits=5 parries=24 dodges=3
+expert 22 승리 82.32s avg=32.07 last10=28.96 hits=2 parries=23 dodges=1
+expert 23 승리 93.43s avg=28.26 last10=32.16 hits=3 parries=21 dodges=6
+expert 24 승리 81.10s avg=32.55 last10=36.34 hits=2 parries=21 dodges=3
+expert 25 승리 94.87s avg=27.83 last10=30.52 hits=5 parries=19 dodges=7
+expert 26 승리 93.15s avg=28.34 last10=33.96 hits=2 parries=23 dodges=5
+expert 27 승리 88.47s avg=29.84 last10=18.30 hits=7 parries=22 dodges=4
+expert 28 승리 93.23s avg=28.32 last10=34.08 hits=4 parries=21 dodges=4
+expert 29 승리 83.37s avg=31.67 last10=16.64 hits=4 parries=23 dodges=3
+expert 30 승리 89.02s avg=29.66 last10=26.44 hits=6 parries=22 dodges=6
+expert 31 승리 79.50s avg=33.21 last10=24.80 hits=5 parries=24 dodges=1
+expert 32 승리 95.48s avg=27.65 last10=37.88 hits=6 parries=24 dodges=7
+expert 33 승리 93.65s avg=28.19 last10=30.76 hits=7 parries=23 dodges=6
+expert 34 승리 71.88s avg=36.73 last10=38.28 hits=3 parries=26 dodges=2
+expert 35 승리 86.90s avg=30.38 last10=37.12 hits=4 parries=21 dodges=8
+expert 36 승리 79.63s avg=33.15 last10=27.60 hits=2 parries=25 dodges=5
+expert 37 승리 92.00s avg=28.70 last10=35.36 hits=4 parries=21 dodges=9
+expert 38 승리 84.80s avg=31.13 last10=22.40 hits=2 parries=24 dodges=8
+expert 39 승리 86.63s avg=30.47 last10=22.08 hits=4 parries=24 dodges=5
+level=5 wins=40/40 cumulative=- median=87.52 mean=87.14
+EXIT 0

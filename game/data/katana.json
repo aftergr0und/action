@@ -1,0 +1,15 @@
+{
+ "bonus":0.02, "capacity":3, "decay":1200, "charge":30, "combo":32,
+ "riposte":30, "stance":36, "cooldown":240, "failure":30,
+ "skill_damage":[20,44,80], "extension":1.5, "full_break":30, "cancel":6,
+ "moves":{
+  "j1":{"wind":4,"active":3,"end":9,"reach":30,"travel":0,"damage":8,"breaks":0},
+  "j2":{"wind":4,"active":3,"end":9,"reach":33,"travel":0,"damage":8,"breaks":0},
+  "j3":{"wind":6,"active":4,"end":13,"reach":33,"travel":12,"damage":14,"breaks":0},
+  "upper":{"wind":5,"active":4,"end":14,"reach":30,"travel":6,"damage":16,"breaks":7},
+  "draw":{"wind":9,"active":4,"end":15,"reach":35,"travel":16,"damage":18,"breaks":10},
+  "charged":{"wind":3,"active":4,"end":16,"reach":44,"travel":32,"damage":30,"breaks":17},
+  "flash":{"wind":3,"active":3,"end":12,"reach":22,"travel":60,"damage":20,"breaks":0},
+  "counter":{"wind":2,"active":4,"end":10,"reach":38,"travel":0,"damage":32,"breaks":14,"offset":18}
+ }
+}
