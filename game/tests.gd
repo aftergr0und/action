@@ -24,19 +24,19 @@ func advance(f, count):
 func defense():
 	var f = fresh()
 	f.step({"parry":true})
-	advance(f,8)
-	check(f.parry_grade() == 2, "katana tick 8")
+	advance(f,10)
+	check(f.parry_grade() == 2, "katana tick 10")
 	f.weapon.config.bonus = 0
-	check(f.parry_grade() == 1, "base tick 8")
+	check(f.parry_grade() == 1, "base tick 10")
 	f.weapon.config.bonus = 0.02
 	advance(f,5)
-	check(f.parry_grade() == 1, "normal tick 13")
+	check(f.parry_grade() == 1, "normal tick 15")
 	var hit = f.boss.cfg.beats.cut.damage * f.boss.cfg.normal.damage
 	var start = f.p.x
 	f.receive(f.boss.cfg.beats.cut)
 	check(f.p.x < start and is_equal_approx(f.hp,100-hit*0.3) and f.boss.meter == 4, "block")
 	f.step({"parry":true})
-	advance(f,14)
+	advance(f,17)
 	check(f.locked - f.time == 21 and not f.parry_grade(), "whiff")
 	f.receive(f.boss.cfg.beats.cut)
 	check(is_equal_approx(f.hp,100-hit*(0.3+1.25)), "whiff damage")

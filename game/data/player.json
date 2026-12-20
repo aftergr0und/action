@@ -7,6 +7,6 @@
  "recovery":11, "chain_window":72, "fatigue_at":3, "fatigue_scale":0.5,
  "buffer":9, "combo_time":120, "combo_at":[10,25,50], "combo_bonus":[0.05,0.1,0.15],
  "slow_frames":15, "slow_rate":0.4,
- "perfect":0.12, "parry":0.22, "miss":21, "penalty":1.25, "block_scale":0.3,
+ "perfect":0.15, "parry":0.27, "miss":21, "penalty":1.25, "block_scale":0.3,
  "perfect_break":18, "block_break":4, "reel":24
 }

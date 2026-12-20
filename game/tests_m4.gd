@@ -134,7 +134,7 @@ func combat():
 	for guard in [0.0,0.8,0.9]:
 		f = duel({"guard":guard})
 		f.time = 100
-		f.guard = 100-10
+		f.guard = 100-12
 		f.receive(red)
 		check(is_equal_approx(f.hp,100-20*f.boss.mod.damage*minf(0.3,1-guard)),"wall rune %.1f" % guard)
 

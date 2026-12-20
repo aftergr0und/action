@@ -45,8 +45,8 @@ func hammer():
 	f.receive(f.boss.cfg.beats.cut)
 	check(f.boss.meter==36,"double parry")
 	f.step({"parry":true})
-	ticks(f,6)
-	check(f.parry_grade()==1,"hammer 6 frames")
+	ticks(f,8)
+	check(f.parry_grade()==1,"hammer 8 frames")
 	f.receive(f.boss.cfg.beats.cut)
 	check(f.boss.meter==44,"double guard")
 	f = fresh(1)
@@ -187,15 +187,15 @@ func bow():
 			count += 1
 		f.step({"repeat_light":true})
 	check(count==4 and f.boss.hp<f.boss.cfg.hp,"four shots per second")
-	for delay in [7,8]:
+	for delay in [8,10]:
 		f = fresh(3)
 		var x = f.p.x
 		f.step({"parry":true})
 		ticks(f,delay)
 		f.receive(f.boss.cfg.beats.cut)
-		check(f.p.x<x and f.weapon.energy==int(delay==7),"kick window")
+		check(f.p.x<x and f.weapon.energy==int(delay==8),"kick window")
 		f.step({"heavy":true})
-		check(f.weapon.move=="pierce" and f.weapon.energy==int(delay==7),"kick free K")
+		check(f.weapon.move=="pierce" and f.weapon.energy==int(delay==8),"kick free K")
 	f = fresh(3)
 	roll(f)
 	check(f.weapon.energy==1,"bow dodge charge")

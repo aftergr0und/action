@@ -33,15 +33,29 @@ static func paint(canvas, kind, rect: Rect2, left, tip, tick, ready=1.0, from=nu
 		star(canvas, tip.clamp(Vector2(7,43),Vector2(472,262)), Color.WHITE, 7)
 		return
 	# The warned area fills from the attacker's side; full means now.
-	canvas.draw_rect(rect, Color(c, 0.4 if ready>=1 else 0.2))
+	# Unfilled part stays faint so the growing fill reads at a glance.
+	canvas.draw_rect(rect, Color(c, 0.62 if ready>=1 else 0.12))
 	if ready<1:
 		var grown = rect
 		grown.size.x = roundf(rect.size.x*ready)
+		var lead = 1.0 # +1: front edge on the right, -1: on the left
 		if from!=null and from>=rect.end.x-4:
 			grown.position.x = rect.end.x-grown.size.x
+			lead = -1.0
 		elif from!=null and from>rect.position.x+4:
 			grown.position.x = lerpf(clampf(from,rect.position.x,rect.end.x),rect.position.x,ready)
-		canvas.draw_rect(grown, Color(c, 0.24))
+		# Fill brightens as the hit nears, with a bright moving front edge.
+		canvas.draw_rect(grown, Color(c, 0.38 + 0.22*ready))
+		if grown.size.x >= 1:
+			var ex = grown.end.x-2 if lead > 0 else grown.position.x
+			canvas.draw_rect(Rect2(ex, rect.position.y, 2, rect.size.y), Color(c.lightened(0.55), 0.95))
+			if grown.position.x > rect.position.x + 1 and grown.end.x < rect.end.x - 1:
+				var bx = grown.position.x if lead > 0 else grown.end.x-2
+				canvas.draw_rect(Rect2(bx, rect.position.y, 2, rect.size.y), Color(c.lightened(0.55), 0.95))
+		# Dashed outline marks the full reach while it fills.
+		for x in range(int(rect.position.x), int(rect.end.x), 6):
+			canvas.draw_rect(Rect2(x, rect.position.y, 3, 1), Color(c, 0.9))
+			canvas.draw_rect(Rect2(x, rect.end.y-1, 3, 1), Color(c, 0.9))
 	if kind == "red":
 		canvas.draw_rect(rect, c, false, 1)
 	elif kind == "purple":

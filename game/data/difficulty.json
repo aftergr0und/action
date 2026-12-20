@@ -1,5 +1,5 @@
 {
- "easy":{"name":"쉬움","hp":0.8,"damage":0.6,"warning":1.3,"gap":1.3,"link":0,"chain":0,"phases":[]},
- "normal":{"name":"보통","hp":1,"damage":1,"warning":1,"gap":1,"link":0.18,"chain":1,"phases":[]},
- "hard":{"name":"어려움","hp":1.4,"damage":1.3,"warning":0.85,"gap":0.8,"link":0.45,"chain":2,"phases":[0.65,0.3]}
+ "easy":{"name":"쉬움","hp":0.8,"damage":0.6,"warning":1.5,"gap":1.45,"link":0,"chain":0,"phases":[]},
+ "normal":{"name":"보통","hp":1,"damage":1,"warning":1.2,"gap":1.15,"link":0.18,"chain":1,"phases":[]},
+ "hard":{"name":"어려움","hp":1.4,"damage":1.3,"warning":1.0,"gap":0.9,"link":0.45,"chain":2,"phases":[0.65,0.3]}
 }
