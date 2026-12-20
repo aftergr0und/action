@@ -39,6 +39,8 @@ func start(f, id: String, extended := false):
 	charging = false
 	queued = false
 	chain_until = f.time + int(config.combo)
+	if config.calls.has(id) and (id != "flash" or extended):
+		f.announce(config.calls[id])
 	if not id.begins_with("j"):
 		chain = 0
 	if id == "counter":
@@ -108,6 +110,7 @@ func tick(f):
 		box = Rect2(minf(old, tip), f.p.y - f.cfg.height, absf(tip - old), f.cfg.height)
 		if not connected and box.intersects(f.body(f.b, f.boss.cfg)):
 			connected = true
+			hit_kind = move
 			f.strike(stats.damage, stats.breaks)
 	age += 1
 	if queued and energy > 0 and age >= stop:

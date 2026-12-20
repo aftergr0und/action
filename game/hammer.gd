@@ -48,6 +48,10 @@ func input(f,keys):
 			f.vy = config.fall_speed
 		else:
 			charging = true
+			if f.time<boost_until:
+				f.announce("회피 차지")
+			elif chain==2:
+				f.announce("연계 차지")
 			level = 2 if f.time<boost_until else (1 if chain==2 else 0)
 			charge_at = f.time-int(config.charge[level-1] if level else 0)
 		boost_until = 0

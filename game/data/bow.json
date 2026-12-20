@@ -1,4 +1,5 @@
 {
+ "calls":{"retreat":"후퇴 사격"},
  "bonus": 0,
  "capacity": 3,
  "charge": 48,
@@ -23,8 +24,8 @@
  "moves":{
   "shot1":{"wind":3,"active":3,"end":9,"reach":0,"damage":3,"breaks":0},
   "shot2":{"wind":3,"active":3,"end":9,"reach":0,"damage":3,"breaks":0},
-  "pierce":{"wind":0,"active":5,"end":5,"reach":0,"damage":28,"breaks":4},
-  "sky":{"wind":0,"active":5,"end":5,"reach":0,"damage":28,"breaks":4},
+  "pierce":{"wind":0,"active":5,"end":5,"reach":0,"damage":29,"breaks":4},
+  "sky":{"wind":0,"active":5,"end":5,"reach":0,"damage":29,"breaks":4},
   "retreat":{"wind":0,"active":5,"end":9,"reach":0,"damage":3,"breaks":0},
   "rain":{"wind":7,"active":5,"end":13,"reach":0,"damage":3,"breaks":0.6}
  }

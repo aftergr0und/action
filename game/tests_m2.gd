@@ -13,6 +13,8 @@ func check(ok,label):
 func fresh(slot,dist=39):
 	var f = Fight.new(Loadout.TYPES[slot].new())
 	f.boss.intro = 0
+	# These checks read base damage; tests_v2.gd covers the combo bonus.
+	f.cfg.combo_bonus = [0,0,0]
 	f.boss.gap = 9999
 	f.b.x = f.p.x+dist
 	return f

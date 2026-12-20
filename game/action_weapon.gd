@@ -13,6 +13,7 @@ const Motion = preload("res://weapon_motion.gd")
 
 func _init(id):
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/"+id+".json"))
+	tint = {"hammer":Motion.FIRE,"dual":Motion.JADE,"bow":Motion.LIME}[id]
 
 func create_rig():
 	return preload("res://equipment.gd").new(config.id)
@@ -44,6 +45,8 @@ func start(f,id,rate=1.0):
 	charging = false
 	if config.has("combo"):
 		chain_until = f.time+int(config.combo)
+	if config.calls.has(id):
+		f.announce(config.calls[id])
 	if id in ["quake","flurry","rain"]:
 		ready_at = f.time+int(config.cooldown)
 

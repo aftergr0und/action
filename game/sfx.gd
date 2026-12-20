@@ -1,0 +1,52 @@
+extends AudioStreamPlayer
+# Sound effects are synthesized at startup, so the project ships no audio files.
+
+# Seconds, start and end pitch, noise share, decay, metallic ring, gain.
+const CUES = {
+	"swing":[0.12,520,180,0.9,22,0.0,0.16], "hit_light":[0.12,320,90,0.55,30,0.10,0.5],
+	"hit_finish":[0.2,240,60,0.5,18,0.18,0.65], "hit_heavy":[0.34,150,36,0.45,11,0.15,0.85],
+	"hit_skill":[0.5,190,30,0.4,8,0.3,0.9], "hit_arrow":[0.09,700,220,0.5,38,0.05,0.42],
+	"parry_perfect":[0.6,900,880,0.08,7,0.7,0.62], "parry_guard":[0.2,420,300,0.3,18,0.35,0.5],
+	"parry_miss":[0.18,200,120,0.6,18,0.0,0.3], "dodge_perfect":[0.4,380,1150,0.25,7,0.12,0.4],
+	"combo_milestone":[0.38,660,1320,0.0,8,0.2,0.4], "player_hurt":[0.22,210,70,0.6,16,0.0,0.7],
+	"player_hurt_big":[0.45,130,34,0.55,8,0.05,0.95], "boss_stagger":[0.75,420,50,0.35,5,0.4,0.85],
+	"boss_roar":[0.95,95,55,0.5,3,0.0,0.75], "boss_attack":[0.2,170,90,0.75,14,0.05,0.34],
+	"victory":[1.1,440,880,0.0,3,0.3,0.5], "defeat":[1.0,200,60,0.1,3,0.0,0.5]
+}
+const RATE = 22050
+static var streams := {}
+
+static func build(data):
+	var bytes = PackedByteArray()
+	var count = int(data[0]*RATE)
+	bytes.resize(count*2)
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 7
+	var phase = 0.0
+	var soft = 0.0
+	for i in count:
+		var t = float(i)/RATE
+		phase += TAU*lerpf(data[1],data[2],sqrt(t/data[0]))/RATE
+		soft = lerpf(soft,rng.randf_range(-1,1),0.45)
+		var ring = (sin(TAU*2637*t)+sin(TAU*3951*t)*0.6+sin(TAU*5274*t)*0.3)*0.5
+		var value = sin(phase)*(1-data[3])+soft*data[3]*1.6+ring*data[5]
+		value *= exp(-data[4]*t)*minf(1,i/40.0)*minf(1,(count-i)/200.0)*data[6]
+		bytes.encode_s16(i*2,int(clampf(value,-1,1)*30000))
+	var wav = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = RATE
+	wav.data = bytes
+	return wav
+
+func _ready():
+	stream = AudioStreamPolyphonic.new()
+	stream.polyphony = 16
+	volume_db = -6
+	for cue in CUES:
+		if not streams.has(cue):
+			streams[cue] = build(CUES[cue])
+	play()
+
+func cue(id):
+	if streams.has(id):
+		get_stream_playback().play_stream(streams[id],0,0,randf_range(0.94,1.06))

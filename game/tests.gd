@@ -210,7 +210,7 @@ func patterns():
 
 func fonts():
 	var boss = Fight.new().boss
-	var glyphs = "일섬약승리패배일시정지피격패링회피계속다시도전종료×0123456789" + boss.cfg.name
+	var glyphs = "일섬약승리패배일시정지피격패링회피계속다시도전종료×0123456789" + boss.cfg.name + "".join(preload("res://loadout.gd").CONTROLS.map(func(x): return "".join(x))) + preload("res://loadout.gd").COMMON + "완벽회피그로기방어최대콤보피해무기선택으로메뉴초기화올려베기반격발도낙하강타대지붕괴그림자공중난무후퇴사격회피차지연계확장회전차기속사!+%"
 	for pattern in boss.cfg.patterns:
 		glyphs += pattern.name
 	for font in [preload("res://arena.gd").TEXT, preload("res://arena.gd").SMALL]:
@@ -246,10 +246,10 @@ func arena_actions():
 		a.advance_frame()
 		if a.freeze:
 			break
-	check(a.freeze == 8 and a.effects.back().kind == "perfect" and f.boss.reel == 24,"parry feedback")
+	check(a.freeze == 10 and a.effects.back().kind == "perfect" and f.boss.reel == 24,"parry feedback")
 	var separation = absf(f.b.x-f.p.x)
 	a.pending.light = true
-	for i in range(14):
+	for i in range(16):
 		a.advance_frame()
 	check(f.weapon.move == "counter" and absf(f.b.x-f.p.x)<separation and f.boss.hp < f.boss.cfg.hp,"buffered J closes distance")
 	a.free()

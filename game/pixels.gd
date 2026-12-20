@@ -137,6 +137,10 @@ func _ready():
 	filter.material = ShaderMaterial.new()
 	filter.material.shader = preload("res://mono.gdshader")
 	add_child(filter)
+	var sfx = preload("res://sfx.gd").new()
+	add_child(sfx)
+	if has_signal("sound_requested"):
+		connect("sound_requested",sfx.cue)
 	add_child(overlay)
 
 func foreground():

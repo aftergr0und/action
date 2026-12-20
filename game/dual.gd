@@ -46,6 +46,7 @@ func input(f,keys):
 	elif keys.has("heavy"):
 		start(f,"spin",rate())
 		if chain==3 and f.grounded:
+			f.announce("확장 회전")
 			stats.active *= config.extension
 			stats.hits *= config.extension
 		if not f.grounded:

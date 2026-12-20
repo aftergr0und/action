@@ -28,6 +28,14 @@ var events := []
 var hits := 0
 var parries := 0
 var dodges := 0
+var combo := 0
+var combo_until := 0
+var best_combo := 0
+var call_name := ""
+var call_at := -1000
+var last_hurt := 0.0
+var buffered := ""
+var buffered_at := 0
 
 func _init(equipped = preload("res://katana.gd").new()):
 	weapon = equipped
@@ -70,9 +78,27 @@ func miss(duration):
 	locked = miss_until
 	events.append("miss")
 
+func combo_tier():
+	var tier = 0
+	for count in cfg.combo_at:
+		tier += int(combo >= count)
+	return tier
+
+func announce(title):
+	call_name = title
+	call_at = time
+
 func strike(amount, buildup):
 	if boss.intro or boss.roar or boss.hp <= 0:
 		return
+	var tier = combo_tier()
+	combo += 1
+	combo_until = time + int(cfg.combo_time)
+	best_combo = maxi(best_combo, combo)
+	if combo_tier() > tier:
+		events.append("milestone")
+	if combo_tier():
+		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
 	events.append("strike")
 	boss.buildup(self, buildup)
@@ -116,6 +142,8 @@ func receive(data):
 	if automatic or grade:
 		miss(weapon.config.failure if automatic else cfg.miss)
 	hits += 1
+	combo = 0
+	last_hurt = damage
 	hp = maxf(0, hp - damage)
 	drink_until = 0
 	roll_at = -1000
@@ -158,12 +186,29 @@ func motion(axis, jump, down):
 		vy = 0
 		extra = true
 
+# An attack pressed just before the last one ends still comes out. Parry and dodge stay exact.
+func buffer(keys):
+	var busy = weapon.move != "" or time < locked or time - roll_at < cfg.roll or guard >= 0
+	for action in ["light","heavy","skill"]:
+		if keys.has(action):
+			buffered = action if busy else ""
+			buffered_at = time
+	if busy or not buffered:
+		return keys
+	if time - buffered_at <= cfg.buffer:
+		keys = keys.duplicate()
+		keys[buffered] = true
+	buffered = ""
+	return keys
+
 func step(keys := {}):
 	events.clear()
 	if boss.intro:
 		boss.tick(self)
 		return
 	time += 1
+	if combo and time >= combo_until:
+		combo = 0
 	if guard >= 0 and not parry_grade():
 		miss(cfg.miss)
 	if weapon.stance_until and time >= weapon.stance_until:
@@ -171,8 +216,10 @@ func step(keys := {}):
 	if drink_until and time >= drink_until:
 		hp = minf(cfg.hp, hp + cfg.heal)
 		drink_until = 0
+	keys = buffer(keys)
 	if time - roll_at < cfg.roll and (keys.has("light") or keys.has("heavy")):
 		weapon.roll_input(self,keys)
+	var before = weapon.move
 	var recovery = weapon.config.get("recovery",cfg.recovery)
 	var free = time >= locked and guard < 0 and time >= weapon.stance_until and time - roll_at >= cfg.roll
 	var axis = int(keys.has("right")) - int(keys.has("left")) if free else 0
@@ -194,6 +241,8 @@ func step(keys := {}):
 			drink_until = time + int(cfg.drink)
 		else:
 			weapon.input(self, keys)
+	if weapon.move != before or (weapon.move and weapon.age == 0):
+		buffered = ""
 	motion(axis, jump, keys.has("down"))
 	weapon.tick(self)
 	if boss.hp > 0:

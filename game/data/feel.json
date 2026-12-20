@@ -1,0 +1,17 @@
+{
+ "stops":{
+  "j1":3,"j2":3,"j3":5,"upper":7,"draw":7,"charged":8,"counter":9,"flash":0,
+  "h1":5,"h2":7,"tap":7,"smash1":8,"smash2":9,"smash3":10,"drop":8,"collapse":14,"quake":12,
+  "d1":2,"d2":2,"d3":2,"d4":1,"d5":5,"a1":2,"a2":2,"a3":2,"a4":4,"spin":1,"flurry":1,"shadow":8,
+  "shot1":1,"shot2":1,"retreat":1,"pierce":6,"sky":6,"rain":0
+ },
+ "flurry_end":10, "parry":10, "guard":3, "hurt":6, "stagger":14, "stagger_slow":30,
+ "light":["j1","j2","h1","d1","d2","d3","d4","a1","a2","a3","spin","flurry","shot1","shot2","retreat","rain"],
+ "finisher":["j3","h2","d5","a4"],
+ "skill":["flash","quake","collapse","shadow"],
+ "shake_scale":1.0,
+ "shake":{"weak":[5,1],"medium":[9,3],"strong":[15,5]},
+ "big_hurt":18, "split":10,
+ "zoom":0.05, "zoom_ticks":16,
+ "numbers":[10,30]
+}

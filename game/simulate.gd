@@ -29,10 +29,11 @@ func trial(level, sample):
 				lead += 6
 			if rng.randf() < miss:
 				response = ""
-			next_guard = a.elapsed + maxi(reaction,g.warn-lead)
+			next_guard = f.time + maxi(reaction,g.warn-lead)
 		previous_warn = g.warn
-		if a.elapsed == next_guard and response != "":
+		if f.time >= next_guard and next_guard >= 0 and response != "":
 			a.pending[response] = true
+			next_guard = -1
 		if distance > 34.5 or f.face * (f.b.x-f.p.x) < 0:
 			held["right" if f.b.x > f.p.x else "left"] = true
 		if not g.intro and a.elapsed >= next_attack:

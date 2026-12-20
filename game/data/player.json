@@ -5,6 +5,7 @@
  "potions":3, "heal":30, "drink":60, "drink_speed":0.35,
  "roll":18, "distance":84, "inv_start":0.02, "inv_end":0.24, "perfect_roll":0.12,
  "recovery":11, "chain_window":72, "fatigue_at":3, "fatigue_scale":0.5,
+ "buffer":9, "combo_time":120, "combo_at":[10,25,50], "combo_bonus":[0.05,0.1,0.15],
  "slow_frames":15, "slow_rate":0.4,
  "perfect":0.12, "parry":0.22, "miss":21, "penalty":1.25, "block_scale":0.3,
  "perfect_break":18, "block_break":4, "reel":24

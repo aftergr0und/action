@@ -1,7 +1,8 @@
 {
+ "calls":{"upper":"올려 베기","counter":"반격 베기","flash":"발도 일섬"},
  "bonus":0.02, "capacity":3, "decay":1200, "charge":30, "combo":32,
  "riposte":30, "stance":36, "cooldown":240, "failure":30,
- "flash_stop":[3,5,8], "skill_damage":[20,44,80], "extension":1.5, "full_break":30, "cancel":6,
+ "flash_stop":[10,12,14], "skill_damage":[20,44,80], "extension":1.5, "full_break":30, "cancel":6,
  "moves":{
   "j1":{"wind":4,"active":3,"end":9,"reach":45,"travel":0,"damage":8,"breaks":0},
   "j2":{"wind":4,"active":3,"end":9,"reach":49.5,"travel":0,"damage":8,"breaks":0},

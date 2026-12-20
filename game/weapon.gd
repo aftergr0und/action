@@ -9,6 +9,7 @@ var charging := false
 var stance_until := 0
 var ready_at := 0
 var hit_kind := ""
+var tint := Color("89cdf8")
 
 func input(_fight, _keys: Dictionary):
 	pass

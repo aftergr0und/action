@@ -1,4 +1,5 @@
 {
+ "calls":{"collapse":"대지 붕괴","drop":"낙하 강타"},
  "bonus": -0.03,
  "guard_scale": 2,
  "stun_bonus": 1.3,

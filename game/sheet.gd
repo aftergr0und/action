@@ -20,8 +20,14 @@ func save(path,cells,columns):
 	var out = Image.create(size.x*columns,size.y*rows,false,Image.FORMAT_RGBA8)
 	for i in cells.size():
 		out.blit_rect(cells[i],Rect2i(Vector2i.ZERO,size),Vector2i(i%columns*size.x,i/columns*size.y))
-	out.resize(out.get_width()*ZOOM,out.get_height()*ZOOM,Image.INTERPOLATE_NEAREST)
-	out.save_png(path)
+	for left in 2:
+		if left:
+			for i in cells.size():
+				cells[i].flip_x()
+				out.blit_rect(cells[i],Rect2i(Vector2i.ZERO,size),Vector2i(i%columns*size.x,i/columns*size.y))
+		var big = out.duplicate()
+		big.resize(out.get_width()*ZOOM,out.get_height()*ZOOM,Image.INTERPOLATE_NEAREST)
+		big.save_png(path.replace(".png","_left.png") if left else path)
 
 func _init():
 	var folder = OS.get_cmdline_user_args()[0]

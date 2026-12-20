@@ -52,6 +52,8 @@ func input(f,keys):
 		if energy or f.time<boost_until:
 			if f.time>=boost_until:
 				energy -= 1
+			else:
+				f.announce("차기 속사")
 			boost_until = 0
 			start(f,"sky" if airborne else "pierce")
 		else:
