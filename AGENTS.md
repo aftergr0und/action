@@ -36,7 +36,7 @@ foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth
 | 성장·저장 | `profile.gd`(소지품·저장), `settings.gd` |
 | 소리 | `sfx.gd`, `music.gd` (합성) |
 | 수치 | `data/*.json` — player·무기 7·보스 5·difficulty·feel(히트스톱)·growth |
-| 검증 도구 | `tests*.gd`, `pilot.gd`(시뮬레이션 플레이어), `sweep.gd`, `growth.gd`, `perf.gd`, `capture_*.gd`, `sheet.gd` |
+| 검증 도구 | `tests*.gd`, `pilot.gd`(숙련 봇)·`pilot_human.gd`(사람 모델, 밸런스 기준), `sweep.gd`, `growth.gd`, `perf.gd`, `capture_*.gd`, `sheet.gd` |
 
 ## 규칙
 

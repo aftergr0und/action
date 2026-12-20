@@ -67,6 +67,7 @@ var last_hurt := 0.0
 var taken := {}
 var buffered := ""
 var buffered_at := 0
+var escape_at := -1000
 
 func _init(equipped = preload("res://katana.gd").new(), enemy = preload("res://patterns.gd").new()):
 	weapon = equipped
@@ -332,8 +333,16 @@ func motion(axis, jump, down):
 		vy = 0
 		extra = true
 
-# An attack pressed just before the last one ends still comes out. Parry and dodge stay exact.
+# An attack pressed just before the last one ends still comes out. So does a dodge
+# pressed mid-swing: it waits for the swing to let go. A parry stays exact.
 func buffer(keys):
+	if weapon.move and not weapon.can_cancel():
+		if keys.has("dodge"): escape_at = time
+	elif time-escape_at<=cfg.buffer:
+		if time>=locked and not keys.has("parry"):
+			keys = keys.duplicate()
+			keys.dodge = true
+		escape_at = -1000
 	var busy = weapon.move != "" or time < locked or time - roll_at < cfg.roll or guard >= 0
 	for action in ["light","heavy","skill"]:
 		if keys.has(action):

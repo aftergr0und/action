@@ -24,6 +24,10 @@ var pattern := {}
 var previous := ""
 var repeats := 0
 var linked := 0
+# Attacks thrown since the last opening.
+var run := 0
+# Catching her breath after a long string: stands still, wide open.
+var winded := false
 var index := 0
 var id := ""
 var beat := {}
@@ -59,6 +63,9 @@ func _init(difficulty := "normal"):
 		mod[key] *= scale[key]*(cfg.get(level,{}).get(key,1.0) if level!="normal" else 1.0)
 	mod.link = scale.link
 	mod.chain = scale.chain
+	for key in ["least_warning","rest","breather"]:
+		mod[key] = roundi(scale[key]*60)
+	mod.hits = int(scale.hits)
 	cfg.hp = roundf(cfg.hp*scale.hp)
 	hp = cfg.hp
 	limit = cfg.limit
@@ -119,7 +126,7 @@ func begin(f):
 	face = 1 if f.p.x>=f.b.x else -1
 	origin = f.b.x
 	target = origin
-	warn = roundi(beat.warn*mod.warning)
+	warn = maxi(roundi(beat.warn*mod.warning),mod.least_warning)
 	duration = warn
 	active = 0
 	landed = false
@@ -144,6 +151,8 @@ func buildup(f,amount):
 	meter += amount*f.gear.breaks/beat.get("resist",1)
 	if meter>=limit:
 		meter = limit
+		run = 0
+		winded = false
 		stun = int(cfg.stun)
 		reel = 0
 		gap = 0
@@ -317,7 +326,10 @@ func tick(f):
 		shots.clear()
 		zones.clear()
 		reset_attack(f)
-		gap = 0
+		gap = mod.rest
+		run = 0
+		linked = 0
+		winded = false
 		reel = 0
 		f.events.append("roar")
 	if roar:
@@ -333,7 +345,11 @@ func tick(f):
 			return
 	if gap:
 		gap -= 1
+		var stood = f.b.x
 		rest(f)
+		if winded:
+			f.b.x = stood
+			winded = gap>0
 		return
 	if pattern.is_empty():
 		choose(f)
@@ -363,19 +379,29 @@ func tick(f):
 		finish = f.time
 		last = id
 		index += 1
+		run += 1
 		id = ""
 		active = 0
 		area = Rect2()
 		wave = Rect2()
-		if index>=pattern.beats.size():
-			gap = maxi(int(cfg.min_gap),roundi(pattern.gap*mod.gap))
-			if linked<mod.chain and randf()<mod.link:
+		var size = pattern.beats.size()
+		if index>=size:
+			var big = run>=3 or pattern.get("combo",false) or pattern.phase==3 or pattern.gap>=100
+			gap = maxi(mod.breather if big else mod.rest,roundi(pattern.gap*mod.gap))
+			if not big and linked<mod.chain and randf()<mod.link:
 				gap = int(cfg.min_gap)
 				linked += 1
 			else:
 				linked = 0
+				run = 0
+				winded = big
 			finished(f)
+			if not linked: gap = maxi(gap,mod.breather if winded else mod.rest)
 			pattern = {}
+		elif run>=mod.hits or size>mod.hits and index%ceili(size/ceilf(size/float(mod.hits)))==0:
+			# Too long for one breath: the string pauses and picks up again.
+			gap = mod.rest
+			run = 0
 
 func create_rig():
 	return preload("res://rig.gd").new(true)

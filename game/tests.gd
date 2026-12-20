@@ -197,6 +197,9 @@ func patterns():
 		f.immune_until = 999
 		f.step()
 		for beat in item.beats:
+			# Long strings pause for breath on the way.
+			while boss.id=="" and boss.gap: f.step()
+			if boss.id=="": f.step()
 			check(boss.id == beat,"beat " + beat)
 			advance(f,boss.warn-9)
 			check(T.flash(boss.warn) and T.flash(boss.warn-1) and not T.flash(boss.warn-2),"flash")

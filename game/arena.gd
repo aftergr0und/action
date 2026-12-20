@@ -454,13 +454,19 @@ func _draw():
 	knight.bare = g.get("unarmed")==true
 	var striking = g.id!="" and not g.warn
 	var body = g.pose(f,marching,stage if result=="승리" else 0)
+	if g.winded and not g.stun and g.gap>8 and not result:
+		# Nearly the beaten stance, breathing hard.
+		g.stun = 1
+		var spent = g.pose(f,false,0)
+		g.stun = 0
+		body = joined(body,shrink(apart(spent,body),0.8+0.14*sin(f.time*0.16)))
 	if body is Dictionary:
 		# Loose parts trail behind: robe and hair, or the tail.
 		if body.has("sway"):
 			body.sway += boss_sway.x*0.9
 		elif body.has("tail"):
 			body.tail += boss_sway.y*1.6
-	knight.bake(blend("boss",body,[g.id,g.index,body is Dictionary and g.warn>0,g.stun>0,g.reel>0,g.roar>0,g.intro>0,g.get("panting"),marching],0.4 if striking else 0.76),f.time-g.intro,0,false,false)
+	knight.bake(blend("boss",body,[g.id,g.index,body is Dictionary and g.warn>0,g.stun>0,g.reel>0,g.roar>0,g.intro>0,g.get("panting"),g.winded and g.gap>8,marching],0.4 if striking else 0.76),f.time-g.intro,0,false,false)
 	fx.back(self)
 	var jitter = Vector2(nudge+(shake%2 if not freeze else freeze%2)*signf(nudge),0)
 	if training:
@@ -475,6 +481,12 @@ func _draw():
 			knight.paint(self,spot,1 if f.p.x>=spot.x else -1,lit(spot))
 		if hero.rim>0:
 			for k in 5: draw_circle((f.p-Vector2(0,21)).round(),31-k*4,Color(0.03,0.04,0.1,0.17*hero.rim))
+	if g.winded and g.gap>8 and not g.stun and not result:
+		# Puffs of breath mark the long openings.
+		for i in 3:
+			var age = posmod(f.time+i*13,39)/39.0
+			var puff = f.b+Vector2(g.face*(g.cfg.width*0.3+6+age*16),-minf(130,g.cfg.height*0.86)-age*9)
+			draw_circle(puff.round(),2+age*4,Color(0.92,0.96,1,0.6*(1-age)))
 	if ghosts and not dead:
 		var n = 4 if slow else 2
 		for i in range(n,0,-1):

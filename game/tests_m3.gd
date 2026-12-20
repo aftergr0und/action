@@ -303,6 +303,54 @@ func orgon():
 	f.receive(f.boss.cfg.beats.smash)
 	check(is_equal_approx(100-f.hp,21*f.boss.mod.damage*0.6) and f.plate_until==0,"a heavy hit shields the next blow, once")
 
+# What a person needs: time to read every attack, and time to hit back after it.
+func pace():
+	for boss in Loadout.BOSSES.size():
+		for level in ["easy","normal","hard"]:
+			var f = fight(boss,level)
+			var g = f.boss
+			var rule = JSON.parse_string(FileAccess.get_file_as_string("res://data/difficulty.json"))[level]
+			seed(11)
+			var thrown = 0
+			var quiet = 0
+			var was = ""
+			var rested = true
+			var ended = {}
+			for i in 9000:
+				f.hp = 100
+				f.immune_until = f.time+9
+				g.hp = g.cfg.hp*(0.9 if i<3000 else 0.45 if i<6000 else 0.2)
+				g.meter = 0
+				f.step()
+				if g.roar:
+					thrown = 0
+					quiet = 0
+					ended = {"gap":1,"name":"a roar","over":true,"big":false}
+				if g.id=="" and g.gap==0 and g.pattern.is_empty() or g.gap>0: quiet += 1
+				if g.id and g.id!=was:
+					check(g.duration>=roundi(rule.least_warning*60),"time to read %s %s" % [g.id,level])
+					if ended.has("gap"):
+						if ended.over: check(quiet>=rule.rest*60,"an opening after %s %s (%d)" % [ended.name,level,quiet])
+						if ended.over and ended.big: check(quiet>=rule.breather*60,"a long opening after %s %s (%d)" % [ended.name,level,quiet])
+						ended = {}
+					if quiet>=rule.rest*60-1: thrown = 0
+					thrown += 1
+					check(thrown<=rule.hits,"no more than %d in a row: %s %s" % [rule.hits,g.id,level])
+					quiet = 0
+				var before_ = was
+				was = g.id
+				if before_ and g.id=="":
+					quiet = 0
+					ended = {"gap":g.gap,"name":before_,"over":g.pattern.is_empty() and g.linked==0,"big":g.winded}
+
+	# A dodge pressed mid-swing waits for the swing to let go.
+	var f = fight(0)
+	f.boss.gap = 9999
+	f.step({"light":true})
+	while f.weapon.move and not f.weapon.can_cancel(): f.step({"dodge":true} if f.weapon.age==f.weapon.stats.wind+f.weapon.stats.active+f.weapon.stats.end-f.weapon.config.cancel-3 else {})
+	for i in 3: f.step()
+	check(f.time-f.roll_at<5,"a dodge pressed mid-swing still comes out")
+
 func serin():
 	# The duel: "good" lists which of the six are parried perfectly.
 	var duel = func(good,resist=1.0,before=0.0):
@@ -312,7 +360,7 @@ func serin():
 		f.b.x = f.p.x+55
 		var peak = 0.0
 		var answered = ""
-		for i in 420:
+		for i in 800:
 			var g = f.boss
 			var n = int(g.id.right(1)) if g.id.begins_with("dance") else 0
 			var act_ = n in good and g.warn==5 and answered!=g.id
@@ -322,7 +370,7 @@ func serin():
 			f.step({"parry":true} if act_ else {})
 			peak = maxf(peak,g.meter/g.limit)
 			if g.stun: return [f,1.0,true]
-			if g.id=="" and i>60 and g.gap>0: break
+			if i>60 and g.pattern.is_empty(): break
 		return [f,peak,false]
 	var all = duel.call([1,2,3,4,5,6])
 	check(all[2] and all[0].parries==6,"six perfect parries break her balance at once")
@@ -598,6 +646,7 @@ func _init():
 	volkar()
 	orgon()
 	serin()
+	pace()
 	for id in Loadout.Profile.G.bosses:
 		check(preload("res://music.gd").TUNES.has(id) and Loadout.Profile.G.grading.has(id) and Loadout.Profile.G.families.has(id) and preload("res://rig.gd").AURA.has(id) and preload("res://menus.gd").FAMILY.has(id),"everything a boss needs "+id)
 	variety()

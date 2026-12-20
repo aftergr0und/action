@@ -1,10 +1,11 @@
 extends SceneTree
-# Every weapon against every boss and difficulty: -- <runs> [boss] [level] [share of warnings missed]
+# Every weapon against every boss and difficulty: -- <runs> [boss] [level] [share of warnings missed; -1 = plays like a person]
 
 const Loadout = preload("res://loadout.gd")
 const Profile = preload("res://profile.gd")
 const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
+const Human = preload("res://pilot_human.gd")
 
 var wounds := {}
 var runs_ := 1
@@ -18,7 +19,7 @@ func trial(slot,boss,level,sample,error):
 	a.f = a.Fight.new(Loadout.equipped(),Loadout.enemy())
 	a.f.outfit(Profile.recommended(Profile.G.levels[level],Profile.G.weapons.keys()[slot]))
 	Loadout.trained().apply(a.f)
-	var pilot = Pilot.new(sample,error)
+	var pilot = Human.new(sample) if error<0 else Pilot.new(sample,error)
 	while not a.result and a.elapsed<21600:
 		var held = pilot.drive(a,slot)
 		a.advance_frame(held)

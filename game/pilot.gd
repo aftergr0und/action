@@ -1,5 +1,6 @@
 extends RefCounted
 # A skilled player for simulations: reads warnings, shots and hazards, then attacks in the openings.
+# pilot_human.gd plays like a person and is what the balance is measured with.
 
 var rng := RandomNumberGenerator.new()
 var slip := 0.05
@@ -7,6 +8,9 @@ var spread := 2
 var seen := {}
 var next := 0
 var hold_until := 0
+# How many ticks ahead flying shots and falling bolts are read.
+var sight := 12
+var sight_zone := 6
 
 func _init(sample,error=0.05):
 	rng.seed = 4000+sample
@@ -50,12 +54,12 @@ func threats(f):
 	for shot in g.shots:
 		if shot.get("mine",false):
 			continue
-		for n in range(1,13):
+		for n in range(1,sight+1):
 			if Rect2(shot.rect.position+shot.velocity*n,shot.rect.size).intersects(body):
 				out.append({"key":"shot%d" % shot.get_or_add("tag",rng.randi()),"eta":n,"color":"jump" if shot.data.color=="purple" else shot.data.color,"id":"shot"})
 				break
 	for item in g.zones:
-		if item.data.color!="green" and not item.has("drop") and item.rect.grow_individual(3,0,3,0).intersects(body) and item.warn<=(34 if item.data.color=="purple" else 6):
+		if item.data.color!="green" and not item.has("drop") and item.rect.grow_individual(3,0,3,0).intersects(body) and item.warn<=(34 if item.data.color=="purple" else sight_zone):
 			out.append({"key":"zone%d" % item.get_or_add("tag",rng.randi()),"eta":item.warn,"color":"jump" if item.data.color=="purple" else "blue","id":"zone"})
 	out.sort_custom(func(x,y): return x.eta<y.eta)
 	return out
@@ -89,6 +93,17 @@ func walk_time(f,dir):
 				return n
 	return 26
 
+# How this player means to answer a warning.
+func plan(slot,_d,_danger):
+	return {"lead":(3 if slot in [1,4] else 5)+rng.randi_range(-spread,spread),"miss":rng.randf()<slip}
+
+func noticed(_f,list): return list
+# Too deep in a swing to answer at all.
+func stuck(_f): return false
+func may_attack(_f,_danger): return true
+# Ticks the boss will still rest, as far as this player can tell.
+func left(g): return g.gap
+
 func drive(a,slot):
 	var f = a.f
 	var w = f.weapon
@@ -100,25 +115,27 @@ func drive(a,slot):
 	var toward = "right" if f.b.x>=f.p.x else "left"
 	var away = "left" if toward=="right" else "right"
 	var target = 65 if slot==3 else 50 if slot==4 else 78 if slot==5 else 26 if slot==6 else 36
-	var danger = threats(f)
+	var danger = noticed(f,threats(f))
 	var busy = false
 	for d in danger:
 		if not seen.has(d.key):
-			seen[d.key] = {"lead":(3 if slot in [1,4] else 5)+rng.randi_range(-spread,spread),"miss":rng.randf()<slip}
-		var plan = seen[d.key]
-		if plan.has("done"):
+			seen[d.key] = plan(slot,d,danger)
+		var how = seen[d.key]
+		if how.has("done"):
 			continue
-		if d.eta<=plan.lead+12:
+		if d.eta<=how.lead+12:
 			busy = true
-		if plan.miss or d.eta>plan.lead+(5 if d.color=="jump" else 0):
+		if how.miss or d.eta>how.lead+(5 if d.color=="jump" else 0):
 			continue
+		if stuck(f):
+			break
 		if slot==4 and w.charging and d.color=="purple":
 			a.pending.jump = true
 			break
-		plan.done = true
+		how.done = true
 		if d.color=="jump":
 			a.pending.jump = true
-		elif d.color=="purple" or (slot==2 and d.id not in ["shot","zone"]) or f.time-f.roll_at<f.cfg.roll:
+		elif d.color=="purple" or (slot==2 and d.id not in ["shot","zone"] and not how.get("block",false)) or f.time-f.roll_at<f.cfg.roll:
 			if d.id=="rush" and distance>80:
 				a.pending.jump = true
 			else:
@@ -136,7 +153,7 @@ func drive(a,slot):
 			a.pending.dodge = true
 	elif distance>target+3 or f.face*(f.b.x-f.p.x)<0:
 		held[toward] = true
-	elif slot==3 and distance<42 and not g.stun and g.gap<8:
+	elif slot==3 and distance<42 and not g.stun and left(g)<8:
 		held[away] = true
 	if safe==null and f.boss.shots and not w.move and not g.stun and not a.pending.has("dodge"):
 		var best = walk_time(f,0)
@@ -171,8 +188,10 @@ func drive(a,slot):
 		return held
 	if g.intro or g.roar or f.time<next or a.freeze or w.charging or w.move:
 		return held
+	if not may_attack(f,danger):
+		return held
 	next = f.time+rng.randi_range(3,7)
-	if f.hp<=f.max_hp-35 and f.potions and not busy and (g.gap>20 or g.stun):
+	if f.hp<=f.max_hp-35 and f.potions and not busy and (left(g)>20 or g.stun):
 		a.pending.potion = true
 		return held
 	var windup = [8,14,5,5,8,7,4][slot]
@@ -187,7 +206,7 @@ func drive(a,slot):
 		0:
 			if unlocked and w.energy==3 and distance<110 and level:
 				a.pending.skill = true
-			elif level and w.chain==2 and distance<55 and (g.stun or g.gap>24):
+			elif level and w.chain==2 and distance<55 and (g.stun or left(g)>24):
 				a.pending.heavy = true
 			elif level and (distance<65 or f.time<w.counter_until):
 				a.pending.light = true
@@ -195,7 +214,7 @@ func drive(a,slot):
 			if unlocked and f.time>=w.ready_at and distance<150 and f.b.y>=f.cfg.floor and f.grounded:
 				a.pending.skill = true
 			elif distance<78 and level:
-				if f.grounded and (w.energy==w.config.capacity or (w.chain==2 and (g.stun or g.gap>30)) or f.time<w.boost_until or g.gap>70):
+				if f.grounded and (w.energy==w.config.capacity or (w.chain==2 and (g.stun or left(g)>30)) or f.time<w.boost_until or left(g)>70):
 					a.pending.heavy = true
 					held.held = true
 				else:
@@ -206,7 +225,7 @@ func drive(a,slot):
 			elif unlocked and distance<145 and level and f.time>=w.ready_at and w.energy==100:
 				a.pending.skill = true
 			elif distance<58 and level:
-				a.pending["heavy" if w.chain==3 and (g.stun or g.gap>48) else "light"] = true
+				a.pending["heavy" if w.chain==3 and (g.stun or left(g)>48) else "light"] = true
 		3:
 			if unlocked and f.time>=w.ready_at and (not g.warn or g.warn>30):
 				a.pending.skill = true

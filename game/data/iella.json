@@ -4,8 +4,9 @@
  "limit":60,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
  "high":74,"low":16,
  "ledges":[[54,142,176],[338,426,176],[190,290,132]],
- "normal":{"warning":0.9,"damage":0.86,"gap":0.87,"link":0.18},
- "hard":{"damage":1.21},
+ "easy":{"damage":0.85},
+ "normal":{"warning":1,"damage":0.71,"gap":1},
+ "hard":{"warning":0.9,"gap":0.87,"damage":1.06},
  "patterns":[
   {"name":"나선 등불","phase":1,"weight":4,"gap":66,"beats":["spiral"],"variants":[["spiral_back"],["spiral","fan"]]},
   {"name":"유도 등불","phase":1,"weight":4,"gap":72,"beats":["homing"]},
