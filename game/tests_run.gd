@@ -25,5 +25,25 @@ func _init():
 			f.hp = f.max_hp
 			f.step()
 		assert(mob.finish>0,str(i))
+	for slot in 4:
+		for active in 4:
+			var r = Run.new()
+			r.slot = slot
+			var f = preload("res://fight.gd").new(preload("res://loadout.gd").TYPES[slot].new())
+			r.apply(f)
+			f.boss.intro = 0
+			f.weapon.energy = 1
+			f.step({"skill":true})
+			assert(not f.weapon.move and f.cast.id<0)
+			r.points = 20
+			r.learn(active)
+			f.weapon.energy = 1
+			f.grounded = false
+			f.p.y -= 10
+			f.step({"skill":true})
+			assert(f.weapon.move or f.cast.id>=0 or f.weapon.ready_at>0,str([slot,active]))
+			for tick in 200: f.step()
+			r.learn((active+1)%4)
+			assert(r.active==(active+1)%4)
 	print("Run checks passed")
 	quit()

@@ -31,6 +31,7 @@ func look():
 	return P.data.equipped if L.go else {}
 
 func start_room():
+	run.slot = L.slot
 	run.prepare()
 	next_wave()
 
@@ -39,6 +40,7 @@ func next_wave():
 	var old = f
 	f = Fight.new(L.equipped(),L.enemy() if type==-1 else Mob.new(L.boss,type,L.level_id()))
 	L.suit_up(f)
+	run.apply(f)
 	if old.boss is Mob:
 		f.hp = old.hp
 		f.potions = old.potions
@@ -70,13 +72,17 @@ func travel(i):
 
 func options():
 	match panel:
+		"tree": return Run.K.names[run.slot]+["공격력","범위","속도",Run.K.style[run.slot]]
 		"map": return run.visible_rooms()
 		"shop": return Run.SHOP
 	return []
 
 func navigate():
 	var list = options()
-	if Input.is_action_just_pressed("map") or Input.is_action_just_pressed("pause"):
+	if Input.is_action_just_pressed("tree"):
+		panel = "map" if panel=="tree" else "tree"
+		cursor = 0
+	elif Input.is_action_just_pressed("map") or Input.is_action_just_pressed("pause"):
 		panel = "room" if panel=="map" else "map"
 		cursor = 0
 	elif list:
@@ -85,6 +91,7 @@ func navigate():
 		if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("interact"):
 			if panel=="map":
 				travel(list[cursor])
+			elif panel=="tree": run.learn(cursor)
 			elif panel=="shop":
 				sound_requested.emit("menu_ok" if run.buy(cursor,f) else "parry_miss")
 	queue_redraw()
@@ -128,6 +135,7 @@ func _physics_process(delta):
 func concluded():
 	var win = result=="승리"
 	if win and f.boss is Mob:
+		run.gain(f)
 		run.kill(L.boss_id())
 		panel = "wave"
 		transition = 22
@@ -148,6 +156,9 @@ func concluded():
 
 func feedback():
 	super()
+	if f.cast.id>=0:
+		var at = f.b if f.cast.id==10 else f.cast.at
+		draw_arc(at,16+f.time%7,f.time*0.4,f.time*0.4+4,16,GOLD,3)
 	var start = f.b-Vector2(0,30)
 	var ground = f.cfg.floor-5
 	for drop in drops:
@@ -203,19 +214,38 @@ func pin(i):
 
 func foreground():
 	super()
+	if not result and not paused:
+		label(178,12,"Lv.%d  %d SP" % [run.level,run.points],10,GOLD)
+		var left = 83 if run.slot else 39
+		overlay.draw_rect(Rect2(left,17,121 if run.slot else 98,18),Color("3e3546"))
+		var title = "잠김" if run.active<0 else Run.K.names[run.slot][run.active]
+		label(left,31,S.name_of("skill")+" "+title,12,GOLD if f.time>=f.weapon.ready_at else SKY)
+		if not run.slot: label(142,31,S.name_of("potion")+" ×%d" % f.potions,12)
 	if panel and not paused and panel!="wave":
 		overlay.draw_rect(Rect2(0,0,480,270),Color("121322f5"))
 		label(28,30,L.BOSS_NAMES[L.boss]+"   /   "+Run.NAMES[run.rooms[run.here]],12,GOLD)
 		label(287,30,"HP %d   약 %d   %d G" % [f.hp,f.potions,run.gold],12)
 		overlay.draw_line(Vector2(28,42),Vector2(452,42),SHADE)
 		draw_panel()
-		label(30,252,S.text("방향키 선택    Enter 확인    {map} 지도    Esc 뒤로"),12,SKY)
+		label(30,252,S.text("← → 선택    Enter 확인    {tree} 트리    {map} 지도    Esc 뒤로"),12,SKY)
 	if transition:
 		overlay.draw_rect(Rect2(0,0,480,270),Color(0,0,0,transition/14.0 if panel!="wave" else 0.0))
 
 func draw_panel():
 	var list = options()
-	if panel=="map":
+	if panel=="tree":
+		label(42,65,"%s    Lv.%d    XP %d / %d    %d SP" % [L.NAMES[run.slot],run.level,run.xp,Run.K.threshold+run.level*Run.K.slope,run.points],12,GOLD)
+		for i in list.size():
+			var x = 38+208*(i/4)
+			var y = 93+30*(i%4)
+			var rank = run.ranks[i]
+			overlay.draw_rect(Rect2(x,y-16,194,23),SHADE if cursor!=i else Color("61452f"))
+			label(x+7,y,("◆ " if i==run.active else "")+list[i],12,GOLD if rank else SILVER)
+			label(x+146,y,"%d / 3" % rank,12,SKY)
+		var n = run.ranks[cursor]
+		var cost = "최대" if n==Run.K.rank else "%d SP" % Run.K.cost[n]
+		label(40,222,"장착" if cursor<4 and n and cursor!=run.active else "해금 / 강화   "+cost,12,JADE)
+	elif panel=="map":
 		for i in list:
 			for j in run.cleared:
 				if run.adjacent(i,j):

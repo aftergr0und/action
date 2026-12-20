@@ -2,6 +2,8 @@ extends RefCounted
 
 var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/player.json"))
 var boss
+var run
+var cast = preload("res://cast.gd").new()
 # Equipment totals; profile.gd fills these from the saved loadout.
 var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
 	"crit":0.0,"counter":0.0,"double":0.0,"air":0.0,"vow":0.0,"guard":0.0,"heal":0,"ember":0,"lantern":0,
@@ -77,7 +79,7 @@ func parry_grade():
 	if guard < 0:
 		return 0
 	var elapsed := (time - guard) / 60.0
-	if elapsed < cfg.perfect + weapon.config.get("bonus", 0):
+	if elapsed < cfg.perfect + cast.parry + weapon.config.get("bonus", 0):
 		return 2
 	return 1 if elapsed < cfg.parry else 0
 
@@ -127,6 +129,8 @@ func strike(amount, buildup):
 	best_combo = maxi(best_combo, combo)
 	if combo_tier() > tier:
 		events.append("milestone")
+	if run:
+		amount *= cast.factor(self)
 	amount *= gear.attack * (1 + conditional())
 	if gear.crit and randf() < gear.crit:
 		amount *= 1.5
@@ -210,7 +214,7 @@ func receive(data):
 				hp = maxf(0, hp - damage * minf(cfg.block_scale, 1 - gear.guard))
 				p.x = bound(p.x + direction * cfg.block_push, cfg.width)
 		return
-	var armored = weapon.charging and weapon.config.has("armor")
+	var armored = weapon.charging and weapon.config.has("armor") or cast.armor>time
 	if armored:
 		damage *= weapon.config.armor
 	if time < miss_until:
@@ -303,6 +307,11 @@ func step(keys := {}):
 		hp = minf(max_hp, hp + cfg.heal)
 		drink_until = 0
 	keys = buffer(keys)
+	if run and run.active!=0 and keys.has("skill"):
+		keys = keys.duplicate()
+		if run.active>0 and time>=locked and guard<0 and not drink_until and not weapon.move and not weapon.charging and time-roll_at>=cfg.roll:
+			cast.start(self)
+		keys.erase("skill")
 	if time - roll_at < cfg.roll and (keys.has("light") or keys.has("heavy")):
 		weapon.roll_input(self,keys)
 	var before = weapon.move
@@ -320,6 +329,7 @@ func step(keys := {}):
 				weapon.ready_at = time + int(weapon.config.cooldown)
 			else:
 				guard = time
+				cast.parry_until = time + int(cfg.parry*60)
 		elif keys.has("dodge") and weapon.can_cancel() and time - roll_at >= cfg.roll + recovery:
 			dodge()
 		elif keys.has("potion") and potions and hp < max_hp and weapon.move == "" and not weapon.charging:
@@ -335,5 +345,6 @@ func step(keys := {}):
 		weapon.ready_at = time + roundi((weapon.ready_at - time) * gear.cooldown)
 	if gear.skill_lanterns and weapon.move != before and weapon.move in SKILLS:
 		lanterns(gear.skill_lanterns, 10)
-	if boss.hp > 0:
+	if run: cast.tick(self,keys)
+	if boss.hp > 0 and (time>=cast.slow or boss.warn or time%2==0):
 		boss.tick(self)

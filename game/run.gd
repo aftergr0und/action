@@ -3,6 +3,49 @@ extends RefCounted
 const C = preload("res://data/run.json").data
 const NAMES = {"start":"출발","fight":"전투","key":"열쇠","chest":"속성","shop":"상점","rest":"휴식","boss":"보스","gold":"보물"}
 const SHOP = ["회복약 +1","회복량 +10","체력 50% 회복","스킬 포인트 +1","속성 상자","상자 재굴림","다음 전투 공격 +15%"]
+const K = preload("res://data/skills.json").data
+var level = 1
+var xp = 0
+var slot = 0
+var ranks = [0,0,0,0,0,0,0,0]
+var active = -1
+
+func gain(f):
+	var elite = waves.front()>=3
+	xp += int(K.xp[2 if rooms[here]=="gold" else int(elite)])
+	if elite: points += 1
+	while level<K.max_level and xp>=K.threshold+level*K.slope:
+		xp -= int(K.threshold+level*K.slope)
+		level += 1
+		points += int(K.points)+int(level%int(K.bonus)==0)
+		f.max_hp += K.health
+		f.hp = minf(f.max_hp,f.hp+f.max_hp*K.recover)
+
+func learn(i):
+	if i<4 and ranks[i] and active!=i:
+		active = i
+		return
+	if ranks[i]>=K.rank or points<K.cost[ranks[i]]: return
+	points -= int(K.cost[ranks[i]])
+	ranks[i] += 1
+	if i<4: active = i
+
+func apply(f):
+	f.run = self
+	f.max_hp += (level-1)*K.health
+	var w = f.weapon.config
+	for move in w.moves.values():
+		if move.has("reach"): move.reach *= 1+ranks[5]*K.reach
+		for id in ["wind","end"]:
+			move[id] = roundi(move[id]*(1-ranks[6]*K.speed))
+	if slot==3: w.speed *= 1+ranks[5]*K.reach
+	var style = K.style_gain[slot]*ranks[7]
+	match slot:
+		0: w.bonus += style
+		1: f.gear.breaks *= 1+style
+		2: w.heat += style
+		3: w.boost += style
+
 var rooms = {}
 var cleared = []
 var here = 4
