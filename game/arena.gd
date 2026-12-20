@@ -385,9 +385,11 @@ func _draw():
 	lights.clear()
 	glow.queue_redraw()
 	overlay.queue_redraw()
-	filter.visible = invert>0 or split>0 or wave>0 or result=="패배"
+	var flip = invert>0 and Hints.flash==0
+	glow.modulate = Color.WHITE*art.light()
+	filter.visible = flip or split>0 or wave>0 or result=="패배"
 	filter.material.set_shader_parameter("mono",result=="패배")
-	filter.material.set_shader_parameter("invert",invert>0)
+	filter.material.set_shader_parameter("invert",flip)
 	filter.material.set_shader_parameter("split",ceilf(split/4.0) if result=="" else 0.0)
 	var g = f.boss
 	var w = f.weapon

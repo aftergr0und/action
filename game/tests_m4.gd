@@ -502,6 +502,15 @@ func journey():
 	for i in 3:
 		press(KEY_D)
 	check(S.sound==10,"volume stops at ten")
+	pick("flash")
+	press(KEY_D)
+	check(S.flash==1,"softer flashes")
+	S.flash = 0
+	S.restore()
+	check(S.flash==1,"and it is remembered")
+	press(KEY_D)
+	press(KEY_D)
+	check(S.flash==0,"flash setting wraps")
 	press(KEY_ESCAPE)
 	check(current_scene.menu.kind=="title","back to title")
 	DirAccess.remove_absolute(P.path)

@@ -79,7 +79,7 @@ func rows():
 			return worn+P.data.items.keys().filter(func(x): return not x in worn)
 		"dojo": return range(8)
 		"mage": return P.E.kinds.keys()
-		"settings": return ["sound","music","size"]+S.ACTIONS.map(func(x): return x[0])+["reset"]
+		"settings": return ["sound","music","size","flash"]+S.ACTIONS.map(func(x): return x[0])+["reset"]
 	return []
 
 func say(text_,fine=true):
@@ -117,7 +117,7 @@ func press(act,value):
 		"tab": if value!=tab: side(value-tab)
 		"row":
 			if row!=value: move(value-row,rows().size())
-			elif kind=="settings" and value>2: return confirm()
+			elif kind=="settings" and value>3: return confirm()
 		"pick":
 			if row!=value: move(value-row,rows().size())
 			return confirm()
@@ -172,7 +172,7 @@ func move(step,count):
 
 func side(step):
 	if kind=="settings":
-		if row>2:
+		if row>3:
 			return
 		match current():
 			"sound": S.sound = clampi(S.sound+step,0,10)
@@ -180,6 +180,7 @@ func side(step):
 			"size":
 				S.size = posmod(S.size+step,4)
 				S.apply_window()
+			"flash": S.flash = posmod(S.flash+step,3)
 		S.store()
 		c.volumes()
 		c.sound_requested.emit("menu_ok")
@@ -284,7 +285,7 @@ func confirm():
 				S.apply_keys()
 				S.store()
 				say("기본 키로 되돌렸습니다")
-			elif row>2:
+			elif row>3:
 				capture = id
 				note = ""
 	return ""
@@ -418,7 +419,7 @@ func name_row(id):
 		for action in S.ACTIONS:
 			if action[0]==id:
 				return action[1]
-		return {"sound":"효과음","music":"음악","size":"창 크기","reset":"기본 키로 되돌리기"}[id]
+		return {"sound":"효과음","music":"음악","size":"창 크기","flash":"화면 번쩍임","reset":"기본 키로 되돌리기"}[id]
 	return P.info(id).name
 
 # What stands at the right end of a row, its colour, and whether a "can do" dot is shown.
@@ -441,9 +442,9 @@ func tag(id):
 		"settings":
 			if id=="reset":
 				return ["",DIM,false]
-			if not id in ["sound","music","size"]:
+			if not id in ["sound","music","size","flash"]:
 				return ["새 키를 누르세요" if capture==id else S.name_of(id),GOLD if capture==id else PALE,false]
-			return [{"sound":str(S.sound),"music":str(S.music),"size":S.SIZES[S.size]}[id],PALE,false]
+			return [{"sound":str(S.sound),"music":str(S.music),"size":S.SIZES[S.size],"flash":S.FLASHES[S.flash]}[id],PALE,false]
 	return ["",DIM,false]
 
 # Words on the main button, and whether pressing it will work.
@@ -856,7 +857,7 @@ func settings(o):
 		text(70,rect.position.y+13,name_row(all[i]),PALE)
 		var mark = tag(all[i])
 		middle(350,rect.position.y+13,mark[0],mark[1])
-		if i<3:
+		if i<4:
 			for s in 2:
 				var arrow = Rect2([288,396][s],rect.position.y,16,15)
 				text(arrow.position.x+5,rect.position.y+13,["<",">"][s],GOLD if hot(arrow,["less","more"][s],i) else PALE)

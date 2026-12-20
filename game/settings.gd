@@ -4,12 +4,14 @@ extends RefCounted
 const ACTIONS = [["left","왼쪽 이동"],["right","오른쪽 이동"],["down","아래"],["jump","점프"],["dodge","회피"],["parry","패링"],["light","약공격"],["heavy","강공격"],["skill","무기 스킬"],["element1","속성 1"],["element2","속성 2"],["potion","물약 / 다시 도전"],["interact","시설 사용 / 허브로"]]
 const RESERVED = [KEY_ESCAPE,KEY_F1]
 const SIZES = ["960 x 540","1440 x 810","1920 x 1080","전체 화면"]
+const FLASHES = ["켬","약하게","끔"]
 static var path := ""
 static var defaults: Dictionary = read_keys()
 static var keys: Dictionary = read_keys()
 static var sound := 8
 static var music := 5
 static var size := 1
+static var flash := 0	# index into FLASHES
 
 static func read_keys():
 	var out = {}
@@ -72,7 +74,7 @@ static func store():
 	if path:
 		var file = FileAccess.open(path,FileAccess.WRITE)
 		if file:
-			file.store_string(JSON.stringify({"keys":keys,"sound":sound,"music":music,"size":size},"\t"))
+			file.store_string(JSON.stringify({"keys":keys,"sound":sound,"music":music,"size":size,"flash":flash},"\t"))
 
 static func number(raw,id,limit,fallback):
 	return clampi(int(raw[id]),0,limit) if raw.get(id) is float else fallback
@@ -86,6 +88,7 @@ static func restore():
 	sound = number(raw,"sound",10,8)
 	music = number(raw,"music",10,5)
 	size = number(raw,"size",3,1)
+	flash = number(raw,"flash",2,0)
 	var saved = raw.get("keys")
 	keys = defaults.duplicate()
 	apply_keys()

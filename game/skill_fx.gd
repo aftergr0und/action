@@ -3,6 +3,7 @@ extends RefCounted
 # Each plays in four layers: light gathers, a flash, the body of the skill, then what it leaves behind.
 # View only: the fight never reads anything here.
 
+const S = preload("res://settings.gd")
 const INK = Color("12131f")
 const WHITE = Color("f6fbff")
 const GOLD = Color("ffd27a")
@@ -112,7 +113,13 @@ func front(c,f):
 		var alpha = 1-smoothstep(0.45,1.0,s.age/stay)
 		if f.boss.warn>0: alpha *= HUSH
 		if alpha>0.02: body(c,f,s,alpha,minf(1,0.62+s.age*0.1),s.age/stay)
-	if rays>6 and not f.boss.warn: c.draw_rect(Rect2(-40,-20,560,320),Color(ray_tint.lerp(WHITE,0.6),0.16*(rays-6)))
+	var white = [0.16,0.08,0.0][S.flash]
+	if rays>6 and white and not f.boss.warn: c.draw_rect(Rect2(-40,-20,560,320),Color(ray_tint.lerp(WHITE,0.6),white*(rays-6)))
+
+# Added light peaks for two frames of a climax, then drops so the fighters show through the rest of it.
+func light():
+	var top = [1.0,0.5,0.25][S.flash]
+	return top if rays>6 else minf(top,0.3) if blows.any(func(s): return s.last and s.age<10) else 1.0
 
 # ---------------------------------------------------------------- shapes
 
