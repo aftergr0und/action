@@ -13,7 +13,7 @@ const Motion = preload("res://weapon_motion.gd")
 
 func _init(id):
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/"+id+".json"))
-	tint = {"hammer":Motion.FIRE,"dual":Motion.JADE,"bow":Motion.LIME}[id]
+	tint = {"hammer":Motion.FIRE,"dual":Motion.JADE,"bow":Motion.LIME,"great":Color("ffd36b")}[id]
 
 func create_rig():
 	return preload("res://equipment.gd").new(config.id)
@@ -56,9 +56,22 @@ func tick(f):
 		if attack(f):
 			hits += 1
 			next_hit = stats.wind+floori(hits*stats.active/stats.get("hits",1))
+	report(f)
 	age += 1
 	if age>=stop+stats.end:
 		move = ""
+
+# Tells the scene when each blow of a skill falls, hit or miss.
+func report(f):
+	var i = config.get("skills",[]).find(move)
+	if i<0: return
+	var n = int(stats.get("hits",1))
+	for k in n:
+		if age==stats.wind+floori(k*stats.active/n):
+			f.cast.log.append(["blow",int(config.slot)*4+i,center(f),k==n-1])
+
+func center(f):
+	return f.p+Vector2(0 if stats.get("both",false) else facing*minf(50,stats.reach*0.6),-24)
 
 func attack(f):
 	var r = stats.reach

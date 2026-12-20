@@ -11,7 +11,7 @@ func _init(kind):
 	id = kind
 
 func support(edge,drink,_sheathed):
-	if id=="hammer" and not drink:
+	if id in ["hammer","great"] and not drink:
 		return grip+edge*8
 	return off
 
@@ -43,6 +43,25 @@ func dagger(hand,axis):
 
 func sword(edge):
 	match id:
+		"great":
+			# As tall as its owner: a dark spine between two bright edges.
+			var n = edge.orthogonal()
+			tip = (grip+edge*57).round()
+			if not spin: tip.y = minf(tip.y,ORIGIN.y-3)
+			var axis = (tip-grip).normalized()
+			n = axis.orthogonal()
+			bone(grip-axis*11,grip+axis*5,1,Color("694f62"))
+			stroke(grip-axis*12,grip-axis*12,2,LIGHT)
+			var root = grip+axis*8
+			var point_ = tip-axis*8
+			for part in [[6,INK],[5,Color("9babb2")],[2,Color("50596d")]]:
+				tube(root,point_,[part[0],part[0]*0.9],part[1])
+				tube(point_,tip,[part[0]*0.9,0.5],part[1])
+			stroke(root+n*4,point_+n*4,0,Color.WHITE)
+			stroke(root-n*4,point_-n*4,0,STEEL)
+			for i in 3: stroke(root.lerp(point_,0.25+i*0.25),root.lerp(point_,0.33+i*0.25),0,LIGHT)
+			bone(root-n*9,root+n*9,2,Color("ab7a3c"))
+			stroke(root-n*8,root+n*8,0,LIGHT)
 		"hammer":
 			var n = edge.orthogonal()
 			tip = (grip+edge*32).round()

@@ -38,7 +38,7 @@ func _init():
 		for level in 3:
 			if args.size()>2 and int(args[2])>=0 and int(args[2])!=level:
 				continue
-			for slot in 4:
+			for slot in (range(4) if args.size()<5 else [int(args[4])] if int(args[4])>=0 else range(Loadout.TYPES.size())):
 				wounds.clear()
 				runs_ = runs
 				var sum = [0,0.0,0.0,0.0,0.0,0.0,0.0]

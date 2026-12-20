@@ -98,12 +98,12 @@ func drive(a,slot):
 	var distance = absf(f.b.x-f.p.x)-room
 	var toward = "right" if f.b.x>=f.p.x else "left"
 	var away = "left" if toward=="right" else "right"
-	var target = 65 if slot==3 else 36
+	var target = 65 if slot==3 else 50 if slot==4 else 36
 	var danger = threats(f)
 	var busy = false
 	for d in danger:
 		if not seen.has(d.key):
-			seen[d.key] = {"lead":(3 if slot==1 else 5)+rng.randi_range(-spread,spread),"miss":rng.randf()<slip}
+			seen[d.key] = {"lead":(3 if slot in [1,4] else 5)+rng.randi_range(-spread,spread),"miss":rng.randf()<slip}
 		var plan = seen[d.key]
 		if plan.has("done"):
 			continue
@@ -111,6 +111,9 @@ func drive(a,slot):
 			busy = true
 		if plan.miss or d.eta>plan.lead+(5 if d.color=="jump" else 0):
 			continue
+		if slot==4 and w.charging and d.color=="purple":
+			a.pending.jump = true
+			break
 		plan.done = true
 		if d.color=="jump":
 			a.pending.jump = true
@@ -153,6 +156,7 @@ func drive(a,slot):
 		a.pending.light = true
 	if w.charging and (slot==3 or (slot==1 and f.time-w.charge_at<w.config.charge[2] and not busy and not (g.warn and g.warn<14) and not g.stun)):
 		held.held = true
+	if slot==4: held.merge(greatsword(a,distance,busy))
 	var body_top = f.b.y-g.cfg.height
 	var above = f.b.y<f.p.y-f.cfg.height+4
 	if above and slot!=3 and distance<60 and not busy and safe==null and not w.charging and not w.move:
@@ -166,7 +170,7 @@ func drive(a,slot):
 	if f.hp<=f.max_hp-35 and f.potions and not busy and (g.gap>20 or g.stun):
 		a.pending.potion = true
 		return held
-	var windup = [8,14,5,5][slot]
+	var windup = [8,14,5,5,8][slot]
 	if not danger.is_empty() and danger[0].eta<=windup+7:
 		return held
 	if f.build and distance<110:
@@ -208,6 +212,24 @@ func drive(a,slot):
 				a.pending.light = true
 			elif f.grounded and not busy:
 				a.pending.jump = true
+	if slot==4 and level and f.grounded:
+		if unlocked and f.time>=w.ready_at and distance<110 and w.config.skills[maxi(0,f.build.active if f.build else 0)]!="unleash":
+			a.pending.skill = true
+		elif distance<95:
+			a.pending.heavy = true
+			held.held = true
 	if slot==3 and not a.pending.has("heavy") and level and not busy:
 		held.repeat_light = true
 	return held
+
+# Holds every charge to the top, joins the next one, and closes gaps with the shoulder charge.
+func greatsword(a,distance,busy):
+	var w = a.f.weapon
+	if w.charging:
+		var ready = a.f.time-w.charge_at>=w.config.charge[2]
+		if ready and distance>72 and not busy: a.pending.dodge = true
+		return {} if ready and distance<=80 else {"held":true}
+	if w.move in w.JOINS and not a.pending.has("parry") and not a.pending.has("dodge"):
+		a.pending.heavy = true
+		return {"held":true}
+	return {}

@@ -326,6 +326,8 @@ func paint(c,s):
 	if s.who=="boss":
 		boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out)
 		return
+	var own = c.f.weapon.get("FX")
+	if own and own.paint(self,c,s,arc,line,first,live,ground,r,face,o,fade,out): return
 	match s.id:
 		# Katana: thin, cold, exact.
 		"j1": arc.call(0,-28,r,30,1.25,-2.2,13,ICE)

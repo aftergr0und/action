@@ -15,7 +15,7 @@ func check(ok,what):
 		print("FAIL ",what)
 
 func skills():
-	for slot in 4:
+	for slot in L.TYPES.size():
 		for active in 4:
 			var name = str([slot,active])
 			var f = Fight.new(L.TYPES[slot].new())
@@ -310,7 +310,121 @@ func chains():
 	f.step({"light":true})
 	lands(f,"boom",20,f.boss.hp)
 	check(f.b.x>x+30,"the blast pushes the boss")
-	for slot in 4: check(L.controls(slot).size()>=9,"the lists name them")
+	great()
+	for slot in L.TYPES.size(): check(L.controls(slot).size()>=9,"the lists name them")
+
+# Holds K for n ticks, then lets go.
+func held(f,n):
+	f.step({"heavy":true,"held":true})
+	wait(f,n-1,{"held":true})
+	f.step()
+
+func great():
+	var f = arena(4)
+	for i in 2:
+		var before = f.boss.hp
+		f.step({"light":true})
+		lands(f,"g"+str(i+1),[12,15][i],before)
+	for row in [[10,"tap"],[34,"slash1"],[70,"slash2"],[112,"slash3"]]:
+		f = arena(4)
+		held(f,row[0])
+		lands(f,row[1],15,f.boss.hp)
+	# Joined charges: each starts where the last one ended, the third is the finisher.
+	f = arena(4)
+	held(f,34)
+	for row in [[2,"slash2"],[3,"apex"]]:
+		while f.weapon.move: f.step({"heavy":true,"held":true})
+		check(f.weapon.charging and f.weapon.charge_at<=f.time-f.weapon.config.charge[row[0]-2],"starts one stage up")
+		while f.time-f.weapon.charge_at<f.weapon.config.charge[row[0]-1]: f.step({"held":true})
+		f.step()
+		check(f.weapon.move==row[1],"joined "+row[1]+" got "+f.weapon.move)
+	f = arena(4)
+	held(f,70)
+	while f.weapon.move: f.step({"heavy":true,"held":true})
+	f.step()
+	check(f.weapon.move=="tap","no free slash without charging on")
+	f = arena(4)
+	held(f,34)
+	idle(f)
+	wait(f,40)
+	f.step({"heavy":true,"held":true})
+	check(f.weapon.charge_at==f.time,"too late to join")
+	# Shoulder charge.
+	f = arena(4,200)
+	f.step({"heavy":true,"held":true})
+	wait(f,20,{"held":true})
+	var x = f.p.x
+	wait(f,10,{"held":true,"right":true})
+	check(is_equal_approx(f.p.x-x,10*f.cfg.speed/60.0*0.3*f.gear.speed),"walks at 30%")
+	var began = f.weapon.charge_at
+	x = f.p.x
+	f.step({"dodge":true,"held":true})
+	var hp = f.hp
+	f.receive(f.boss.cfg.beats.cut)
+	check(is_equal_approx(hp-f.hp,f.boss.cfg.beats.cut.damage*f.boss.mod.damage/f.gear.defense*0.5),"no safety, half damage")
+	wait(f,f.weapon.config.ram,{"held":true})
+	check(f.weapon.charging and f.weapon.charge_at==began and f.p.x>x+50 and f.time-f.roll_at>100,"keeps the charge and moves")
+	f.step({"heavy":true,"held":true})
+	f.step()
+	check(f.weapon.move=="slash2","pushes on at stage two, got "+f.weapon.move)
+	f = arena(4)
+	f.step({"heavy":true,"held":true})
+	f.receive(f.boss.cfg.beats.cut)
+	check(not f.weapon.charging,"an ordinary hit breaks the charge")
+	# Chains.
+	f = arena(4)
+	held(f,112)
+	while f.weapon.move=="slash3": f.step({"light":true})
+	lands(f,"backcut",23,f.boss.hp)
+	f = arena(4,90)
+	f.step({"dodge":true})
+	wait(f,3)
+	f.receive(f.boss.cfg.beats.cut)
+	check(f.dodges==1,"perfect dodge")
+	wait(f,f.cfg.roll)
+	f.b.x = f.p.x+40
+	f.step({"heavy":true})
+	lands(f,"quick",30,f.boss.hp)
+	f = arena(4)
+	for i in 2:
+		f.step({"light":true})
+		idle(f)
+	f.step({"heavy":true})
+	check(f.weapon.move=="rise","rises")
+	while f.weapon.move=="rise": f.step()
+	check(not f.grounded,"is in the air")
+	f.step({"heavy":true})
+	lands(f,"cleave",28,f.boss.hp)
+	f = arena(4)
+	parried(f,1)
+	f.step({"heavy":true,"held":true})
+	f.step()
+	check(f.weapon.move=="slash2","a perfect parry fills two stages")
+	# Full spirit.
+	f = arena(4)
+	held(f,112)
+	check(f.weapon.energy==0,"nothing before the blow")
+	idle(f)
+	check(f.weapon.energy==30,"charged blows fill spirit")
+	wait(f,60)
+	f.weapon.energy = 100
+	held(f,112)
+	check(f.weapon.move=="awake" and f.weapon.energy==0,"awakened slash")
+	lands(f,"awake",126,f.boss.hp)
+	f = arena(4)
+	f.build = preload("res://build.gd").new()
+	f.build.slot = 4
+	f.build.active = 3
+	f.weapon.energy = 30
+	f.step({"skill":true})
+	check(not f.weapon.move,"release needs spirit")
+	# Saves from before the sword.
+	var old = P.fresh()
+	old.mastery.katana.level = 7
+	old.items.erase("great")
+	old.mastery.erase("great")
+	var back = P.checked(JSON.parse_string(JSON.stringify(old)))
+	check(back.items.has("great") and back.mastery.has("great") and back.mastery.katana.level==7,"old saves gain the greatsword")
 
 func click(at,button=MOUSE_BUTTON_LEFT):
 	var e = InputEventMouseButton.new()

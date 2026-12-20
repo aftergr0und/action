@@ -83,14 +83,23 @@ func _init():
 	save(folder+"/garon.png",cells,5)
 	cells.clear()
 	for kind in ["garon","iella","volkar"]:
-		for slot in 4:
-			var id = ["katana","hammer","dual","bow"][slot]
+		for slot in preload("res://loadout.gd").TYPES.size():
+			var id = preload("res://profile.gd").G.weapons.keys()[slot]
 			var w = preload("res://loadout.gd").TYPES[slot].new()
 			use.rig = w.create_rig()
 			use.rig.wear = {"weapon":id+"_"+kind,"helm":kind+"_helm","armor":kind+"_armor","charm":kind+"_charm"}
 			use.rig.bake(Motion.READY.get(id,preload("res://poses.gd").REST),0,0,false,false)
 			cells.append(cell(use.rig,Vector2i(100,100)))
-	save(folder+"/gear.png",cells,4)
+	save(folder+"/gear.png",cells,preload("res://loadout.gd").TYPES.size())
+	for type in preload("res://loadout.gd").TYPES.slice(4):
+		cells.clear()
+		use.rig = type.new().create_rig()
+		var all = type.get_script_constant_map()
+		for i in 5: add.call(Pose.walk(i*8,i>0,all.READY))
+		for p in all.get("LIFT",[])+([all.RAM] if all.has("RAM") else []): add.call(p)
+		for pair in all.PAIRS.values():
+			for p in pair: add.call(p)
+		save(folder+"/"+type.resource_path.get_file().get_basename()+".png",cells,7)
 	for kind in 2:
 		cells.clear()
 		var g = [preload("res://iella.gd"),preload("res://volkar.gd")][kind].new("hard")

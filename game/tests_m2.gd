@@ -247,7 +247,7 @@ func run():
 	hammer()
 	dual()
 	bow()
-	for i in 4:
+	for i in Loadout.TYPES.size():
 		Loadout.slot = i
 		var dummy = load("res://training.tscn").instantiate()
 		root.add_child(dummy)

@@ -131,6 +131,9 @@ func advance_frame(held := {}):
 	for item in f.cast.log:
 		if item[0]=="begin": art.begin(self,item[1],item[2])
 		else: art.blow(self,item[1],item[2],item[3])
+	var arts = f.weapon.config.get("skills",[])
+	if f.weapon.move in arts and before!=f.weapon.move:
+		art.begin(self,int(f.weapon.config.slot)*4+arts.find(f.weapon.move),f.p-Vector2(0,21))
 	var own = f.SKILLS.find(f.weapon.move)
 	if own>=0:
 		if before!=f.weapon.move: art.begin(self,own*4,f.p-Vector2(0,21))
@@ -165,10 +168,12 @@ func advance_frame(held := {}):
 		ghosts.clear()
 	if f.weapon.move and f.weapon.age==f.weapon.stats.wind+1:
 		fx.swing("hero",f.weapon.move,f.p,f.face,f.weapon.stats.active,f.weapon.stats.get("reach",40),{"level":f.weapon.get("level") if f.weapon.get("level")!=null else 0})
-		if f.weapon.move in ["quake","smash3","collapse","drop","crush","bulwark","fall","scale"]:
+		if f.weapon.move in ["quake","smash3","collapse","drop","crush","bulwark","fall","scale"] or f.weapon.move in feel.slams:
 			shockwave(f.p+Vector2(f.face*36,0))
 	if f.weapon.move and f.weapon.config.get("id")=="hammer" and f.weapon.age==f.weapon.stats.wind+1 and f.weapon.move not in ["h1","h2","uplift"]:
 		jolt("medium" if f.weapon.level<3 else "strong",Vector2.DOWN)
+	if f.weapon.move in feel.slams and f.weapon.age==f.weapon.stats.wind+1:
+		jolt("strong" if f.weapon.move in feel.strong else "medium",Vector2.DOWN)
 	if f.time == f.roll_at or f.time == f.landing:
 		burst("dust",old_p)
 	if f.weapon.move=="flash" and f.weapon.age==f.weapon.stats.wind+1:
@@ -308,7 +313,7 @@ func connect_hit(impact):
 	if finisher:
 		jolt("weak",dir)
 	elif not light:
-		jolt("strong" if id in ["smash3","collapse","scale","bulwark","boom"] else "medium",dir)
+		jolt("strong" if id in feel.strong else "medium",dir)
 	if skill:
 		punch = int(feel.zoom_ticks)
 	var contact = impact[1].intersection(f.body(f.b,f.boss.cfg))
@@ -327,7 +332,7 @@ func connect_hit(impact):
 		fx.ring(at,70,preload("res://equipment.gd").FIRE,18,1.0,6)
 		fx.mark(Vector2(at.x,f.cfg.floor),40,"scorch")
 		fx.spray(at,Vector2.UP,26,8,PI,preload("res://equipment.gd").FIRE,"ember",34)
-	if id in ["smash3","collapse","shadow","charged","scale","bulwark","boom"]:
+	if id in feel.inverts:
 		invert = 2
 	effects.append({"kind":"impact","at":at,"life":18,"duration":18,"dir":dir,"strong":not light,"color":w.tint,"seed":f.time})
 	var cue = "hit_light"

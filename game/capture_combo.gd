@@ -5,7 +5,7 @@ func start(slot,dist):
 	L.boss = 0
 	L.level = 1
 	L.go = true
-	P.equip(["katana","hammer","dual","bow"][slot])
+	P.equip(P.G.weapons.keys()[slot])
 	await go("arena")
 	var a = current_scene
 	a.f.boss.intro = 0

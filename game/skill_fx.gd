@@ -1,5 +1,5 @@
 extends RefCounted
-# The 23 skills on screen. Weapon skills are 0-15 (slot*4+skill), elements 16 and up.
+# Every skill on screen. Weapon skills are slot*4+skill, elements 100 and up.
 # Each plays in four layers: light gathers, a flash, the body of the skill, then what it leaves behind.
 # View only: the fight never reads anything here.
 
@@ -15,11 +15,14 @@ const LIME = Color("c8f07a")
 const TINT = {0:Color("a9dcff"),1:Color("cfe4ff"),2:Color("ffe9b0"),3:Color("7f9dff"),
 	4:Color("ff8a3c"),5:Color("ffb25a"),6:Color("ff6a3a"),7:Color("ffd257"),
 	8:Color("65efd9"),9:Color("a6ffe9"),10:Color("c58cf0"),11:Color("d6fff0"),
-	12:Color("c8f07a"),13:Color("ff944e"),14:Color("8fd0ff"),15:Color("e2ff9a")}
+	12:Color("c8f07a"),13:Color("ff944e"),14:Color("8fd0ff"),15:Color("e2ff9a"),
+	16:Color("ffd36b"),17:Color("ffe3a0"),18:Color("ffd36b"),19:Color("fff0c0")}
+# Newer weapons draw their own climax.
+const ARMS = {4:preload("res://great_fx.gd")}
 # Share of the light left while the boss winds up: its warning must read through any effect.
 const HUSH = 0.35
 # Ticks each blow stays visible.
-const STAY = {2:34,4:34,6:40,10:34,13:38,14:40,16:44,18:40,20:30,22:54,25:44,26:38,27:44}
+const STAY = {2:34,4:34,6:40,10:34,13:38,14:40,16:40,17:38,18:42,19:46,116:44,118:40,120:30,122:54,125:44,126:38,127:44}
 var shows := []
 var blows := []
 var veil := 0.0
@@ -30,7 +33,7 @@ var ray_tint := WHITE
 var clock := 0
 
 func tint(f,id):
-	if id<16: return TINT[id]
+	if id<100: return TINT[id]
 	for kind in f.cast.E.kinds.values():
 		if int(kind.art)==id: return Color(kind.color).lerp(WHITE,0.12)
 	return WHITE
@@ -41,7 +44,7 @@ func begin(a,id,at):
 	if shows.size()>4: shows.pop_front()
 	veil_goal = 0.62
 	a.fx.ring(at,46,c,12)
-	a.sound_requested.emit("swing" if id<16 else "lantern")
+	a.sound_requested.emit("swing" if id<100 else "lantern")
 
 # last marks the blow that deserves the whole screen.
 func blow(a,id,at,last):
@@ -70,16 +73,16 @@ func blow(a,id,at,last):
 	veil_goal = 0.75
 	a.fx.ring(at,120,c,20,1.0,6)
 	a.fx.ring(at,84,WHITE,14,1.0,3)
-	if id in [2,4,5,6,13,16,20,25]:
+	if id in [2,4,5,6,13,16,18,19,116,120,125]:
 		a.fx.slam(floor_at,54,c)
-		a.fx.mark(floor_at,56,"scorch" if id in [6,13,16,20] else "crack")
+		a.fx.mark(floor_at,56,"scorch" if id in [6,13,116,120] else "crack")
 		a.fx.marks[-1].c = c
-	if id in [2,4,6,18]: a.fx.spray(floor_at,Vector2.UP,30,10,0.8,STONE if id!=18 else c,"chip",46)
-	if id in [4,6,13,16]: a.fx.spray(floor_at,Vector2.UP,34,9,0.9,c,"ember",50)
+	if id in [2,4,6,16,18,118]: a.fx.spray(floor_at,Vector2.UP,30,10,0.8,STONE if id!=118 else c,"chip",46)
+	if id in [4,6,13,116]: a.fx.spray(floor_at,Vector2.UP,34,9,0.9,c,"ember",50)
 	if id in [4,6,13]:
 		for side in [-1,1]: a.fx.spray(floor_at,Vector2(side,-0.2),12,6,0.3,Color("b9b4b8"),"smoke",34)
-	if id==20: a.fx.spray(floor_at,Vector2.UP,26,9,1.3,WHITE,"arc",18)
-	if id in [18,26,27]: a.fx.spray(at,Vector2(f.face,-0.6),30,9,0.9,WHITE,"spark",30)
+	if id==120: a.fx.spray(floor_at,Vector2.UP,26,9,1.3,WHITE,"arc",18)
+	if id in [118,126,127]: a.fx.spray(at,Vector2(f.face,-0.6),30,9,0.9,WHITE,"spark",30)
 
 func step(a):
 	clock += 1
@@ -204,7 +207,7 @@ func hammer(c,at,turn,k,tint_,alpha):
 
 func gather(c,f,s):
 	var t = s.age/16.0
-	var tip = c.hero.world(f.p,f.face,c.hero.tip) if s.id<16 else c.hero.world(f.p,f.face,c.hero.off)
+	var tip = c.hero.world(f.p,f.face,c.hero.tip) if s.id<100 else c.hero.world(f.p,f.face,c.hero.off)
 	var out = 1-smoothstep(0.55,1.0,t)
 	for i in 12:
 		var dir = Vector2.RIGHT.rotated(i*TAU/12+sin(i*5.0)*0.25)
@@ -215,7 +218,7 @@ func gather(c,f,s):
 	c.draw_arc(tip,r*0.6,-s.age*0.6,-s.age*0.6+4.0,20,Color(WHITE,out),1)
 	disc(c,tip,3+5*t,WHITE,out)
 	glow(c,tip,30+24*t,s.c,0.6*out)
-	if s.id>=16:
+	if s.id>=100:
 		# A seal opens under the caster.
 		c.draw_set_transform(Vector2(f.p.x,f.cfg.floor),0,Vector2(1,0.24))
 		var wide = 46*minf(1,0.4+t*2)
@@ -246,7 +249,7 @@ func fields(c,f):
 				disc(c,at,(9+i%3*4)*left,tone.darkened(0.5),0.34*hush)
 				disc(c,at-Vector2(3,3),(3+i%2*2)*left,tone,0.5*hush)
 	if f.cast.shield>f.time:
-		var tone = tint(f,25)
+		var tone = tint(f,125)
 		var at = f.p-Vector2(0,21)
 		for i in 6:
 			var turn = i*TAU/6+f.time*0.02
@@ -260,7 +263,7 @@ func lasting(c,f):
 	var t = f.time*0.3
 	var p = f.p-Vector2(0,21)
 	var d = Vector2(cast.dir,0)
-	if id<0: return
+	if id<0 or not TINT.has(id): return
 	var tone = TINT[id]
 	match id:
 		1:
@@ -350,14 +353,14 @@ func behind(c,f,s):
 			disc(c,at,66,WHITE,0.5*alpha)
 			if s.id==1: disc(c,at-Vector2(24*s.face,8),58,INK,0.75*alpha)
 			c.draw_arc(at,74+s.age,0,TAU,60,Color(s.c,alpha),2)
-		25:
+		125:
 			for k in 3: c.draw_rect(Rect2(s.p.x-62+k*18,-20,124-k*36,floor_y+20),Color(s.c.lerp(WHITE,k*0.4),0.3*alpha))
 			for i in 2:
 				for k in 6:
 					var side = i*2-1
 					var root = s.p-Vector2(0,26)
 					c.fx.cut(c,root,root+Vector2(side*(58+k*13),-64+k*21),13-k,s.c.lerp(WHITE,0.5),alpha)
-		20:
+		120:
 			for i in 5:
 				c.draw_circle(Vector2(s.p.x-84+i*42,30+i%2*7),34,Color(INK,0.8*alpha))
 				c.draw_arc(Vector2(s.p.x-84+i*42,30+i%2*7),34,0.3,PI-0.3,16,Color(s.c,0.7*alpha),2)
@@ -375,6 +378,9 @@ func body(c,f,s,alpha,k,u):
 	var turn = s.age*0.16
 	if not s.last:
 		small(c,s,q,d,alpha)
+		return
+	if s.id<100 and ARMS.has(int(s.id)/4):
+		ARMS[int(s.id)/4].climax(self,c,s,q,ground,alpha,k,u)
 		return
 	match s.id:
 		0:
@@ -478,13 +484,13 @@ func body(c,f,s,alpha,k,u):
 				c.fx.cut(c,Vector2(q.x-340*s.face,q.y+y),Vector2(q.x+340*s.face,q.y+y),19 if i==1 else 9,WHITE if i==1 else tone,alpha)
 			for i in 5: loop(c,q+d*(i*34-68),9,38-absi(i-2)*8,turn*4,tone,alpha,9)
 			star(c,q,8,12,74*k,10,tone,alpha)
-		16:
+		116:
 			# A twister of fire that reaches the sky.
 			tornado(c,ground,206*k,27,94,turn*6,FIRE,GOLD,alpha)
 			for i in 7: flame(c,ground+Vector2((i-3)*21,2),(68+absf(sin(turn*5+i*2))*46)*(1-u*0.7),13,turn*6+i,alpha)
 			for i in 3: c.fx.cut(c,ground+Vector2((i-1)*15,0),ground+Vector2((i-1)*36,-224*k),27-absi(i-1)*10,[EMBER,WHITE,FIRE][i],alpha*(1-u))
 			glow(c,q,140,FIRE,0.55*alpha)
-		18:
+		118:
 			# The lance, then the winter it carried.
 			c.fx.cut(c,s.from-d*30,q+d*150,42*(1-u*0.5),tone,alpha)
 			c.fx.cut(c,s.from,q+d*165,17,WHITE,alpha)
@@ -495,7 +501,7 @@ func body(c,f,s,alpha,k,u):
 				var dir = Vector2.RIGHT.rotated(i*TAU/6+PI/6)
 				c.fx.cut(c,q,q+dir*94*k,9,WHITE,alpha)
 				for j in [-1,1]: c.fx.cut(c,q+dir*48*k,q+dir*48*k+dir.rotated(j*0.8)*28,5,tone,alpha)
-		20:
+		120:
 			var live = s.age/2
 			jag(c,Vector2(q.x+14,-10),ground,17,15*(1-u)+2,tone,alpha,live)
 			for side in [-1,1]:
@@ -504,7 +510,7 @@ func body(c,f,s,alpha,k,u):
 				jag(c,ground,ground+Vector2(side*150,-5),7,4,WHITE,alpha,live+5)
 			star(c,ground-Vector2(0,6),12,6,92*k,13,tone,alpha*(1-u),turn)
 			glow(c,ground-Vector2(0,70),170,tone,0.6*alpha)
-		22:
+		122:
 			for i in 20:
 				var rise = s.age*(0.5+i%3*0.24)
 				var at = q+Vector2(sin(i*2.4)*86*k,cos(i*1.7)*42+20-rise)
@@ -516,7 +522,7 @@ func body(c,f,s,alpha,k,u):
 				var at = ground+Vector2((i-4)*21,0)
 				c.fx.cut(c,at,at+Vector2(sin(i*3)*10,-50*k),8,tone,alpha)
 			glow(c,q,120,tone,0.4*alpha)
-		25:
+		125:
 			# A pillar of judgement with a blade of light inside.
 			for i in 3: c.draw_rect(Rect2(q.x-(44-i*14)*(1-u*0.6),-20,(88-i*28)*(1-u*0.6),f.cfg.floor+20),Color([tone,GOLD,WHITE][i],[0.4,0.6,0.95][i]*alpha))
 			for i in 2: loop(c,ground-Vector2(0,4),92+i*28,16+i*5,turn*(2-i*4),WHITE if i else tone,alpha,10)
@@ -529,7 +535,7 @@ func body(c,f,s,alpha,k,u):
 				var at = Vector2(q.x+sin(i*2.7)*110,30+(i*31+s.age*2)%190)
 				c.fx.cut(c,at-Vector2(6,4),at+Vector2(6,3+sin(s.age*0.2+i)*4),5,WHITE,alpha)
 			glow(c,q,180,tone,0.6*alpha)
-		26:
+		126:
 			# A wall of water rolls through and breaks over the boss.
 			var x = lerpf(s.from.x,q.x+30*s.face,minf(1,0.55+s.age*0.05))
 			for i in 4:
@@ -542,7 +548,7 @@ func body(c,f,s,alpha,k,u):
 				var at = Vector2(x+(i*13%96-30)*s.face,f.cfg.floor-40-(i*29)%90-s.age*1.2+s.age*s.age*0.06)
 				disc(c,at,2+i%4,WHITE if i%2 else tone,alpha)
 			for i in 3: c.fx.cut(c,Vector2(x-170*s.face,f.cfg.floor-7-i*12),Vector2(x+70*s.face,f.cfg.floor-4-i*16),8-i*2,WHITE if i==1 else tone,alpha)
-		27:
+		127:
 			tornado(c,ground,190*k,36,118,turn*7,tone,WHITE,alpha)
 			for i in 18:
 				var lap = turn*5+i*2.4

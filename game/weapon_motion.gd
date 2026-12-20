@@ -115,6 +115,25 @@ static func pose(w,f,guarding,moving):
 		p[1] = roundi(sin(angle)*6)
 	return p
 
+# Standing or walking with a weapon; empty while the body does something shared by all weapons.
+static func idle(f,guarding,moving,base):
+	if f.grounded and f.guard<0 and not guarding and not f.drink_until and f.time-f.roll_at>=f.cfg.roll and f.time-f.landing>=6:
+		return P.walk(f.time,moving,base)
+	return []
+
+# One swing; "hold" stays cocked until the blow falls.
+static func act(w,base,pair,hold=false):
+	if hold and w.age<=w.stats.wind: return pair[0]
+	return P.swing(base,pair[0],pair[1],w.age,w.stats.wind,w.stats.active,w.stats.end)
+
+static func turning(base,angle):
+	var p = base.duplicate()
+	p[2] = roundi(cos(angle)*17)
+	p[5] = -p[2]
+	p[4] = roundi(rad_to_deg(angle))
+	p[1] = roundi(sin(angle)*6)
+	return p
+
 static func arc(c,o,r,start,sweep,color,width):
 	var points = PackedVector2Array()
 	for i in 33:
@@ -158,6 +177,9 @@ static func arrows(w,c,f):
 static func impact(c,id,at,age):
 	if age>=10:
 		return
+	if c.f.weapon.config.has("skills"):
+		c.particles(at,age,10,c.f.weapon.tint,"spark")
+		return
 	var phase = age/10.0
 	var index = ["h1","h2","tap","smash1","smash2","smash3","collapse","drop","quake","uplift","crush","bulwark"].find(id)
 	if index>=0:
@@ -197,6 +219,9 @@ static func impact(c,id,at,age):
 		c.particles(at,age,3+index%3,JADE,"spark")
 
 static func hud(c,w):
+	if w.config.has("skills"):
+		w.hud(c)
+		return
 	var title = ""
 	match w.config.id:
 		"hammer":

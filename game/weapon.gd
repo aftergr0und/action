@@ -57,6 +57,18 @@ func roll(_f):
 func leap(_f):
 	return false
 
+# A weapon may answer Shift itself.
+func sidestep(_f):
+	return false
+
+# Share of damage let through while attacking on; below one it does not stagger.
+func brace():
+	return config.armor if charging and config.has("armor") else 1.0
+
+# Weapons with a "skills" list run all four skills as moves of their own.
+func skill(_f,_i):
+	pass
+
 func sheathed():
 	return false
 

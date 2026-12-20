@@ -37,7 +37,7 @@ func factor(f):
 	if id==10: stacks += 1
 	var r = f.build
 	var gain = f.build.ranks[4]*K.attack
-	if f.build.active>=0 and (f.weapon.hit_kind in f.SKILLS or f.weapon.hit_kind=="art"):
+	if f.build.active>=0 and (f.is_skill(f.weapon.hit_kind) or f.weapon.hit_kind=="art"):
 		gain += (f.build.ranks[f.build.active]-1)*K.power
 	var g = f.boss
 	if r.slot==3 and f.time<g.slow_until: gain += K.focus_slow*r.ranks[7]

@@ -21,8 +21,8 @@ func rich():
 
 func economy():
 	P.data = P.fresh()
-	check(P.data.items.size()==4 and P.data.equipped.weapon=="katana","start with four weapons, katana in hand")
-	check(P.catalogue().size()==4+12+9,"twelve boss weapons, nine armour parts")
+	check(P.data.items.size()==P.G.weapons.size() and P.data.equipped.weapon=="katana","start with every basic weapon, katana in hand")
+	check(P.catalogue().size()==P.G.weapons.size()*(1+P.G.bosses.size())+P.G.bosses.size()*3,"a weapon of each type per boss, three armour parts")
 	check(not P.craft("garon_helm") and P.data.materials.is_empty(),"cannot craft for free")
 	P.data.materials = {"steel":3,"garon1":3}
 	check(P.craft("garon_helm") and P.amount("steel")==0 and P.amount("garon1")==0,"crafting pays exactly")
@@ -176,7 +176,7 @@ func combat():
 		f.boss.update_shots(f)
 	check(is_equal_approx(hp-f.boss.hp,120.0),"reflected shots doubled")
 
-	for slot in [1,2,3]:
+	for slot in range(1,L.TYPES.size()):
 		f = duel({"cooldown":0.7,"skill_lanterns":2},slot)
 		f.weapon.energy = int(f.weapon.config.capacity)
 		f.step({"skill":true})
@@ -387,7 +387,7 @@ func journey():
 	press(KEY_E)
 	check(P.data.equipped.helm=="garon_helm" and P.power()>power,"worn and stronger")
 	check(is_equal_approx(current_scene.f.gear.counter,0.1),"counts in a fight")
-	for tab in 4:
+	for tab in L.TYPES.size():
 		press(KEY_D)
 	press(KEY_ESCAPE)
 

@@ -6,6 +6,8 @@ const MAP = {
 "hammer":["########","#+####+#","#+####+#","########","...##...","...++...","...##...","...++..."],
 "dual":["#......#","##....##",".##..##.","..####..","...##...","++####++",".++..++.","+.+..+.+"],
 "bow":["...###+.","..##..+.",".##...+.","########",".##...+.","..##..+.","...###+.","........"],
+"great":["....+###","...+####","..+####.",".+####..","#+###...",".##+....","+##.....","##.#...."],
+"rift":["...##...","...##...","...##...","########",".+#..#..","..+#..#.","+..#+..#","..+..#.."],
 "helm":["..####..",".######.","########","##....##","#+####+#","##+##+##",".##..##.",".++..++."],
 "armor":["##....##","###++###","########","+######+",".######.",".##++##.",".######.",".++..++."],
 "charm":[".++++++.",".+....+.","..+..+..","...##...","..####..",".##++##.","..####..","...##..."],
@@ -39,12 +41,12 @@ const MAP = {
 "lock":["..####..",".#....#.",".#....#.","########","###++###","###++###","########","########"],
 "empty":["........","........","........","...++...","...++...","........","........","........"]
 }
-const WEAPON = {"katana":"sword","hammer":"hammer","dual":"dual","bow":"bow"}
+const WEAPON = {"katana":"sword","hammer":"hammer","dual":"dual","bow":"bow","great":"great"}
 const RUNE = {"counter":"counter","wall":"shield","ember":"flame","mana":"drop","gale":"gale","thunder":"bolt","power":"sword","life":"heart"}
 const ELEMENT = {"fire":"flame","water":"drop","poison":"venom","wind":"gale","bolt":"bolt","ice":"frost","holy":"sun"}
-const SKILL = [["dash","crescent","fall","slashes"],["quake","whirl","smash","throw"],["slashes","storm","mark","dash"],["rain","burst","bind","triple"]]
+const SKILL = [["dash","crescent","fall","slashes"],["quake","whirl","smash","throw"],["slashes","storm","mark","dash"],["rain","burst","bind","triple"],["rift","whirl","fall","burst"]]
 const NODE = ["sword","reach","haste"]
-const STYLE = ["shield","burst","flame","focus"]
+const STYLE = ["shield","burst","flame","focus","haste"]
 
 static func paint(o,name,at,color,k=1):
 	var rows = MAP[name]

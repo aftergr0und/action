@@ -1,0 +1,31 @@
+{
+ "id":"great", "slot":4,
+ "calls":{"slash3":"진 베기","apex":"진 베기·극","awake":"각성 진 베기","quick":"즉발 베기","backcut":"되베기","rise":"올려 베기","cleave":"낙하 베기","rift":"대지 절단","whirl":"회전 대참","skyfall":"천공 낙참","unleash":"투지 해방"},
+ "bonus":-0.03, "guard_scale":1.5,
+ "capacity":100, "combo":60, "boost":36, "cancel":10, "stop":5,
+ "charge":[30,66,108],
+ "walk":0.3, "link":26, "flow":5, "primed":70,
+ "ram":14, "ram_step":5.4, "ram_rest":16, "ram_armor":0.5, "follow":14,
+ "rise":52, "fall_speed":570, "leap":455, "chase":5,
+ "whirl_armor":0.6, "charged_skill":0.3, "least":40,
+ "skills":["rift","whirl","skyfall","unleash"], "cooldowns":[540,480,480,720], "cooldown":540,
+ "moves":{
+  "g1":{"wind":11,"active":6,"end":12,"reach":72,"damage":12,"breaks":2},
+  "g2":{"wind":11,"active":6,"end":14,"reach":74,"damage":15,"breaks":3,"tall":1.5},
+  "tap":{"wind":8,"active":6,"end":15,"reach":70,"damage":15,"breaks":4,"gain":4},
+  "slash1":{"wind":4,"active":7,"end":17,"reach":78,"damage":26,"breaks":8,"gain":10},
+  "slash2":{"wind":4,"active":8,"end":19,"reach":84,"damage":45,"breaks":13,"gain":18},
+  "slash3":{"wind":5,"active":9,"end":24,"reach":92,"damage":72,"breaks":20,"gain":30,"tall":2},
+  "apex":{"wind":6,"active":10,"end":28,"reach":102,"damage":100,"breaks":28,"gain":34,"tall":2.4},
+  "awake":{"wind":7,"active":11,"end":30,"reach":132,"damage":126,"breaks":36,"tall":3},
+  "quick":{"wind":4,"active":6,"end":14,"reach":80,"damage":30,"breaks":9,"gain":12},
+  "backcut":{"wind":3,"active":6,"end":11,"reach":80,"damage":23,"breaks":7,"gain":8},
+  "rise":{"wind":7,"active":8,"end":8,"reach":70,"damage":22,"breaks":8,"tall":2.6,"gain":8},
+  "cleave":{"wind":1,"active":7,"end":16,"reach":66,"damage":28,"breaks":10,"both":true,"gain":10},
+  "ram":{"wind":0,"active":14,"end":0,"reach":30,"damage":10,"breaks":8},
+  "rift":{"wind":16,"active":12,"end":20,"reach":250,"damage":50,"breaks":16,"ground":true},
+  "whirl":{"wind":14,"active":36,"end":16,"reach":88,"damage":19,"breaks":6,"hits":3,"both":true,"tall":1.4},
+  "skyfall":{"wind":1,"active":9,"end":22,"reach":78,"damage":64,"breaks":24,"both":true,"tall":1.6},
+  "unleash":{"wind":12,"active":66,"end":24,"reach":104,"damage":40,"breaks":10,"hits":3,"tall":2.4}
+ }
+}

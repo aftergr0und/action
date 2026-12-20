@@ -2,7 +2,7 @@ extends "res://capture_combo.gd"
 # All 23 skills: gathering, climax, and what is left a moment later.
 
 func capture():
-	path = ProjectSettings.globalize_path("res://../docs/reports/media/B5/")
+	path = ProjectSettings.globalize_path("res://../docs/reports/media/%s/" % (OS.get_environment("OUT") if OS.get_environment("OUT") else "B5"))
 	DirAccess.make_dir_recursive_absolute(path)
 	P.path = "user://capture.json"
 	S.path = "user://capture_settings.json"
@@ -10,12 +10,12 @@ func capture():
 	P.data.elements = {"fire":1,"water":1,"poison":1,"wind":1,"bolt":1,"ice":1,"holy":1}
 	for type in P.data.mastery: P.data.mastery[type].ranks = [1,1,1,1,0,0,0,0]
 	var only = OS.get_environment("ONLY")
-	for id in range(0,16):
+	for id in range(0,P.G.weapons.size()*4):
 		if only and str(id) not in only.split(","): continue
 		P.data.mastery[P.G.weapons.keys()[id/4]].active = id%4
-		var a = await start(id/4,[120,170,50,60,90,90,80,170,70,60,90,110,170,190,190,170][id])
+		var a = await start(id/4,[120,170,50,60,90,90,80,170,70,60,90,110,170,190,190,170,120,60,130,70][id])
 		a.f.aim = a.f.b
-		a.f.weapon.energy = 100 if id/4==2 else 3
+		a.f.weapon.energy = 100 if id/4 in [2,4] else 3
 		if id==2:
 			press(a,{"jump":true})
 			run(a,16)

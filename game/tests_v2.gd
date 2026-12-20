@@ -61,6 +61,15 @@ func anatomy():
 			poses += Motion.SHOTS.values()
 		for p in poses:
 			body(rig,p,id+str(p),false)
+	# Newer weapons keep their poses beside their code.
+	for type in preload("res://loadout.gd").TYPES.slice(4):
+		var all = type.get_script_constant_map()
+		var rig = type.new().create_rig()
+		var poses = all.get("LIFT",[])+[all.READY]
+		if all.has("RAM"): poses.append(all.RAM)
+		for pair in all.PAIRS.values(): poses += pair
+		for t in 8: poses.append(Pose.walk(t*4,true,all.READY))
+		for p in poses: body(rig,p,type.resource_path+str(p),false)
 	var knight = Rig.new(true)
 	body(knight,Pose.KNIGHT,"Garon rest")
 	for t in 8:
@@ -120,7 +129,7 @@ func combo():
 
 func hitstop():
 	var feel = JSON.parse_string(FileAccess.get_file_as_string("res://data/feel.json"))
-	for slot in 4:
+	for slot in preload("res://loadout.gd").TYPES.size():
 		var w = preload("res://loadout.gd").TYPES[slot].new()
 		for id in w.config.moves:
 			check(feel.stops.has(id),"hitstop entry "+id)

@@ -132,6 +132,9 @@ func announce(title):
 	call_name = title
 	call_at = time
 
+func is_skill(id):
+	return id in SKILLS or id in weapon.config.get("skills",[])
+
 func strike_box(box,amount,power,already=[],ground=false):
 	if boss.hp<=0 or boss in already or boss.roar or boss.intro or (ground and b.y<cfg.floor) or not box.intersects(body(b,boss.cfg)):
 		return false
@@ -238,9 +241,9 @@ func receive(data):
 				hp = maxf(0, hp - damage * minf(cfg.block_scale, 1 - gear.guard))
 				p.x = bound(p.x + direction * cfg.block_push, cfg.width)
 		return
-	var armored = weapon.charging and weapon.config.has("armor") or cast.armor>time
-	if armored:
-		damage *= weapon.config.armor
+	var brace = weapon.config.armor if cast.armor>time else weapon.brace()
+	var armored = brace<1
+	damage *= brace
 	if time < miss_until:
 		damage *= cfg.penalty
 	if ward:
@@ -333,14 +336,17 @@ func step(keys := {}):
 		hp = minf(max_hp, hp + cfg.heal)
 		drink_until = 0
 	keys = buffer(keys)
-	if build and build.active!=0 and keys.has("skill"):
+	var before = weapon.move
+	var arts = weapon.config.has("skills")
+	if keys.has("skill") and (arts or build and build.active!=0):
 		keys = keys.duplicate()
-		if build.active>0 and time>=locked and guard<0 and not drink_until and not weapon.move and not weapon.charging and time-roll_at>=cfg.roll:
-			cast.start(self)
+		var pick = build.active if build else 0
+		if pick>=0 and time>=locked and guard<0 and not drink_until and not weapon.move and time-roll_at>=cfg.roll:
+			if arts: weapon.skill(self,pick)
+			elif not weapon.charging: cast.start(self)
 		keys.erase("skill")
 	if time - roll_at < cfg.roll and (keys.has("light") or keys.has("heavy")):
 		weapon.roll_input(self,keys)
-	var before = weapon.move
 	var recovery = weapon.config.get("recovery",cfg.recovery)
 	var free = time >= locked and guard < 0 and time >= weapon.stance_until and time - roll_at >= cfg.roll
 	var axis = int(keys.has("right")) - int(keys.has("left")) if free else 0
@@ -357,7 +363,7 @@ func step(keys := {}):
 				guard = time
 				cast.parry_until = time + int(cfg.parry*60)
 		elif keys.has("dodge") and weapon.can_cancel() and time - roll_at >= cfg.roll + recovery:
-			dodge()
+			if not weapon.sidestep(self): dodge()
 		elif keys.has("potion") and potions and hp < max_hp and weapon.move == "" and not weapon.charging:
 			potions -= 1
 			drink_until = time + int(cfg.drink)
@@ -370,7 +376,7 @@ func step(keys := {}):
 	weapon.tick(self)
 	if weapon.ready_at > ready and gear.cooldown < 1:
 		weapon.ready_at = time + roundi((weapon.ready_at - time) * gear.cooldown)
-	if gear.skill_lanterns and weapon.move != before and weapon.move in SKILLS:
+	if gear.skill_lanterns and weapon.move != before and is_skill(weapon.move):
 		lanterns(gear.skill_lanterns, 10)
 	if build: cast.tick(self,keys)
 	if boss.hp>0 and (time>=boss.slow_until or boss.warn or time%3):
