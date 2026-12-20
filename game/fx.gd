@@ -474,11 +474,11 @@ func boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out):
 			arc.call(0,-42,r,76,1.3,-3.1,28,RUST)
 			arc.call(0,-42,r*0.72,56,1.2,-2.8,12,STEEL,0.2)
 			if first: spray(ground+Vector2(30*face,0),Vector2(0.3*face,-1),14,7,0.4,STONE,"chip",34)
-		"chop","slam":
-			arc.call(0,-40,r*0.95 if s.id=="chop" else 56.0,66,-2.6,3.1,28,RUST)
-			arc.call(0,-40,r*0.66 if s.id=="chop" else 40.0,46,-2.5,3.0,12,STEEL,0.15)
+		"chop","late","slam":
+			arc.call(0,-40,56.0 if s.id=="slam" else r*0.95,66,-2.6,3.1,28,RUST)
+			arc.call(0,-40,40.0 if s.id=="slam" else r*0.66,46,-2.5,3.0,12,STEEL,0.15)
 			if first:
-				var at = ground+Vector2((r*0.75 if s.id=="chop" else 14.0)*face,0)
+				var at = ground+Vector2((14.0 if s.id=="slam" else r*0.75)*face,0)
 				slam(at,40 if s.id=="slam" else 24)
 				marks[-1].c = RUST
 				flare(at,64 if s.id=="slam" else 40,GOLD,9)
@@ -520,13 +520,6 @@ func boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out):
 				sweep(c,o+Vector2((8+i*5)*face,-34),Vector2(28*face,38),-1.25,2.5,1.0,0.0,(9.0-i*3)*beat_,GOLD if i==0 else STEEL,fade)
 			if live and s.age%5==0:
 				spray(o+Vector2(36*face,-34+rng.randi_range(-26,26)),Vector2(0,-1),1,1.5,0.3,GOLD,"ember",22)
-		"throw_back":
-			# The blade slaps back into his hand.
-			if first:
-				var palm = o+Vector2(18*face,-34)
-				ring(palm,26,STEEL,11)
-				flare(palm,44,GOLD,8)
-				spray(palm,Vector2(-face,-0.3),12,6,0.8,GOLD)
 		"blink":
 			if first:
 				ring(o-Vector2(0,30),36,CREAM,14)

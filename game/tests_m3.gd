@@ -340,7 +340,7 @@ func rigs():
 		var rig = g.create_rig()
 		var states = [func(): pass,func(): g.stun = 9,func(): g.roar = 9,func(): g.reel = 9]
 		for id in g.cfg.beats:
-			if id not in ["spark","wisp","mirror"]:
+			if id not in ["spark","wisp","mirror","throw_back"]:
 				states.append(func():
 					g.id = id
 					g.beat = g.cfg.beats[id]
@@ -400,14 +400,38 @@ func effects_cover():
 	for boss in 3:
 		for id in Loadout.BOSSES[boss].new("hard").cfg.beats:
 			var key = preload("res://poses.gd").attack(id,0) if boss==0 else ("bite" if id in ["bite2","bite3"] else id)
-			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror"],"effect for beat "+id)
+			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back"],"effect for beat "+id)
 	var fx = preload("res://fx.gd").new()
 	for i in 50:
 		fx.spray(Vector2.ZERO,Vector2.UP,40,5,1,Color.WHITE)
 	check(fx.bits.size()<=fx.MOST,"particle cap")
 
+# Each beat of each boss must give a drawable pose, both while it warns and once it fires.
+func poses_cover():
+	for boss in 3:
+		Loadout.slot = 0
+		Loadout.boss = boss
+		Loadout.level = 2
+		var a = preload("res://arena.gd").new()
+		a.f = a.Fight.new(Loadout.equipped(),Loadout.enemy())
+		var g = a.f.boss
+		g.intro = 0
+		for id in g.cfg.beats:
+			if id in ["spark","wisp","mirror","throw_back"]:
+				continue
+			for warn in [20,0]:
+				g.id = id
+				g.beat = g.cfg.beats[id]
+				g.duration = 30
+				g.warn = warn
+				g.active = 0 if warn else 3
+				var body = g.pose(a.f,false,0)
+				check(body!=null and body.size()>0 and not (body is Array and body.has(null)),"pose for %s %d" % [id,warn])
+		a.free()
+
 func _init():
 	effects_cover()
+	poses_cover()
 	seed(7)
 	difficulty()
 	iella()

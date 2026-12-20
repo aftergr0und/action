@@ -67,6 +67,8 @@ func weapons():
 					sheet.blit_rect(await grab(Rect2i(Vector2i(130,125),SIZE)),Rect2i(Vector2i.ZERO,SIZE),Vector2i(SIZE.x*col,SIZE.y*row))
 					col += 1
 				a.advance_frame()
+				a.queue_redraw()
+				await process_frame
 				tick += 1
 			a.free()
 		sheet.save_png(path+"weapon_%s.png" % ["katana","hammer","dual","bow"][slot])
@@ -101,6 +103,7 @@ func bosses(only):
 				held.erase("held")
 				a.advance_frame(held)
 				a.queue_redraw()
+				await process_frame
 				var now = "%s%d%s" % [g.id,g.index,"w" if g.warn else "a"]
 				since = 0 if now!=before else since+1
 				before = now
@@ -111,6 +114,53 @@ func bosses(only):
 			sheet.save_png(path+"%d_%02d.png" % [boss,n])
 			a.free()
 
+# One row per branch: the original string first, then each variation. Warning and blow of every beat.
+func branches(boss):
+	const SIZE = Vector2i(220,130)
+	var rows = []
+	for item in Loadout.BOSSES[boss].new("normal").cfg.patterns:
+		if item.has("variants"):
+			for beats in [item.beats]+item.variants:
+				rows.append([item,beats])
+	var half = ceili(rows.size()/2.0)
+	for part in 2:
+		var some = rows.slice(part*half,(part+1)*half)
+		var sheet = Image.create(SIZE.x*6,SIZE.y*some.size(),false,Image.FORMAT_RGB8)
+		for row in some.size():
+			seed(5)
+			var a = stage(0,boss)
+			var g = a.f.boss
+			g.phase = 2
+			g.phases = []
+			g.pattern = some[row][0].duplicate()
+			g.pattern.beats = some[row][1]
+			a.f.p.x = 180
+			a.f.b.x = 250 if boss!=2 else 280
+			var pilot = Pilot.new(1,0.0)
+			var since = 0
+			var before = ""
+			for i in 900:
+				if g.pattern.is_empty():
+					break
+				var held = pilot.drive(a,0)
+				for key in ["light","heavy","skill"]:
+					a.pending.erase(key)
+				held.erase("repeat_light")
+				held.erase("held")
+				a.f.immune_until = a.f.time+9
+				a.advance_frame(held)
+				a.queue_redraw()
+				await process_frame
+				var now = "%s%d%s" % [g.id,g.index,"w" if g.warn else "a"]
+				since = 0 if now!=before else since+1
+				before = now
+				var slot = g.index*2+int(not g.warn)
+				if g.id and slot<6 and not a.freeze and (g.warn==int(g.duration*0.45) if g.warn else since==3):
+					var at = Vector2i(clampi(int(a.f.b.x)-110,0,260),clampi(int(a.f.b.y)-100,36,140))
+					sheet.blit_rect(await grab(Rect2i(at,SIZE)),Rect2i(Vector2i.ZERO,SIZE),Vector2i(SIZE.x*slot,SIZE.y*row))
+			a.free()
+		sheet.save_png(path+"branches_%d_%d.png" % [boss,part])
+
 func f_since(a):
 	return a.f.time-a.f.boss.finish
 
@@ -119,6 +169,8 @@ func capture():
 	var only = int(OS.get_environment("BOSS")) if OS.has_environment("BOSS") else -2
 	if only==-2:
 		await weapons()
+	elif OS.has_environment("BRANCH"):
+		await branches(only)
 	else:
 		await bosses(only)
 	quit()

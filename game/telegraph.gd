@@ -240,14 +240,15 @@ static func shot(canvas,item,tick):
 		"wave":
 			var f = signf(v.x)
 			for k in [[3.0,dark],[0.0,c],[-4.0,Color.WHITE]]:
-				var points = PackedVector2Array()
+				var front = []
+				var rear = []
 				for i in 9:
 					var u = i/8.0*2-1
-					points.append(at+Vector2(f*(9-16*u*u+k[0]*0.6),u*(item.rect.size.y/2+k[0])))
-				for i in range(8,-1,-1):
-					var u = i/8.0*2-1
-					points.append(at+Vector2(f*(0-8*u*u-k[0]*0.8),u*(item.rect.size.y/2+k[0])))
-				canvas.draw_colored_polygon(points,k[1])
+					var y = u*(item.rect.size.y/2+k[0])
+					front.append(at+Vector2(f*(9-16*u*u+k[0]*0.6),y))
+					rear.append(at+Vector2(f*(0-8*u*u-k[0]*0.8),y))
+				for i in 8:
+					canvas.draw_primitive(PackedVector2Array([front[i],front[i+1],rear[i+1],rear[i]]),PackedColorArray([k[1],k[1],k[1],k[1]]),PackedVector2Array())
 			for i in 5:
 				var y = at.y+(i-2)*9
 				canvas.draw_line(Vector2(at.x-f*8,y),Vector2(at.x-f*(20+(i*13+tick*3)%18),y),Color(c,0.6))

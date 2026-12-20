@@ -14,11 +14,13 @@ const MOVES = {
 	"flash":[[14,8,3,14,-189,0,13,13,0,-14,0],[14,12,19,20,-4,-6,12,17,0,-16,0]],
 	"counter":[GUARD,[18,5,16,31,-383,-8,21,11,0,-9,0]]
 }
+const RECOIL = [17,-9,-12,34,-132,9,25,10,0,-7,0]
 const KNIGHT = [20,2,10,18,32,16,22,9,0,-9,0]
 const BEATS = {
 	"cut":[[17,-4,-8,34,-148,9,22,10,0,-7,0],[16,8,19,20,18,14,22,14,0,-10,0]],
 	"reverse":[[16,6,13,12,61,12,22,12,0,-8,0],[19,-3,10,37,-64,7,22,6,0,-11,0]],
 	"chop":[[20,-3,1,44,-118,10,22,7,0,-9,0],[14,10,18,12,13,16,18,14,0,-14,0]],
+	"late":[[14,-8,-14,38,-178,20,26,6,0,-14,0],[14,10,18,12,13,16,18,14,0,-14,0]],
 	"rush":[[14,5,-9,17,175,14,20,11,0,-14,0],[15,11,-4,20,194,19,21,14,0,-14,5]],
 	"slam":[[19,-4,1,40,-168,10,22,8,9,-9,7],[13,9,8,16,77,15,17,13,0,-14,0]],
 	"duel":[[21,-1,10,35,-90,7,22,6,0,-6,0],[14,10,24,24,2,16,22,16,0,-15,0]],
@@ -151,7 +153,7 @@ static func attack(id,index):
 	if id=="cut":
 		return ["cut","reverse","chop"][index%3]
 	if id=="cut_late":
-		return "chop"
+		return "late"
 	if id.begins_with("oath"):
 		return ["fast","reverse","cut","chop","duel"][index%5]
 	if id=="fast":
@@ -164,8 +166,8 @@ static func knight(f,moving,death):
 		return fall(KNIGHT,death)
 	if g.stun:
 		return [13,9,13,7,11,1,13,12,0,-14,0]
-	if g.reel or g.roar:
-		return mix_pose(KNIGHT,[17,-9,-12,34,-132,9,25,10,0,-7,0],1 if g.roar else g.reel/f.cfg.reel)
+	if g.roar or (g.reel and not g.warn):
+		return mix_pose(KNIGHT,RECOIL,1.0 if g.roar else g.reel/f.cfg.reel)
 	if g.intro:
 		return mix_pose(KNIGHT,BEATS.duel[0],sin(PI*g.intro/g.cfg.salute))
 	if g.id:
@@ -175,7 +177,9 @@ static func knight(f,moving,death):
 			var x = 1.0-float(g.warn)/g.duration
 			var rate = 2.4 if g.id=="slam" else 1.35
 			# He settles into the stance, then coils a little deeper right before the blow.
-			return beyond(start,pair[0],(1-pow(1-minf(1,x*rate),3))*(1+0.1*smoothstep(0.7,1,x)))
+			var ready = beyond(start,pair[0],(1-pow(1-minf(1,x*rate),3))*(1+0.1*smoothstep(0.7,1,x)))
+			# A parry shakes him, but the next stance must show early: it tells which blow is coming.
+			return mix_pose(ready,RECOIL,g.reel/f.cfg.reel*(1-smoothstep(0.1,0.4,x)))
 		if g.id=="spin":
 			var p = pair[1].duplicate()
 			var turn = g.active*0.8
@@ -189,7 +193,7 @@ static func knight(f,moving,death):
 			p[7] = roundi(14*cos(g.active*0.7))
 			p[9] = -p[7]
 			return p
-		return beyond(pair[0],pair[1],0.5+0.5*(1-pow(1-minf(1,float(g.active)/mini(6,int(g.beat.active))),2.4)))
+		return beyond(pair[0],pair[1],0.5+0.5*(1-pow(1-minf(1,float(g.active)/mini(6,int(g.beat.get("active",6)))),2.4)))
 	if f.time-g.finish < 22 and g.last:
 		var pair = g.poses[attack(g.last,g.index-1)]
 		var y = (f.time-g.finish)/22.0
