@@ -21,8 +21,8 @@ const CONTROLS = [
 	[["{light} 네 번","4연 펀치"],["{heavy}","강펀치"],["{heavy} 길게","철권"],["완벽 회피 후 {light} {heavy}","카운터"],["완벽 패링 후 {light}","카운터 러시"],["완벽 패링 후 {heavy}","카운터 승천"],
 		["카운터 후 {light}","위빙 러시"],["{light} 네 번 {heavy}","마무리 철권"],["공중 {heavy}","내려찍기"],["승천 후 {light}","공중 연타"]]
 ]
-const BOSSES = [preload("res://patterns.gd"),preload("res://iella.gd"),preload("res://volkar.gd"),preload("res://orgon.gd"),preload("res://karsha.gd"),preload("res://serin.gd")]
-const BOSS_NAMES = ["녹슨 기사 가론","등불 마녀 이엘라","천둥 짐승 볼카르","태엽 거신 오르곤","사구의 포식자 카르샤","달그림자 검무희 세린"]
+const BOSSES = [preload("res://patterns.gd"),preload("res://iella.gd"),preload("res://volkar.gd"),preload("res://orgon.gd"),preload("res://karsha.gd"),preload("res://marionetta.gd"),preload("res://serin.gd")]
+const BOSS_NAMES = ["녹슨 기사 가론","등불 마녀 이엘라","천둥 짐승 볼카르","태엽 거신 오르곤","사구의 포식자 카르샤","실의 인형사 마리오네타","달그림자 검무희 세린"]
 const LEVEL_NAMES = ["쉬움","보통","어려움"]
 # Set by the camp: the arena then builds its fight from the saved equipment.
 static var go := false

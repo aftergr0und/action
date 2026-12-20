@@ -367,6 +367,84 @@ func karsha():
 	for i in 30: f.step()
 	check(absf(f.p.x-x)>8,"in the third phase the whole floor runs")
 
+# Puppets get up again until their string is cut; the last string brings her down.
+func marionetta():
+	var f = fight(5)
+	var g = f.boss
+	g.gap = 9999
+	for i in 3: f.step()
+	var here = func(): return Rect2(f.b.x-10,f.b.y-30,20,20)
+	var low = f.cfg.floor
+	check(not f.strike_box(Rect2(230,60,20,40),50,5),"she herself hangs out of reach")
+	f.strike_box(here.call(),10,200)
+	check(g.stun>180 and g.living().size()==3,"a puppet goes down")
+	for i in 200:
+		f.hp = 100
+		f.step()
+	check(not g.stun and g.living().size()==3,"and rises while its string holds")
+	# From the air the string itself is in reach.
+	g.gap = 9999
+	var cord = g.puppets[g.lead].cord
+	var above = Rect2(f.b.x-10,120,20,16)
+	check(not f.strike_box(above,10,0),"standing below, the string is too high")
+	f.grounded = false
+	check(f.strike_box(above,10,0) and g.puppets[g.lead].cord<cord,"a jumping blow frays it")
+	f.grounded = true
+	# Any puppet can be chosen, not only the one that acts.
+	var other = (g.lead+1)%3
+	f.strike_box(Rect2(g.puppets[other].x-5,low-30,10,20),10,200)
+	check(g.lead==other and g.stun>180,"the player picks the target")
+	var events = []
+	for n in 3:
+		if not g.stun:
+			g.gap = 9999
+			f.step()
+			f.strike_box(here.call(),10,200)
+		f.combo = 0
+		f.strike_box(here.call(),g.cord_full()*1.2,0)
+		events += f.events
+		check(g.living().size()==2-n,"its string is cut")
+		if n<2:
+			check(g.allowed({"phase":1,"name":"?","beats":["hand"]}) and g.cfg.patterns.any(g.allowed),"something is left to play")
+			for i in 40:
+				f.hp = 100
+				f.step()
+			check(g.puppets[g.lead].live,"another puppet takes over")
+	check("snap" in events and g.down and g.stun==300 and f.b.x==240,"with the last string she falls for five seconds")
+	var hp = g.hp
+	f.weapon.hit_kind = "j1"
+	f.combo = 0
+	f.strike_box(Rect2(230,low-40,20,20),100,5)
+	check(is_equal_approx(hp-g.hp,170),"and takes far more")
+	for i in 302:
+		f.hp = 100
+		f.step()
+	check(not g.down and g.living().size()==3,"then she ties them all again")
+	g.puppets[1].live = false
+	g.gap = 0
+	for i in 60:
+		g.recent.clear()
+		g.choose(f)
+		if not g.playable(g.pattern.beats): check(false,"a cut puppet never attacks")
+	g.hp = g.cfg.hp*0.45
+	g.pattern = {}
+	for i in 90:
+		f.hp = 100
+		f.step()
+	check(g.phase==2 and g.living().size()==3,"a new act, new strings")
+	# Only one puppet acts at a time, and the net always leaves a way out close by.
+	for i in 30:
+		f = fight(5)
+		f.p.x = randf_range(20,460)
+		f.boss.pattern = {"name":"x","phase":1,"gap":60,"beats":["net"]}
+		f.step()
+		if absf(f.boss.target-f.p.x)>150 or f.boss.zones.size()!=6: check(false,"the way out is near")
+	f = fight(5,"hard")
+	f.boss.pattern = {"name":"x","phase":3,"gap":60,"beats":["tie"]}
+	until(f,func(): return f.hits>0)
+	f.step()
+	check(f.bound_until-f.time==36,"a tied shadow slows for 0.6 seconds")
+
 # What a person needs: time to read every attack, and time to hit back after it.
 func pace():
 	for boss in Loadout.BOSSES.size():
@@ -609,7 +687,7 @@ func rigs():
 		var rig = g.create_rig()
 		var states = [func(): pass,func(): g.stun = 9,func(): g.roar = 9,func(): g.reel = 9]
 		for id in g.cfg.beats:
-			if id not in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile"]:
+			if id not in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile","bigbomb"]:
 				states.append(func():
 					g.id = id
 					g.beat = g.cfg.beats[id]
@@ -663,7 +741,7 @@ func endings():
 
 # Every weapon move and boss beat owns a drawn effect, and particles stay under their cap.
 func effects_cover():
-	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")+FileAccess.get_file_as_string("res://serin_fx.gd")+FileAccess.get_file_as_string("res://karsha_fx.gd")
+	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")+FileAccess.get_file_as_string("res://serin_fx.gd")+FileAccess.get_file_as_string("res://karsha_fx.gd")+FileAccess.get_file_as_string("res://marionetta_fx.gd")
 	for slot in range(4,Loadout.TYPES.size()): source += FileAccess.get_file_as_string("res://%s_fx.gd" % preload("res://profile.gd").G.weapons.keys()[slot])
 	for slot in Loadout.TYPES.size():
 		for id in Loadout.TYPES[slot].new().config.moves:
@@ -672,7 +750,7 @@ func effects_cover():
 	for boss in Loadout.BOSSES.size():
 		for id in Loadout.BOSSES[boss].new("hard").cfg.beats:
 			var key = preload("res://poses.gd").attack(id,0) if boss==0 else ("bite" if id in ["bite2","bite3"] else id)
-			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile"],"effect for beat "+id)
+			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile","bigbomb"],"effect for beat "+id)
 	var fx = preload("res://fx.gd").new()
 	for i in 50:
 		fx.spray(Vector2.ZERO,Vector2.UP,40,5,1,Color.WHITE)
@@ -689,7 +767,7 @@ func poses_cover():
 		var g = a.f.boss
 		g.intro = 0
 		for id in g.cfg.beats:
-			if id in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile"]:
+			if id in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile","bigbomb"]:
 				continue
 			for warn in [20,0]:
 				g.id = id
@@ -710,6 +788,7 @@ func _init():
 	volkar()
 	orgon()
 	karsha()
+	marionetta()
 	serin()
 	pace()
 	for id in Loadout.Profile.G.bosses:

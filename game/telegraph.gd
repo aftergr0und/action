@@ -116,6 +116,9 @@ static func zone(canvas,item,tick):
 		return
 	var age = item.get("life",0)
 	match item.data.get("look","bolt"):
+		"net":
+			preload("res://marionetta_fx.gd").mesh(canvas,r,c,tick,age)
+			return
 		"blade":
 			var up = 1-0.5*float(maxi(0,4-age))/4
 			for i in 3:
@@ -319,6 +322,9 @@ static func shot(canvas,item,tick):
 			FX.cog(canvas,at,r*0.62,9,-turn,c.lerp(Color.WHITE,0.5),0.4)
 		"dune","acid","stone":
 			preload("res://karsha_fx.gd").flying(canvas,item,tick,c)
+			if kind=="yellow": star(canvas,at+Vector2(r+2,-r-2),Color.WHITE,4+int(tick/5.0)%3)
+		"ball","bomb","lamp","needle":
+			preload("res://marionetta_fx.gd").flying(canvas,item,tick,c)
 			if kind=="yellow": star(canvas,at+Vector2(r+2,-r-2),Color.WHITE,4+int(tick/5.0)%3)
 		"moon": preload("res://serin_fx.gd").flying(canvas,at,v,item.rect.size.y,tick,c)
 		"petal":

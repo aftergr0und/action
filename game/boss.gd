@@ -177,6 +177,9 @@ func always(_f): pass
 func deflect(_f,_buildup): return false
 func mirrored(_f): pass
 func exposed(_f): return stun>0
+# Whether a blow reaches the boss, and where its mark belongs.
+func meets(f,box): return box.intersects(f.body(f.b,cfg))
+func spot(f): return f.b
 # Share of damage and of stagger a hit is worth where it landed.
 func worth(_f): return [1.0,1.0]
 # Where a player who knows this boss goes right now, or null.

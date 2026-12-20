@@ -159,7 +159,7 @@ func advance_frame(held := {}):
 					damage += fx.amount
 					effects.erase(fx)
 		var side = log_hits.size()%3*9-9
-		effects.append({"at":f.b-Vector2(35*f.boss.face if f.weapon.move=="counter" else 6-side,minf(96,f.boss.cfg.height)+18),"life":34,"duration":34,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter" or f.boss.stun>0 or "core" in f.events})
+		effects.append({"at":f.boss.spot(f)-Vector2(35*f.boss.face if f.weapon.move=="counter" else 6-side,minf(96,f.boss.cfg.height)+18),"life":34,"duration":34,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter" or f.boss.stun>0 or "core" in f.events})
 	if f.time - f.roll_at < f.cfg.roll:
 		ghosts.push_front(old_p)
 		if ghosts.size()>8:
@@ -264,6 +264,15 @@ func advance_frame(held := {}):
 				var foot_ = Vector2(f.b.x,f.cfg.floor)
 				for i in 5: fx.spray(foot_+Vector2((i-2)*8,0),Vector2.UP,6,9-absi(i-2)*2,0.2,Color("e0ab6a") if i%2 else Color("ffe9bd"),"chip",26)
 				fx.ring(foot_,34,Color("ffe9bd"),12,0.3,4)
+			"snap":
+				sound_requested.emit("snap")
+				jolt("medium",Vector2.UP)
+				preload("res://marionetta_fx.gd").snapped(fx,Vector2(f.boss.cut[1],f.cfg.floor),f.boss.cut[2])
+			"thread":
+				sound_requested.emit("silk")
+				var chest_ = f.b-Vector2(0,minf(40,f.boss.cfg.height*0.5))
+				for i in 3: fx.spray(chest_,Vector2.RIGHT.rotated(i*2.1+f.time),5,8,0.1,Color("ffe3a0"),"spark",18)
+				fx.ring(chest_,30,Color("ffe3a0"),12,1.0,3)
 			"vent": sound_requested.emit("steam")
 			"core":
 				sound_requested.emit("core")
@@ -355,8 +364,8 @@ func connect_hit(impact):
 		jolt("strong" if id in feel.strong else "medium",dir)
 	if skill:
 		punch = int(feel.zoom_ticks)
-	var contact = impact[1].intersection(f.body(f.b,f.boss.cfg))
-	var at = contact.get_center().round() if contact.has_area() else f.b-Vector2(0,35)
+	var contact = impact[1].intersection(f.body(f.boss.spot(f),f.boss.cfg))
+	var at = contact.get_center().round() if contact.has_area() else f.boss.spot(f)-Vector2(0,35)
 	if w.config.has("id") and id in w.config.moves:
 		burst(id,at)
 	else:

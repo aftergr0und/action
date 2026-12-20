@@ -10,7 +10,7 @@ var cast = preload("res://cast.gd").new()
 # Equipment totals; profile.gd fills these from the saved loadout.
 var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
 	"crit":0.0,"counter":0.0,"double":0.0,"air":0.0,"vow":0.0,"guard":0.0,"heal":0,"ember":0,"lantern":0,
-	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0,"echo":0,"moon":0.0,"spike":0}
+	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0,"echo":0,"moon":0.0,"spike":0,"thread":0}
 const SKILLS = ["flash","quake","flurry","rain"]
 var riposte_until := 0
 var leap_until := 0
@@ -21,7 +21,7 @@ var plate_until := 0
 var moon_until := 0
 var echo_at := -1
 var echo_ready := 0
-const OWN = ["reflect","rune","storm","echo","spike"]
+const OWN = ["reflect","rune","storm","echo","spike","thread"]
 var spike_at := 0
 var weapon
 var p := Vector2(cfg.spawn, cfg.floor)
@@ -144,7 +144,7 @@ func is_skill(id):
 	return id in SKILLS or id in weapon.config.get("skills",[])
 
 func strike_box(box,amount,power,already=[],ground=false):
-	if boss.hp<=0 or boss in already or boss.roar or boss.intro or (ground and b.y<cfg.floor) or not box.intersects(body(b,boss.cfg)):
+	if boss.hp<=0 or boss in already or boss.roar or boss.intro or (ground and b.y<cfg.floor) or not boss.meets(self,box):
 		return false
 	strike(amount,power)
 	already.append(boss)
@@ -199,6 +199,12 @@ func strike(amount, buildup):
 		strike(gear.spike, 2)
 		weapon.hit_kind = kind
 		events.append("spike")
+	if gear.thread and combo%8==0 and weapon.hit_kind not in OWN:
+		var kind = weapon.hit_kind
+		weapon.hit_kind = "thread"
+		strike(gear.thread, 2)
+		weapon.hit_kind = kind
+		events.append("thread")
 
 # Situational damage bonuses, together never above +60%. Shots of one's own do not use them up.
 func conditional():

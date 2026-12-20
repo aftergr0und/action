@@ -14,7 +14,7 @@ const DIM = Color("a3a6bd")
 const SKY = Color("8fc1d8")
 const CARD = Rect2(208,37,260,184)
 const ROWS = 8
-const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e"),"karsha":Color("e8a06a"),"serin":Color("b9c8ff")}
+const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e"),"karsha":Color("e8a06a"),"marionetta":Color("e58a9c"),"serin":Color("b9c8ff")}
 const GOLD = Color("fbb954")
 const UP = Color("8fd68a")
 const DOWN = Color("ef7a6d")
@@ -416,7 +416,7 @@ func anvil(id):
 
 # --- Drawing. Every clickable place is registered while it is drawn.
 static func icon(o,id,at,r=5):
-	var base = {"steel":Color("a7b4bd"),"garon":Color("b7714a"),"iella":Color("9a86b8"),"volkar":Color("7fb3bf"),"orgon":Color("c9974a"),"karsha":Color("c07a4e"),"serin":Color("8f9fe0")}[id.rstrip("123")]
+	var base = {"steel":Color("a7b4bd"),"garon":Color("b7714a"),"iella":Color("9a86b8"),"volkar":Color("7fb3bf"),"orgon":Color("c9974a"),"karsha":Color("c07a4e"),"marionetta":Color("a8394f"),"serin":Color("8f9fe0")}[id.rstrip("123")]
 	match int(P.G.materials[id].grade):
 		0:
 			o.draw_colored_polygon(PackedVector2Array([at+Vector2(-r,r-1),at+Vector2(-1,-r),at+Vector2(r,-1),at+Vector2(2,r)]),INK)
@@ -594,13 +594,13 @@ func draw():
 	if not item:
 		var all = L.BOSS_NAMES.map(func(n): return n.split(" ")[-1]) if kind=="door" else TABS.get(kind,[])
 		for i in all.size():
-			var w = wide(all[i])+16
+			var w = wide(all[i])+(10 if kind=="door" else 16)
 			var rect = Rect2(x,8,w,22)
 			var over = hot(rect,"tab",i)
 			if i==tab:
 				o.draw_rect(rect,PANEL)
 				o.draw_rect(Rect2(x,8,w,2),GOLD)
-			text(x+8,23,all[i],GOLD if i==tab else (PALE if over else DIM))
+			text(x+(5 if kind=="door" else 8),23,all[i],GOLD if i==tab else (PALE if over else DIM))
 			x += w+2
 	if kind in ["forge","anvil","altar","rack"]:
 		# Own strength against the next boss.
@@ -1080,7 +1080,7 @@ func door(o):
 	var want = P.goal(boss,level)
 	Glyph.tile(o,Glyph.WEAPON[type],Vector2(28,170),GOLD)
 	text(42,174,P.info(P.data.equipped.weapon).name+"  +%d" % P.data.items[P.data.equipped.weapon].level)
-	right(254,174,"내 전투력 %d" % mine,UP if mine>=want else Color("f0a050"))
+	right(254,174,"전투력 %d" % mine,UP if mine>=want else Color("f0a050"))
 	var m = P.data.mastery[type]
 	var slot = P.G.weapons.keys().find(type)
 	text(20,195,S.name_of("skill"),GOLD)

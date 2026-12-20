@@ -1,5 +1,5 @@
 {
- "bosses":["garon","iella","volkar","orgon","karsha","serin"],
+ "bosses":["garon","iella","volkar","orgon","karsha","marionetta","serin"],
  "levels":["easy","normal","hard"],
  "materials":{
   "steel":{"name":"강철 파편","grade":0},
@@ -8,6 +8,7 @@
   "volkar1":{"name":"폭풍 가죽","grade":1},"volkar2":{"name":"뇌전 송곳니","grade":2},"volkar3":{"name":"폭풍의 핵","grade":3},
   "orgon1":{"name":"황동 톱니","grade":1},"orgon2":{"name":"태엽 심장편","grade":2},"orgon3":{"name":"과열 노심","grade":3},
   "karsha1":{"name":"사막 갑각","grade":1},"karsha2":{"name":"고리 이빨","grade":2},"karsha3":{"name":"모래 심장","grade":3},
+  "marionetta1":{"name":"인형 나무","grade":1},"marionetta2":{"name":"빛나는 실","grade":2},"marionetta3":{"name":"금 간 가면","grade":3},
   "serin1":{"name":"달빛 비단","grade":1},"serin2":{"name":"초승 비녀","grade":2},"serin3":{"name":"만월의 눈물","grade":3}
  },
  "loot":{"easy":[6,4,0,0],"normal":[8,6,2,0],"hard":[10,5,4,2]},
@@ -15,7 +16,7 @@
  "first":2,
  "grading":{
   "points":{"time":30,"hits":40,"skill":20,"combo":10},"skill_at":10,"combo_at":30,"slowest":2.5,
-  "garon":{"time":90,"hit":6},"iella":{"time":125,"hit":4},"volkar":{"time":150,"hit":4},"orgon":{"time":160,"hit":4},"karsha":{"time":165,"hit":4},"serin":{"time":170,"hit":4},
+  "garon":{"time":90,"hit":6},"iella":{"time":125,"hit":4},"volkar":{"time":150,"hit":4},"orgon":{"time":160,"hit":4},"karsha":{"time":165,"hit":4},"marionetta":{"time":165,"hit":4},"serin":{"time":170,"hit":4},
   "ranks":[["S",85],["A",70],["B",50],["C",0]]
  },
  "weapons":{"katana":"카타나","hammer":"대형 망치","dual":"쌍검","bow":"장궁","great":"대검","sickle":"사슬낫","knuckle":"너클"},
@@ -35,6 +36,9 @@
   "karsha":{"prefix":"카르샤의","attack":1.085,"gear":{
    "katana":{"spike":12},"hammer":{"spike":18},"dual":{"spike":10},"bow":{"spike":12},"great":{"spike":18},"sickle":{"spike":12},"knuckle":{"spike":14}},
    "text":{"katana":"강한 공격 적중 시 모래 가시 (피해 12, 1.5초마다)","hammer":"강한 공격 적중 시 모래 가시 (피해 18, 1.5초마다)","dual":"강한 공격 적중 시 모래 가시 (피해 10, 1.5초마다)","bow":"강한 공격 적중 시 모래 가시 (피해 12, 1.5초마다)","great":"강한 공격 적중 시 모래 가시 (피해 18, 1.5초마다)","sickle":"강한 공격 적중 시 모래 가시 (피해 12, 1.5초마다)","knuckle":"강한 공격 적중 시 모래 가시 (피해 14, 1.5초마다)"}},
+  "marionetta":{"prefix":"마리오네타의","attack":1.09,"gear":{
+   "katana":{"thread":14},"hammer":{"thread":20},"dual":{"thread":12},"bow":{"thread":15},"great":{"thread":20},"sickle":{"thread":14},"knuckle":{"thread":15}},
+   "text":{"katana":"콤보 8번째 적중마다 실 베기 (피해 14)","hammer":"콤보 8번째 적중마다 실 베기 (피해 20)","dual":"콤보 8번째 적중마다 실 베기 (피해 12)","bow":"콤보 8번째 적중마다 실 베기 (피해 15)","great":"콤보 8번째 적중마다 실 베기 (피해 20)","sickle":"콤보 8번째 적중마다 실 베기 (피해 14)","knuckle":"콤보 8번째 적중마다 실 베기 (피해 15)"}},
   "serin":{"prefix":"세린의","attack":1.09,"gear":{
    "katana":{"echo":12},"hammer":{"echo":16},"dual":{"echo":9},"bow":{"echo":12},"great":{"echo":16},"sickle":{"echo":11},"knuckle":{"echo":12}},
    "text":{"katana":"완벽 회피·패링 시 잔상 베기 (피해 12)","hammer":"완벽 회피·패링 시 잔상 베기 (피해 16)","dual":"완벽 회피·패링 시 잔상 베기 (피해 9)","bow":"완벽 회피·패링 시 잔상 베기 (피해 12)","great":"완벽 회피·패링 시 잔상 베기 (피해 16)","sickle":"완벽 회피·패링 시 잔상 베기 (피해 11)","knuckle":"완벽 회피·패링 시 잔상 베기 (피해 12)"}}
@@ -71,6 +75,12 @@
     "charm":{"name":"모래시계 이빨","gear":{"power":0.02,"defense":0.03}}},
    "two":{"crush":0.1},"three":{"spike":22},
    "text":["그로기·약점 노출 중 피해 +10%","강한 공격 적중 시 모래 가시 (피해 22, 1.5초마다)"]},
+  "marionetta":{"name":"마리오네타의 무대복","parts":{
+    "helm":{"name":"금 간 가면","gear":{"crit":0.03,"defense":0.03}},
+    "armor":{"name":"극장의 예복","gear":{"health":5,"defense":0.06}},
+    "charm":{"name":"실타래","gear":{"cooldown":0.03,"defense":0.03}}},
+   "two":{"double":0.25},"three":{"thread":26},
+   "text":["이중점프 후 첫 공격 피해 +25%","콤보 8번째 적중마다 실 베기 (피해 26)"]},
   "serin":{"name":"세린의 달빛","parts":{
     "helm":{"name":"초승달 비녀","gear":{"crit":0.03,"cooldown":0.03,"defense":0.02}},
     "armor":{"name":"달빛 비단옷","gear":{"speed":0.03,"health":3,"defense":0.05}},
@@ -89,6 +99,7 @@
   "thunder":{"name":"뇌격의 룬","from":"volkar","values":[0.08,0.14,0.2],"key":"breaks","text":"그로기 축적 +%d%%"},
   "crush":{"name":"분쇄의 룬","from":"orgon","values":[0.08,0.13,0.2],"key":"crush","text":"그로기·약점 노출 중 피해 +%d%%"},
   "fang":{"name":"모래 이빨의 룬","from":"karsha","values":[5,8,12],"key":"spike","text":"강한 공격 적중 시 모래 가시 피해 %d"},
+  "thread":{"name":"실의 룬","from":"marionetta","values":[6,10,15],"key":"thread","text":"콤보 8번째 적중마다 실 베기 피해 %d"},
   "moon":{"name":"달빛의 룬","from":"serin","values":[0.06,0.1,0.15],"key":"moon","text":"완벽 회피·패링 후 3초간 공격 +%d%%"},
   "power":{"name":"힘의 룬","from":"steel","values":[0.03,0.05,0.08],"key":"power","text":"공격력 +%d%%"},
   "life":{"name":"생명의 룬","from":"steel","values":[5,8,12],"key":"health","text":"최대 체력 +%d"}
@@ -97,8 +108,8 @@
  "largest":["guard","ember"],
  "caps":{"attack":1.8,"defense":0.8,"health":60,"cooldown":0.4,"breaks":0.4,"speed":0.2,"crit":0.3,"counter":0.6,"double":0.6,"crush":0.4,"moon":0.3,"guard":0.9,"ember":3},
  "worth":{"guard_energy":[0,0.04],"skill_lanterns":[0,0.05],"air":[0.25,0],"crush":[0.35,0],"echo":[0.004,0],"heal":[0.01,0],"vow":[0.3,0],"lantern":[0.04,0],
-  "reflect":[0.06,0],"cooldown":[0.4,0],"double":[0.2,0],"storm":[0.004,0],"spike":[0.005,0],"breaks":[0.3,0],"speed":[0.25,0],"plate":[0.15,0],"moon":[0.4,0],"counter":[0.25,0],"guard":[0.06,0],"ember":[0.025,0]},
- "climb":{"garon":1.0,"iella":1.03,"volkar":1.06,"orgon":1.09,"karsha":1.11,"serin":1.15},
+  "reflect":[0.06,0],"cooldown":[0.4,0],"double":[0.2,0],"storm":[0.004,0],"spike":[0.005,0],"thread":[0.005,0],"breaks":[0.3,0],"speed":[0.25,0],"plate":[0.15,0],"moon":[0.4,0],"counter":[0.25,0],"guard":[0.06,0],"ember":[0.025,0]},
+ "climb":{"garon":1.0,"iella":1.03,"volkar":1.06,"orgon":1.09,"karsha":1.11,"marionetta":1.13,"serin":1.15},
  "recommended":{
   "easy":{"level":0,"parts":false,"runes":[],"ranks":[1,0,0,0,0,0,0,0],"elements":["",""],"element_level":1},
   "normal":{"level":3,"parts":true,"runes":[],"ranks":[2,0,0,0,3,2,2,2],"elements":["fire","poison"],"element_level":2},
