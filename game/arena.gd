@@ -449,6 +449,7 @@ func _draw():
 	var face = f.face
 	if w.config.has("id"):
 		hero.white_hot = w.move=="collapse"
+	hero.walking = walking and f.grounded and not w.move and not w.charging and not hurt and not guarding and not result
 	hero.bare = w.get("thrown")==true
 	settle()
 	var go = Pose.carry(w) if not result and not hurt else [0.0,0.0,0.0]

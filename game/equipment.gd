@@ -2,6 +2,7 @@ extends "res://rig.gd"
 
 var id: String
 var white_hot := false
+const SILVER = Color("dce0e5")
 const JADE = Color("65efd9")
 const LIME = Color("b5df75")
 const AZURE = Color("8fb8ff")
@@ -22,28 +23,34 @@ func scabbard(h,_sheathed):
 		"bow":
 			for i in 3:
 				var nock = point(-15+i*3,h+17+i)
-				bone(point(-4,h-2),nock,0,LIGHT)
-				stroke(nock,nock+Vector2(-1,-4),1,LIME)
-			bone(point(-4,h-3),point(-10,h+11),3,Color("694f62"))
-			stroke(point(-12,h+10),point(-8,h+12),1,LIGHT)
+				bone(point(-4,h-2),nock,0,SILVER)
+				stroke(nock,nock+Vector2(-1,-4),1,SILVER)
+			bone(point(-4,h-3),point(-10,h+11),3,Color("373b42"))
+			stroke(point(-12,h+10),point(-8,h+12),1,SILVER)
 		"dual":
 			for i in 2:
 				var end = point(-12,h-5-i*5)
-				bone(point(0,h),end,1,Color("26324b"))
-				stroke(end,end,1,JADE)
+				bone(point(0,h),end,1,Color("373b42"))
+				stroke(end,end,1,SILVER)
 		"knuckle": gauntlet(off,joints[0].j,false)
 		"hammer":
-			bone(point(-4,h),point(-8,h-4),2,Color("694f62"))
-			stroke(point(-8,h-4),point(-8,h-4),1,FIRE)
+			bone(point(-4,h),point(-8,h-4),2,Color("373b42"))
+			stroke(point(-8,h-4),point(-8,h-4),1,SILVER)
 
 func dagger(hand,axis):
 	var cross = axis.orthogonal()
-	bone(hand-axis*4,hand+axis*17,1,Color("50596d"))
-	spike(hand+axis*16,hand+axis*23,1.5,STEEL)
-	stroke(hand+axis*4,hand+axis*21,0,JADE)
-	stroke(hand+axis*5+cross,hand+axis*18+cross,0,STEEL)
-	bone(hand+axis*3-cross*3,hand+axis*3+cross*3,0,LIGHT)
-	stroke(hand,hand,1,Color("ab947a"))
+	bone(hand-axis*4,hand+axis*5,1,Color("373b42"))
+	var base = hand+axis*4
+	var end = hand+axis*27-cross*2
+	var belly = base+axis*11
+	polygon([base-cross*4,base+cross*3,belly+cross*4,end,belly-cross*3],INK)
+	polygon([base-cross*2,base+cross*2,belly+cross*3,end-axis*3,belly-cross*2],Color("747d89"))
+	polygon([base,belly,end-axis*3,belly+cross*3,base+cross*2],Color("d6dce3"))
+	stroke(belly+cross*3,end-axis*3,0,Color.WHITE)
+	stroke(base-cross,belly-cross,0,Color("414859"))
+	bone(base-cross*4-axis,base+cross*4+axis,0,Color("bfc6cb"))
+	disc(base,1.6,INK)
+	disc(base,0.8,Color.WHITE)
 
 # What each boss leaves on the slab: rivets, candle wax, crystal, a gauge line, a moon.
 func slab_mark(root,edge,n,family):
@@ -70,21 +77,21 @@ func slab_mark(root,edge,n,family):
 # Iron glove over hand and forearm.
 func gauntlet(hand,elbow,front):
 	var back = (elbow-hand).limit_length(12)
-	var plate = Color("7d8aa5") if front else Color("50596d")
-	var shine = STEEL if front else Color("7d8aa5")
-	tube(hand,hand+back,[3.5,3.0],INK,1)
-	disc(hand,6.0,INK)
-	tube(hand,hand+back,[3.5,3.0],plate.darkened(0.2))
-	stroke(hand+back*0.5+Vector2(0,-2),hand+back+Vector2(0,-2),0,shine)
-	disc(hand,5.0,plate)
-	disc(hand+Vector2(0,-1.5),3.0,shine)
-	var dir = -back.normalized()
-	var side = dir.orthogonal()
-	for i in 3:
-		var at = hand+dir*4.5+side*(i-1)*3
-		stroke(at,at,1,INK)
-		stroke(at,at,0,Color.WHITE if front else STEEL)
-	stroke(hand+back*0.45-side*3,hand+back*0.45+side*3,0,AZURE)
+	var plate = Color("969da5") if front else Color("60666f")
+	var shine = SILVER if front else Color("969da5")
+	var d = -back.normalized()
+	var n = d.orthogonal()
+	var shell = func(coords,c):
+		polygon(coords.map(func(v): return hand+d*v[0]+n*v[1]),c)
+	shell.call([[-12,-4],[-5,-5],[-2,-7],[5,-6],[8,-3],[8,4],[4,7],[-4,6],[-12,4]],INK)
+	shell.call([[-11,-3],[-5,-4],[-6,4],[-11,3]],plate.darkened(0.4))
+	shell.call([[-5,-3],[-1,-5],[4,-4],[5,4],[-2,5]],plate.darkened(0.25))
+	shell.call([[-5,2],[-2,5],[3,4],[1,1]],shine)
+	stroke(hand-d*9-n*3,hand-d*9+n*3,0,plate)
+	for i in [-1,0,1]:
+		var at = hand+d*(5-abs(i))+n*i*3.5
+		bone(at-d,at+d,1,plate)
+		stroke(at+n-d,at+n+d,0,shine)
 
 func sword(edge):
 	match id:
@@ -95,30 +102,35 @@ func sword(edge):
 			# Handle, hooked blade, and the chain looped over the other hand.
 			var n = Vector2(-edge.y,edge.x)
 			tip = (grip+edge*17).round()
-			bone(grip-edge*7,tip,1,Color("8a5a52"))
-			var at = tip
-			for i in range(1,10):
-				var t = i/9.0
-				var next = tip+n*20*t+edge*(10*sin(t*PI*0.75)-19*t*t)
-				tube(at,next,[3.7*(1-t)+0.4,3.4*(1-t)+0.2],INK,1)
-				at = next
-			at = tip
-			for i in range(1,10):
-				var t = i/9.0
-				var next = tip+n*20*t+edge*(10*sin(t*PI*0.75)-19*t*t)
-				tube(at,next,[3.7*(1-t)+0.4,3.4*(1-t)+0.4],STEEL)
-				stroke(at+edge,next+edge,0,Color.WHITE)
-				at = next
-			stroke(tip,tip,2,ROSE)
+			bone(grip-edge*7,tip,1,Color("60666f"))
+			var facet = func(coords,c):
+				var pts = []
+				for v in coords: pts.append(tip+edge*v[0]+n*v[1])
+				polygon(pts,c)
+			facet.call([[-4,-4],[4,-4],[10,4],[11,12],[7,20],[-3,26],[-27,27],[-6,20],[0,14],[1,8],[-4,3]],INK)
+			facet.call([[-3,-3],[3,-3],[9,5],[9,12],[6,19],[-3,25],[-20,26],[-5,21],[1,15],[2,8],[-3,2]],Color("6b7480"))
+			facet.call([[2,-2],[9,5],[9,12],[6,19],[3,20],[7,11],[6,5]],Color("b0bbc6"))
+			facet.call([[0,3],[5,8],[4,15],[-3,22],[-21,26],[-5,21],[1,15],[2,8]],Color("f2f6fa"))
+			facet.call([[-6,20],[-2,26],[-27,27]],INK)
+			facet.call([[-5,21],[-3,25],[-21,26]],SILVER)
+			stroke(tip+n*26-edge*3,tip+n*27-edge*27,0,INK)
+			stroke(tip+n*20+edge*7,tip+n*26-edge*3,0,INK)
+			stroke(tip+n*20-edge*6,tip+n*27-edge*27,0,INK)
+			stroke(tip+n*24-edge*6,tip+n*26-edge*19,0,Color("dde3ec"))
+			bone(grip+edge*9,tip,2,Color("545c68"))
+			stroke(grip+edge*10-n*2,grip+edge*10+n*2,0,Color("c5ccd2"))
+			disc(tip,3,INK)
+			disc(tip,2,Color("929dab"))
+			disc(tip-n,1,Color.WHITE)
 			var from = grip-edge*7
 			for i in 15:
 				var t = i/14.0
 				var q = from.lerp(off,t)+Vector2(0,11*sin(PI*t))
 				q.y = minf(q.y,ORIGIN.y-3)
 				stroke(q,q,1,INK)
-				stroke(q,q,0,STEEL if i%2 else Color("8f9bb0"))
+				stroke(q,q,0,SILVER if i%2 else Color("969da5"))
 			# The loose end is kept spinning; its own pull stretches the chain straight.
-			var turn = Vector2.RIGHT.rotated(last_tick*0.42)
+			var turn = Vector2.RIGHT.rotated(last_tick*TAU/26)
 			var lead = off+Vector2(turn.x*(15 if off.x<ORIGIN.x else 11),turn.y*14)
 			lead.y = minf(lead.y,ORIGIN.y-4)
 			for i in 7:
@@ -126,75 +138,89 @@ func sword(edge):
 				stroke(q.round(),q.round(),1,INK)
 			for i in 7:
 				var q = off.lerp(lead,i/6.0)
-				stroke(q.round(),q.round(),0,Color("8f9bb0") if i%2 else STEEL)
-			spike(lead-turn*2,lead+turn*5,2.5,STEEL)
+				stroke(q.round(),q.round(),0,Color("969da5") if i%2 else SILVER)
+			var side = turn.orthogonal()
+			disc(lead,4,INK)
+			polygon([lead-turn*4,lead+side*3,lead+turn*6,lead-side*3],INK)
+			polygon([lead-turn*3,lead+side*3,lead+turn*4,lead-side*3],Color("626d79"))
+			polygon([lead-turn*3,lead+side*3,lead+turn*4],Color("c7cdd4"))
 		"great":
-			# A slab of raw iron, longer than its owner is tall: unground edges, bites out of them, the end simply cut off.
 			var n = edge.orthogonal()
-			if n.y>0: n = -n
-			var root = grip+edge*8
-			var last_ = grip+edge*66
-			tip = last_.round()
+			var root = grip+edge*9
+			tip = (grip+edge*length()).round()
+			bone(grip-edge*15,root,1,Color("51545a"))
+			for i in 5: stroke(grip-edge*(13-i*4)-n,grip-edge*(12-i*4)+n,0,Color("b9bdc4"))
+			var bevel = func(w,offset,c):
+				var a = root+edge*offset
+				var b = tip-edge*offset
+				polygon([a-n*(w-3),a+edge*3-n*w,b-edge*13-n*w,b,b-edge*13+n*w,a+edge*3+n*w,a+n*(w-3)],c)
+			bevel.call(11,0,INK)
+			bevel.call(9.5,1.5,Color("979ea6"))
+			bevel.call(6.5,4,Color("353a42"))
+			polygon([root+edge*4,root+edge*7+n*6,tip-edge*17+n*6,tip-edge*5],Color("474f5c"))
+			polygon([root+edge*5-n*9,tip-edge*15-n*9,tip-edge*17-n*7,root+edge*7-n*7],Color("697484"))
+			stroke(root+edge*5+n*9,tip-edge*15+n*9,0,Color("eef2f6"))
+			stroke(tip-edge*15+n*9,tip-edge*3,0,Color("ccd5dd"))
+			stroke(root+edge*9,tip-edge*18,0,Color("292e38"))
+			for k in [16,38]:
+				stroke(root+edge*k+n*7,root+edge*(k+3)+n*9,0,Color("757f8b"))
+			bone(root-n*6,root+n*6,1,Color("828c99"))
+			polygon([root-n*5,root+n*5,root+edge*10],INK)
+			polygon([root-n*3,root+n*3,root+edge*7],Color("697484"))
+			disc(root+edge*2,1,Color("dbe3ea"))
 			var family = worn("weapon")
-			var iron = [Color("23242c"),Color("3a3c47"),Color("595c69")]
-			if family: iron = iron.map(func(x): return x.lerp(AURA[family].darkened(0.45),0.22))
-			bone(grip-edge*15,root,1,Color("6f675f"))
-			for i in 5: stroke((grip-edge*(13-i*4)-n*2).round(),(grip-edge*(11-i*4)+n*2).round(),0,Color("b3a892"))
-			# A rag end flies off the pommel.
-			stroke(grip-edge*15,grip-edge*18+Vector2(-2-lag*0.5,4),0,Color("b3a892"))
-			polygon([root-n*8.5-edge,root+n*8.5-edge,last_+n*8.5-edge,last_-n*8.5+edge*5],INK)
-			polygon([root-n*7,root+n*7,last_+n*7-edge*2,last_-n*7+edge*3],iron[1])
-			polygon([root+n*7,root+n*4,last_+n*4-edge,last_+n*7-edge*2],iron[2])
-			polygon([root-n*7,root-n*5,last_-n*5+edge*2,last_-n*7+edge*3],iron[0])
-			stroke((root+n*7).round(),(last_+n*7-edge*3).round(),0,Color("8b8f9c"))
-			stroke((last_+n*6-edge*2).round(),(last_-n*6+edge*3).round(),0,Color("8b8f9c"))
-			# Hammer marks, and notches where other iron gave way.
-			for i in 6: stroke((root+edge*(6+i*9)+n*(1-i%3*2)).round(),(root+edge*(9+i*9)+n*(0-i%3*2)).round(),0,iron[0] if i%2 else iron[2])
-			for item in [[17,-1],[31,1],[44,-1],[52,1]]:
-				var bite = root+edge*item[0]+n*7.5*item[1]
-				polygon([bite-edge*2.5,bite-n*3*item[1],bite+edge*2.5],INK)
-			polygon([root-n*9-edge*2,root+n*9-edge*2,root+n*8+edge*3,root-n*8+edge*3],INK)
-			polygon([root-n*8-edge,root+n*8-edge,root+n*7+edge*2,root-n*7+edge*2],iron[2])
 			if family: slab_mark(root,edge,n,family)
 		"hammer":
 			var n = edge.orthogonal()
 			tip = (grip+edge*35).round()
 			if not spin:
 				tip.y = minf(tip.y,ORIGIN.y-roundi(17*absf(n.y)+9*absf(edge.y)))
-			bone(grip-edge*11,tip,1,Color("966c6c"))
-			stroke(grip+edge*5,tip,0,LIGHT)
-			# A block of iron wider than its owner's chest: bevelled faces, a hot seam, a spike on top.
-			var head = func(along,side,c): polygon([tip-n*along-edge*(side-3),tip-n*(along-3)-edge*side,tip+n*(along-3)-edge*side,tip+n*along-edge*(side-3),tip+n*along+edge*(side-3),tip+n*(along-3)+edge*side,tip-n*(along-3)+edge*side,tip-n*along+edge*(side-3)],c)
-			head.call(17.5,10.5,INK)
-			spike(tip+edge*8,tip+edge*15,3.0,Color("758297"))
-			head.call(16,9,Color("343c51"))
-			polygon([tip-n*13-edge*9,tip+n*13-edge*9,tip+n*9-edge*4,tip-n*9-edge*4],Color("50596d"))
-			for side in [-1,1]:
-				var end = tip+n*side*14
-				polygon([end-n*side*3-edge*9,end+n*side*2-edge*6,end+n*side*2+edge*6,end-n*side*3+edge*9],STEEL if white_hot else Color("758297"))
-				stroke(end+n*side*2-edge*6,end+n*side*2+edge*6,0,STEEL)
-				stroke(end-n*side*5-edge*7,end-n*side*5+edge*7,1,FIRE)
-			polygon([tip-n*6,tip-edge*6,tip+n*6,tip+edge*6],Color("9e4539"))
-			polygon([tip-n*3,tip-edge*3,tip+n*3,tip+edge*3],Color.WHITE if white_hot else LIGHT)
-			stroke(grip,grip,2,Color("ab947a"))
+			bone(grip-edge*11,tip,1,Color("60666f"))
+			stroke(grip+edge*5,tip,0,SILVER)
+			var face = func(coords,c): polygon(coords.map(func(v): return tip+n*v[0]+edge*v[1]),c)
+			face.call([[-13,-9],[13,-9],[13,9],[-13,9]],INK)
+			face.call([[-12,-7],[12,-7],[12,7],[-12,7]],Color("444b56"))
+			face.call([[-11,-7],[11,-7],[8,-4],[-8,-4]],Color("7b8593"))
+			for s in [-1,1]:
+				face.call([[s*8,-8],[s*11,-11],[s*15,-11],[s*17,-8],[s*17,8],[s*15,11],[s*11,11],[s*8,8]],INK)
+				face.call([[s*10,-7],[s*12,-9],[s*15,-9],[s*16,-7],[s*16,7],[s*14,9],[s*12,9],[s*10,7]],Color.WHITE if white_hot else Color("8994a0"))
+				face.call([[s*10,-7],[s*12,-9],[s*13,-9],[s*12,9],[s*10,7]],Color("5d6774"))
+				stroke(tip+n*s*15-edge*8,tip+n*s*15+edge*7,0,Color("e9eef3"))
+				stroke(tip+n*s*11-edge*7,tip+n*s*13-edge*9,0,Color.WHITE)
+				stroke(tip+n*s*6-edge*5,tip+n*s*6+edge*5,0,Color("303640"))
+			disc(tip,4,INK)
+			disc(tip,3,Color("84909c"))
+			disc(tip,1.6,Color.WHITE if white_hot else Color("3d4551"))
+			stroke(tip-edge*2,tip-edge*2+n,0,Color.WHITE)
+			polygon([grip+edge*20-n*3,grip+edge*20+n*3,tip-edge*7+n*4,tip-edge*7-n*4],INK)
+			polygon([grip+edge*21-n*2,grip+edge*21+n*2,tip-edge*8+n*3,tip-edge*8-n*3],Color("747f8d"))
+			stroke(grip+edge*21-n*2,grip+edge*21+n*2,0,Color("d6dce3"))
+			stroke(grip,grip,2,Color("969da5"))
 		"dual":
-			tip = grip+edge*21
-			var far = far_edge(far_shoulder,off)
-			if off.y+far.y*23>ORIGIN.y-2: far = Vector2(signf(far.x),0)
+			tip = grip+edge*length()
+			var far = Vector2.RIGHT.rotated(0.77-(off.x-ORIGIN.x)*0.014) if walking else far_edge(far_shoulder,off)
+			if off.y+far.y*length()>ORIGIN.y-2: far = Vector2(signf(far.x),0)
 			dagger(off,far)
 			dagger(grip,edge)
 		"bow":
 			var n = edge.orthogonal()
 			var pull = off if grip.distance_to(off)<39 else grip-edge*12
 			for side in [-1,1]:
-				var mid = grip+n*side*14
-				var end = grip+n*side*24-edge*9
-				stroke(end,pull,0,Color("50596d"))
-				bone(grip,mid,1,Color("966c6c"))
-				bone(mid,end,1,LIGHT)
-				stroke(mid+edge,end+edge,0,LIME)
-				stroke(end,end,1,LIME)
+				var mid = grip+n*side*10+edge*3
+				var joint = grip+n*side*15
+				var bend = grip+n*side*22-edge*6
+				var end = grip+n*side*27-edge*4
+				stroke(end,pull,0,Color("60666f"))
+				bone(grip,mid,1,Color("60666f"))
+				bone(mid,joint,1,Color("60666f"))
+				bone(joint,bend,1,Color("949eaa"))
+				bone(bend,end,1,Color("969da5"))
+				polygon([grip-edge,mid-edge*2,joint-edge,joint+edge*2,mid+edge*3,grip+edge],Color("555e6a"))
+				stroke(joint+edge,bend+edge,0,Color("edf0f2"))
+				stroke(grip+edge,mid+edge*2,0,Color("bcc2c8"))
+				disc(mid,2,INK)
+				disc(mid,1,Color("d8e0e7"))
 			tip = grip+edge*9
-			bone(pull,tip,0,STEEL)
-			stroke(tip,tip+edge*3,1,LIME)
-			stroke(grip,grip,2,Color("ab947a"))
+			bone(pull,tip,0,SILVER)
+			spike(tip,tip+edge*5,1.5,Color("aab6c4"))
+			stroke(grip,grip,2,Color("969da5"))

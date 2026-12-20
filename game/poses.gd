@@ -169,15 +169,17 @@ const GAIT = {
 	"katana":[20.0,0.56,5.0,17,0.6,9,1],
 	"great":[36.0,0.46,9.0,17,2.6,12,0],
 	"hammer":[32.0,0.5,6.0,17,2.0,7,0],
-	"dual":[22.0,0.42,10.0,20,2.4,7,0],
+	"dual":[22.0,0.44,8.5,20,2.4,7,0],
 	"bow":[24.0,0.5,6.0,19,1.0,-1,2],
 	"sickle":[26.0,0.48,8.0,19,1.4,5,0],
-	"knuckle":[16.0,0.42,5.0,18,2.6,5,0]
+	"knuckle":[16.0,0.48,4.5,18,2.6,5,0]
 }
 const PACE = 2.27
 
 static func stride(t,base,id):
 	var g = GAIT[id]
+	# Use the same phase on every loop, even at half-degree rounding boundaries.
+	t = fposmod(t,g[0])
 	var p = base.duplicate()
 	var span = PACE*g[0]*g[1]/1.45
 	var foot = []
@@ -186,59 +188,70 @@ static func stride(t,base,id):
 		if u<g[1]: foot.append([lerpf(span/2,-span/2,u/g[1])+g[6],0.0])
 		else:
 			var v = (u-g[1])/(1-g[1])
-			foot.append([lerpf(-span/2,span/2,smoothstep(0,1,v))+g[6],maxf(1,sin(PI*v)*g[2])])
+			var swing = smoothstep(0,1,v)
+			var lift = sin(PI*v)*g[2]
+			if id=="great":
+				lift = maxf(1,lift)
+			else:
+				swing -= 0.105*sin(TAU*v)
+				lift *= 1+0.28*cos(PI*v)
+			foot.append([lerpf(-span/2,span/2,swing)+g[6],lift])
 	for j in 2:
 		p[7+j*2] = roundi(foot[j][0])
 		p[8+j*2] = roundi(foot[j][1])
-	# Highest as the legs pass, lowest as the foot lands.
-	var beat = cos(TAU*t*2/g[0])
-	p[0] = roundi(g[3]-beat*g[4]*0.5)
-	p[1] = g[5]
-	var arm = foot[0][0]
+
+	var a = TAU*t/g[0]
+	if id=="great":
+		p[0] = roundi(g[3]-cos(2*a)*g[4]*0.5)
+		p[1] = g[5]
+		var bounce = cos(TAU*(t-4)*2/g[0])
+		p[3] = base[3]+p[0]-base[0]-roundi(bounce*1.3)
+		p[4] += roundi(bounce*5)
+		p[2] += 3
+		return p
+	# Weight settles after contact, then the hands follow the torso.
+	var step = cos(a-0.26)
+	var beat = cos(2*a-0.78)
+	var late = cos(2*a-1.5)
+	p[0] = g[3]-g[4]*beat*0.56
+	p[1] = g[5]+step*0.7
 	match id:
 		"katana":
-			# The hips glide; the point never leaves the enemy.
-			p[3] = base[3]+p[0]-base[0]+1
-			p[2] = base[2]+1
-		"great":
-			# The slab bounces a beat late on the shoulder.
-			var late = cos(TAU*(t-4)*2/g[0])
-			p[3] = base[3]+p[0]-base[0]-roundi(late*1.3)
-			p[4] += roundi(late*5)
-			p[2] += 3
+			p[2] = 12-step
+			p[3] = 17-late*0.5
+			p[4] = -13+late*1.6
+			p[5] = 3-step
+			p[6] = 18-late*0.5
 		"hammer":
-			# The body rocks from side to side while the head drags behind.
-			var rock = sin(TAU*t/g[0])
-			p[1] += roundi(rock*4)
-			p[2] += roundi(rock*2)
-			p[4] += roundi(sin(TAU*(t-5)/g[0])*9)
-			p[5] = roundi(8+arm*0.5)
-			p[6] = 16+absi(roundi(arm*0.2))
+			p[1] = 6+2*step
+			p[2] = -3+1.7*step
+			p[3] = 21-beat*0.8
+			p[4] = -194+4*sin(a-0.6)
 		"dual":
-			# Both blades in reverse grip, arms pumping.
-			p[2] = roundi(2-arm*1.0)
-			p[3] = 19+roundi(absf(arm)*0.35)
-			p[4] = 150+roundi(arm*2.5)
-			p[5] = roundi(3+arm*1.0)
-			p[6] = 19+roundi(absf(arm)*0.35)
+			p[2] = 5-9*step
+			p[3] = 19+3*step*step-2*step
+			p[4] = 156+step*10
+			p[5] = 6+10*step
+			p[6] = 20+step
 		"bow":
-			# Half side-on, bow lowered, the string hand ready at the hip.
-			p[2] = 13
-			p[3] = 15+roundi(beat)
-			p[4] = 38
-			p[5] = 3
-			p[6] = 16+roundi(beat)
+			p[1] = 1+0.6*step
+			p[2] = 15-step*1.5
+			p[3] = 19-late*0.65
+			p[4] = 21+3*sin(a)
+			p[5] = 4-step
+			p[6] = 22-late*0.65
 		"sickle":
-			p[2] = 12-roundi(arm*0.35)
-			p[3] = 19
-			p[5] = -6
-			p[6] = 27
+			p[2] = 13-2*step
+			p[3] = 20-late
+			p[4] = -55+4*sin(a)
+			p[5] = -12+sin(a)
+			p[6] = 20+cos(a)
 		"knuckle":
-			# A boxer's bounce behind a raised guard.
-			p[2] = 11+roundi(beat*2)
-			p[3] = 30+p[0]-18
-			p[5] = 15-roundi(beat*2)
-			p[6] = 29+p[0]-18
+			p[1] = 4+step
+			p[2] = 10+step
+			p[3] = 28-beat
+			p[5] = 19-step*2
+			p[6] = 24-late*1.6
 	return p
 
 static func walk(t, moving, base, id=""):

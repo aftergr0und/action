@@ -38,6 +38,7 @@ var lag := 0.0
 var rim := 0.0
 var last_tick := -999
 var history := []
+var walking := false
 var key := []
 var joints := []
 # Extra swing of scarf or cape, in pixels.
@@ -319,13 +320,19 @@ func shoulders(p,neck,hip,across):
 	return [(chest+across*(1.5*open_-0.5)).round(),(chest-across*(1.4*open_-0.4)).round()]
 
 func length():
-	return {"hammer":40,"dual":23,"great":66,"sickle":34,"knuckle":8,"bow":12}.get(get("id"),42)
+	return {"hammer":40,"dual":27,"great":72,"sickle":34,"knuckle":8,"bow":12}.get(get("id"),42)
 
 # A blade that would go into the ground lies along it instead.
 func edge_of(p,hand):
 	var edge = Vector2.RIGHT.rotated(deg_to_rad(p[4])+spin)
 	if not spin and edge.y>0:
-		var limit = clampf((ORIGIN.y-hand.y-2-(5 if get("id")=="great" else 0))/(53.0 if big else maxf(length(),30.0)),0,1)
+		var span = 53.0 if big else maxf(length(),30.0)
+		var clearance = 2.0
+		if get("id")=="great":
+			# Keep the original carry angle at the bevel, just before the tapered tip.
+			span -= 6
+			clearance += 5
+		var limit = clampf((ORIGIN.y-hand.y-clearance)/span,0,1)
 		if edge.y>limit:
 			edge = Vector2(sqrt(1-limit*limit)*signf(edge.x),limit)
 	return edge
@@ -353,7 +360,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 			history.pop_back()
 		lag = history.back()+roundf(2*sin((t-2)*0.27))
 		last_tick = t
-	var next = [t if get("id")=="sickle" else 0,p,spin,drink,short_blade,sheathed,lag,reach,sway,bare]
+	var next = [t if get("id")=="sickle" else 0,p,spin,drink,short_blade,sheathed,lag,reach,sway,bare,walking]
 	if key == next:
 		return
 	key = next
@@ -454,8 +461,8 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 		stroke(off,off,1,LIGHT)
 	limb(front_shoulder,grip,true,false)
 	if sheathed:
-		bone(grip,grip+Vector2(7,-3),1,Color("694f62"))
-		stroke(grip-Vector2(1,3),grip+Vector2(1,3),0,LIGHT)
+		bone(grip,grip+Vector2(7,-3),1,Color("373b42"))
+		stroke(grip-Vector2(1,3),grip+Vector2(1,3),0,Color("dce0e5"))
 	elif not bare and not hidden:
 		arm_weapon(edge)
 	if texture:
@@ -564,14 +571,14 @@ func support(_edge,_drink,_sheathed):
 func scabbard(h,sheathed):
 	var sheath = grip if sheathed else point(0,h-1)
 	var end = point(-25,maxf(3,h-8))
-	bone(sheath,end,1,Color("26324b"))
-	stroke(sheath,sheath+Vector2(-2,1),1,LIGHT)
-	stroke(end+Vector2(1,0),end+Vector2(3,0),1,Color("ab947a"))
+	bone(sheath,end,1,Color("373b42"))
+	stroke(sheath,sheath+Vector2(-2,1),1,Color("dce0e5"))
+	stroke(end+Vector2(1,0),end+Vector2(3,0),1,Color("969da5"))
 
 func sword(edge):
 	var crossbar = edge.orthogonal()*(6 if big else 4)
 	var guard = grip+edge*4
-	bone(grip-edge*(5 if big else 8),guard,1,Color("694f62"))
+	bone(grip-edge*(5 if big else 8),guard,1,Color("373b42"))
 	if not big:
 		katana(guard,edge)
 		return
@@ -592,23 +599,24 @@ func katana(guard,edge):
 	var n = edge.orthogonal()
 	if n.dot(Vector2(0.5,1).rotated(spin))<0: n = -n
 	var span = guard.distance_to(tip)
-	var spine = []
-	var keen = []
-	for i in 9:
-		var u = i/8.0
-		var at = guard+edge*span*u+n*(3.0*sin(PI*u*0.85)*minf(1,span/30.0)-1.5)
-		spine.append(at-n*1.0)
-		keen.push_front(at+n*(1.2 if i<8 else -1.0)-edge*(2.5 if i==8 else 0.0))
-	polygon(spine.map(func(p): return p-n*1.2)+[tip+edge*2-n*1.5]+keen.map(func(p): return p+n*1.2),INK)
-	polygon(spine+keen,STEEL)
-	for i in 8:
-		stroke(spine[i].round(),spine[i+1].round(),0,Color("758297"))
-		stroke(keen[i].round(),keen[i+1].round(),0,Color.WHITE)
-	for i in 3: stroke((grip-edge*(7-i*4)).round(),(grip-edge*(7-i*4)).round(),0,Color("c9ad8c"))
-	var ring = n*2.5
+	var bend = guard+edge*(span-6)
+	var mid = guard+edge*span*0.55+n*0.8
+	var end = tip+edge*3-n*4
+	polygon([guard-n*3,guard+n*2,mid+n*2,bend+n*1.5,end,bend-n*3,mid-n*3],INK)
+	polygon([guard-n*2,guard+n,mid+n,bend+n,end-edge*3,bend-n*2,mid-n*2],Color("87939f"))
+	stroke(guard+n*2,mid+n*2,0,INK)
+	stroke(mid+n*2,bend+n*2,0,INK)
+	stroke(bend+n*2,end,0,INK)
+	stroke(guard+n,mid+n,0,Color("e0e6ed"))
+	stroke(mid+n,bend+n,0,Color.WHITE)
+	stroke(bend+n,end-edge*2,0,Color.WHITE)
+	stroke(mid-edge*3,mid+edge,0,Color("c7d2df"))
+	bone(guard,guard+edge*3,1,Color("5b6572"))
+	for i in 3: stroke((grip-edge*(7-i*4)).round(),(grip-edge*(7-i*4)).round(),0,Color("969da5"))
+	var ring = n*3.5
 	stroke((guard-ring).round(),(guard+ring).round(),1,INK)
-	stroke((guard-ring).round(),(guard+ring).round(),0,LIGHT)
-	disc(grip,2.0,Color("c9ad8c"))
+	stroke((guard-ring).round(),(guard+ring).round(),0,Color("eff2f5"))
+	disc(grip,2.0,Color("969da5"))
 
 func world(pos,face,v):
 	return pos.round()+(v-ORIGIN)*Vector2(face,1)

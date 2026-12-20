@@ -266,7 +266,26 @@ func leaving():
 	await process_frame
 	check(current_scene!=a and current_scene.scene_file_path=="res://hub.tscn","E leaves from pause")
 
+func weapon_walks():
+	for type in preload("res://loadout.gd").TYPES:
+		var id = type.resource_path.get_file().get_basename()
+		var f = preload("res://fight.gd").new(type.new())
+		var rig = f.weapon.create_rig()
+		rig.walking = true
+		var period = int(Pose.GAIT[id][0])
+		for t in period:
+			f.time = t
+			var p = Pose.hero(f,true,0,0,false)
+			rig.bake(p,t,0,false,false)
+			var rect = rig.page.get_used_rect()
+			check(rect.has_area() and rect.end.y<=rig.ORIGIN.y+3,id+" walk above floor "+str(t))
+			f.time += period
+			var next = Pose.hero(f,true,0,0,false)
+			for i in p.size():
+				check(is_equal_approx(float(p[i]),float(next[i])),id+" walk loops "+str(t)+" joint "+str(i))
+
 func run():
+	weapon_walks()
 	anatomy()
 	arcs()
 	combo()
