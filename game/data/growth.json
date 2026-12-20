@@ -1,0 +1,71 @@
+{
+ "bosses":["garon","iella","volkar"],
+ "levels":["easy","normal","hard"],
+ "materials":{
+  "steel":{"name":"강철 파편","grade":0},
+  "garon1":{"name":"녹슨 철판","grade":1},"garon2":{"name":"기사의 문장","grade":2},"garon3":{"name":"맹세의 핵","grade":3},
+  "iella1":{"name":"마녀의 재","grade":1},"iella2":{"name":"꺼지지 않는 심지","grade":2},"iella3":{"name":"영혼 등불 핵","grade":3},
+  "volkar1":{"name":"폭풍 가죽","grade":1},"volkar2":{"name":"뇌전 송곳니","grade":2},"volkar3":{"name":"폭풍의 핵","grade":3}
+ },
+ "loot":{"easy":[6,4,0,0],"normal":[8,6,2,0],"hard":[10,5,4,2]},
+ "bonus":{"S":[0,0,1,0],"A":[0,1,0,0],"B":[0,0,0,0],"C":[0,0,0,0]},
+ "first":2,
+ "grading":{
+  "points":{"time":30,"hits":40,"skill":20,"combo":10},"skill_at":10,"combo_at":30,"slowest":2.5,
+  "garon":{"time":90,"hit":6},"iella":{"time":125,"hit":4},"volkar":{"time":150,"hit":4},
+  "ranks":[["S",85],["A",70],["B",50],["C",0]]
+ },
+ "weapons":{"katana":"카타나","hammer":"대형 망치","dual":"쌍검","bow":"장궁"},
+ "families":{
+  "garon":{"prefix":"가론의","attack":1.03,"gear":{
+   "katana":{"guard_energy":1},"hammer":{"guard_energy":25},"dual":{"guard_energy":20},"bow":{"guard_energy":1}},
+   "text":{"katana":"완벽 패링 시 기 +1 추가","hammer":"완벽 패링 시 열기 +25","dual":"완벽 패링 시 열기 +20","bow":"완벽 패링 시 관통 화살 +1 추가"}},
+  "iella":{"prefix":"이엘라의","attack":1.05,"gear":{
+   "katana":{"skill_lanterns":2},"hammer":{"skill_lanterns":4},"dual":{"skill_lanterns":3},"bow":{"skill_lanterns":4}},
+   "text":{"katana":"일섬 사용 시 유도 등불 2발","hammer":"지진 강타 시 유도 등불 4발","dual":"잔상 난무 시 유도 등불 3발","bow":"화살비 사용 시 유도 등불 4발"}},
+  "volkar":{"prefix":"볼카르의","attack":1.07,"gear":{
+   "katana":{"air":0.2,"speed":0.06},"hammer":{"air":0.2,"speed":0.08},"dual":{"air":0.1,"speed":0.05},"bow":{"air":0.12,"speed":0.06}},
+   "text":{"katana":"공중 공격 피해 +20%, 이동 속도 +6%","hammer":"공중 공격 피해 +20%, 이동 속도 +8%","dual":"공중 공격 피해 +10%, 이동 속도 +5%","bow":"공중 공격 피해 +12%, 이동 속도 +6%"}}
+ },
+ "parts":{"helm":"투구","armor":"갑옷","charm":"장신구"},
+ "sets":{
+  "garon":{"name":"가론의 맹세","parts":{
+    "helm":{"name":"맹세의 투구","gear":{"health":3,"defense":0.04}},
+    "armor":{"name":"맹세의 판금","gear":{"health":5,"defense":0.06}},
+    "charm":{"name":"붉은 망토 조각","gear":{"health":4,"defense":0.03}}},
+   "two":{"heal":3},"three":{"vow":0.2},
+   "text":["완벽 패링 시 체력 3 회복","완벽 패링 시 3초간 공격 +20%, 다음 피격 절반"]},
+  "iella":{"name":"이엘라의 등불","parts":{
+    "helm":{"name":"마녀의 넓은 모자","gear":{"power":0.02,"cooldown":0.03,"defense":0.02}},
+    "armor":{"name":"보랏빛 로브","gear":{"power":0.02,"health":3,"defense":0.05}},
+    "charm":{"name":"작은 등불","gear":{"power":0.02,"cooldown":0.05}}},
+   "two":{"lantern":1},"three":{"reflect":1.0,"cooldown":0.15},
+   "text":["완벽 회피 시 유도 등불 1발 발사","반사한 탄 피해 +100%, 스킬 대기 -15%"]},
+  "volkar":{"name":"볼카르의 폭풍","parts":{
+    "helm":{"name":"늑대 두건","gear":{"crit":0.04,"speed":0.02,"defense":0.02}},
+    "armor":{"name":"폭풍 털 망토","gear":{"health":3,"speed":0.03,"defense":0.05}},
+    "charm":{"name":"번개 결정","gear":{"crit":0.06}}},
+   "two":{"double":0.25},"three":{"storm":18,"speed":0.1},
+   "text":["이중점프 후 첫 공격 피해 +25%","공중 공격 명중 시 번개 (2초마다), 이동 속도 +10%"]}
+ },
+ "craft":{"part":[3,3,0,0],"weapon":[6,4,2,0]},
+ "upgrade":{"step":0.06,"max":10,"slots":[3,6,9],"costs":[[1,1,0,0],[1,1,0,0],[2,2,0,0],[2,1,1,0],[2,1,1,0],[3,1,1,0],[3,0,1,1],[3,0,1,1],[4,0,1,1],[5,0,2,2]]},
+ "runes":{
+  "counter":{"name":"반격의 룬","from":"garon","values":[0.1,0.2,0.3],"key":"counter","text":"패링 후 첫 공격 피해 +%d%%"},
+  "wall":{"name":"철벽의 룬","from":"garon","values":[0.8,0.85,0.9],"key":"guard","text":"일반 패링 피해 감소 %d%%"},
+  "ember":{"name":"잔불의 룬","from":"iella","values":[1,2,3],"key":"ember","text":"완벽 회피 시 탄 %d발"},
+  "mana":{"name":"마력의 룬","from":"iella","values":[0.08,0.12,0.18],"key":"cooldown","text":"스킬 대기 -%d%%"},
+  "gale":{"name":"질풍의 룬","from":"volkar","values":[0.1,0.18,0.25],"key":"double","text":"이중점프 후 첫 공격 피해 +%d%%"},
+  "thunder":{"name":"뇌격의 룬","from":"volkar","values":[0.08,0.14,0.2],"key":"breaks","text":"그로기 축적 +%d%%"},
+  "power":{"name":"힘의 룬","from":"steel","values":[0.03,0.05,0.08],"key":"power","text":"공격력 +%d%%"},
+  "life":{"name":"생명의 룬","from":"steel","values":[5,8,12],"key":"health","text":"최대 체력 +%d"}
+ },
+ "rune_costs":{"boss":[[3,4,0,0],[4,0,2,0],[6,0,0,2]],"steel":[[6,0,0,0],[14,0,0,0],[26,0,0,0]]},
+ "largest":["guard","ember"],
+ "caps":{"attack":1.8,"defense":0.8,"health":60,"cooldown":0.4,"breaks":0.4,"speed":0.2,"crit":0.3,"counter":0.6,"double":0.6,"guard":0.9,"ember":3},
+ "recommended":{
+  "easy":{"level":0,"parts":false,"runes":[]},
+  "normal":{"level":3,"parts":true,"runes":[]},
+  "hard":{"level":6,"parts":true,"runes":["power2","life2","counter1","thunder1"]}
+ }
+}

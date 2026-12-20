@@ -12,6 +12,13 @@ const ARM = 9.2
 # Radius profiles in pixels, from the upper joint to the lower one.
 const HERO_SHAPE = {"thigh":[4.5,4.5,3.5],"shin":[3.0,3.5,2.0],"upper":[3.5,3.0,2.5],"fore":[2.5,2.5,1.5],"chest":[5.5,4.5,6.0,6.5]}
 const KNIGHT_SHAPE = {"thigh":[6.5,6.0,5.0],"shin":[4.5,5.5,3.5],"upper":[5.0,4.5,4.0],"fore":[4.0,4.5,3.0],"chest":[8.5,7.5,10.5,11.0]}
+# Armour sets recolour the coat; helmets, charms and boss weapons add a piece on top.
+const CLOTH = {
+	"garon":[[Color("5d4a48"),Color("8f7468"),Color("c2a58c")],[Color("3b3238"),Color("574748"),Color("75605a")]],
+	"iella":[[Color("3a2d55"),Color("5f4b82"),Color("9480b5")],[Color("241c36"),Color("3a2d55"),Color("54437a")]],
+	"volkar":[[Color("2c3a4c"),Color("52667a"),Color("a3b4c0")],[Color("1f2838"),Color("34435a"),Color("4b5d74")]]}
+const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee")}
+var wear := {}
 static var discs := {}
 var atlas = PARTS.get_image()
 var page = Image.create(256,240,false,Image.FORMAT_RGBA8)
@@ -91,6 +98,9 @@ func tones(front,leg):
 		return [Color("50596d"),Color("758297"),STEEL] if front else [Color("2b3348"),Color("434c62"),Color("5c677e")]
 	if leg:
 		return [Color("6d7c90"),Color("9babb2"),STEEL] if front else [Color("3a4359"),Color("50596d"),Color("68748a")]
+	var kind = worn("armor")
+	if kind:
+		return CLOTH[kind][0 if front else 1]
 	return [Color("303d5c"),Color("495775"),Color("7c90b4")] if front else [Color("1f2940"),Color("2b3852"),Color("3d4b69")]
 
 func limb(a,b,front,leg,pitch=0.0):
@@ -181,6 +191,9 @@ func torso(hip,neck,front_shoulder,back_shoulder):
 		side = -side
 	var top = neck.lerp(hip,0.2)
 	var c = [Color("3d465b"),Color("667389"),STEEL] if big else [Color("1f2940"),Color("2f3c59"),Color("5a6d92")]
+	var kind = worn("armor")
+	if kind:
+		c = [CLOTH[kind][1][0],CLOTH[kind][0][0],CLOTH[kind][0][2]]
 	var wide = [back_shoulder,front_shoulder]
 	tube(hip,top,shape.chest,INK,1)
 	for s in wide:
@@ -220,7 +233,7 @@ func skirt(hip,h):
 		return
 	var back = point(-6-lag*0.5,h-7)
 	for pass_ in 2:
-		var c = INK if pass_==0 else Color("2f3c59")
+		var c = INK if pass_==0 else (CLOTH[worn("armor")][0][0] if worn("armor") else Color("2f3c59"))
 		var grow = 1 if pass_==0 else 0
 		tube(hip-side*3,back,[4.0,2.5],c,grow)
 		tube(hip+side*2,hip+side*3.5+down*5,[4.0,2.5],c,grow)
@@ -305,6 +318,9 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 					page.set_pixelv(Vector2i(head)+Vector2i(x,y),atlas.get_pixelv(src+region.position))
 	else:
 		page.blend_rect(atlas,region,Vector2i(head)-region.size/2)
+	if not big:
+		helmet(head,spin-(PI/2 if lying else 0.0))
+		charm(hip)
 	if big:
 		page.blend_rect(atlas,Rect2i(40,0,19,25),Vector2i(off)-Vector2i(9,12))
 	elif drink:
@@ -316,10 +332,63 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 		stroke(grip-Vector2(1,3),grip+Vector2(1,3),0,LIGHT)
 	else:
 		sword(edge)
+		var family = worn("weapon")
+		if family:
+			var glow = AURA[family]
+			for i in 3:
+				disc(grip.lerp(tip,0.35+i*0.25),1.0,glow)
+			disc(tip,1.5,glow)
 	if texture:
 		texture.update(page)
 	else:
 		texture = ImageTexture.create_from_image(page)
+
+func worn(slot):
+	var id = wear.get(slot,"")
+	if slot=="weapon":
+		return id.get_slice("_",1) if id.contains("_") else ""
+	return id.get_slice("_",0)
+
+func helmet(head,angle):
+	var at = func(x,y): return head+Vector2(x,y).rotated(angle)
+	match worn("helm"):
+		"garon":
+			tube(at.call(-3,-2),at.call(2,-3),[4.5,4.5],INK,1)
+			tube(at.call(-3,-2),at.call(2,-3),[4.5,4.5],Color("7b8798"))
+			tube(at.call(-2,-4),at.call(2,-5),[2.0,2.0],STEEL)
+			stroke(at.call(0,0),at.call(5,0),1,Color("50596d"))
+			stroke(at.call(1,1),at.call(5,1),0,INK)
+			tube(at.call(0,-7),at.call(-7,-5),[2.0,1.0],Color("ae2334"))
+		"iella":
+			tube(at.call(-9,-3),at.call(10,-2),[1.0,2.0,2.0,1.0],INK,1)
+			tube(at.call(-1,-4),at.call(-4,-13),[4.5,2.0],INK,1)
+			tube(at.call(-4,-13),at.call(-9,-14),[2.0,0.5],INK,1)
+			tube(at.call(-1,-4),at.call(-4,-13),[4.5,2.0],Color("5f4b82"))
+			tube(at.call(-4,-13),at.call(-9,-14),[2.0,0.5],Color("5f4b82"))
+			tube(at.call(-9,-3),at.call(10,-2),[1.0,2.0,2.0,1.0],Color("3a2d55"))
+			stroke(at.call(-5,-5),at.call(4,-5),0,Color("d8c27a"))
+		"volkar":
+			for x in [-4,1]:
+				tube(at.call(x,-5),at.call(x-2,-12),[2.0,0.5],INK,1)
+				tube(at.call(x,-5),at.call(x-2,-12),[2.0,0.5],Color("52667a"))
+			tube(at.call(-3,-2),at.call(2,-4),[4.5,3.5],INK,1)
+			tube(at.call(-3,-2),at.call(2,-4),[4.5,3.5],Color("34435a"))
+			tube(at.call(-2,-4),at.call(5,-4),[2.0,1.5],Color("7d92a5"))
+			stroke(at.call(6,-3),at.call(7,-3),0,STEEL)
+
+func charm(hip):
+	var at = hip+Vector2(-5,5).rotated(spin)
+	match worn("charm"):
+		"garon":
+			tube(hip+Vector2(-4,1).rotated(spin),hip+Vector2(-9-lag*0.4,13).rotated(spin),[2.0,3.0],INK,1)
+			tube(hip+Vector2(-4,1).rotated(spin),hip+Vector2(-9-lag*0.4,13).rotated(spin),[2.0,3.0],Color("ae2334"))
+		"iella":
+			tube(at,at+Vector2(0,4),[2.5,2.5],INK,1)
+			tube(at,at+Vector2(0,4),[2.5,2.5],Color("9c8246"))
+			disc(at+Vector2(0,2),1.5,Color("f2e2a0"))
+		"volkar":
+			tube(at-Vector2(0,1),at+Vector2(-1,6),[2.0,0.5],INK,1)
+			tube(at-Vector2(0,1),at+Vector2(-1,6),[2.0,0.5],Color("bfe6ee"))
 
 # Toes drop while a trailing foot is in the air and rise just before a heel strike.
 func foot_pitch(x,lift,lying):

@@ -138,8 +138,8 @@ func bend(a,b,first,second,forward):
 
 func front_leg(a,foot,c):
 	var b = Vector2(a.x+2+foot[0],ORIGIN.y-foot[1])
-	b = a+(b-a).limit_length(41)
-	var wrist = b+Vector2(-1,-9)
+	var wrist = a+(b+Vector2(-1,-9)-a).limit_length(33.4)
+	b = wrist+Vector2(1,9)
 	var elbow = bend(a,wrist,17,17,false)
 	joints.append({"a":a,"j":elbow,"b":wrist,"hind":false})
 	for pass_ in 2:
@@ -154,8 +154,8 @@ func front_leg(a,foot,c):
 
 func hind_leg(a,foot,c):
 	var b = Vector2(a.x-4+foot[0],ORIGIN.y-foot[1])
-	b = a+(b-a).limit_length(44)
-	var hock = b+Vector2(-7,-13)
+	var hock = a+(b+Vector2(-7,-13)-a).limit_length(33.4)
+	b = hock+Vector2(7,13)
 	var knee = bend(a,hock,17,17,true)
 	joints.append({"a":a,"j":knee,"b":hock,"hind":true})
 	for pass_ in 2:

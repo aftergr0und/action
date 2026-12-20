@@ -37,7 +37,7 @@ static func pose(g,f,death):
 			if g.warn:
 				p.merge({"staff":Vector2(-13,-42),"angle":-150.0,"free":Vector2(-4,-36),"lean":-6.0,"light":1.3,"blade":true},true)
 			else:
-				p.merge({"staff":Vector2(22,-22),"angle":22.0,"free":Vector2(14,-24),"lean":10.0,"light":1.5,"blade":true},true)
+				p.merge({"staff":Vector2(22,-33),"angle":4.0,"free":Vector2(14,-24),"lean":10.0,"light":1.5,"blade":true},true)
 	if g.reel:
 		p.merge({"lean":-9.0,"staff":Vector2(6,-46),"angle":-120.0,"free":Vector2(-16,-34)},true)
 	p.hide = clampf(g.vanish/14.0,0,1)
@@ -54,7 +54,7 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 	var waist = base+Vector2(p.lean*0.35,-24+down*14)
 	var chest = base+Vector2(p.lean,-36+down*22)
 	var neck = chest+Vector2(p.lean*0.2,-7+down*3)
-	var hem = base+Vector2(-p.lean*0.4-p.sway*0.5,-3)
+	var hem = base+Vector2(-p.lean*0.4-p.sway*0.5,-10)
 	grip = reach_from(chest+Vector2(3,-2),ORIGIN+p.staff+Vector2(0,p.bob+down*16))
 	var axis = Vector2.RIGHT.rotated(deg_to_rad(p.angle+down*70))
 	tip = (grip+axis*27).round()

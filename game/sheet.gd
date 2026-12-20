@@ -81,6 +81,16 @@ func _init():
 	knight.call([13,9,13,7,11,7,13,12,0,-14,0])
 	knight.call(Pose.fall(Pose.KNIGHT,8))
 	save(folder+"/garon.png",cells,5)
+	cells.clear()
+	for kind in ["garon","iella","volkar"]:
+		for slot in 4:
+			var id = ["katana","hammer","dual","bow"][slot]
+			var w = preload("res://loadout.gd").TYPES[slot].new()
+			use.rig = w.create_rig()
+			use.rig.wear = {"weapon":id+"_"+kind,"helm":kind+"_helm","armor":kind+"_armor","charm":kind+"_charm"}
+			use.rig.bake(Motion.READY.get(id,preload("res://poses.gd").REST),0,0,false,false)
+			cells.append(cell(use.rig,Vector2i(100,100)))
+	save(folder+"/gear.png",cells,4)
 	for kind in 2:
 		cells.clear()
 		var g = [preload("res://iella.gd"),preload("res://volkar.gd")][kind].new("hard")

@@ -28,7 +28,6 @@ func capture():
 		root.add_child(a)
 		a.set_physics_process(false)
 		if kind!="select":
-			a.selecting = false
 			a.f.boss.intro = 0
 		var f = a.f
 		var g = f.boss

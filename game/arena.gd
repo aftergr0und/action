@@ -3,6 +3,7 @@ extends "res://pixels.gd"
 signal sound_requested(cue: String)
 
 const Fight = preload("res://fight.gd")
+const Hints = preload("res://settings.gd")
 const T = preload("res://telegraph.gd")
 var guarding := 0
 var invert := 0
@@ -44,7 +45,7 @@ var pending := {}
 
 func _physics_process(_delta):
 	if Input.is_action_just_pressed("interact") and (paused or dead==60):
-		get_tree().change_scene_to_file("res://arena.tscn")
+		get_tree().change_scene_to_file("res://hub.tscn")
 		return
 	if training and Input.is_action_just_pressed("potion"):
 		get_tree().reload_current_scene()
@@ -64,11 +65,10 @@ func _physics_process(_delta):
 		if dead == 60:
 			effects.clear()
 		queue_redraw()
-		if Input.is_action_just_pressed("potion"):
-			get_tree().set_meta("retry",true)
+		if Input.is_action_just_pressed("potion") and (dead==60 or f.hp<=0):
 			get_tree().reload_current_scene()
-		elif Input.is_action_just_pressed("pause"):
-			get_tree().quit()
+		elif Input.is_action_just_pressed("pause") and dead==60:
+			get_tree().change_scene_to_file("res://hub.tscn")
 		return
 	if Input.is_action_just_pressed("pause"):
 		paused = not paused
@@ -200,6 +200,13 @@ func advance_frame(held := {}):
 				burst("hurt",old_p-Vector2(0,24))
 			"miss": sound_requested.emit("parry_miss")
 			"roar": sound_requested.emit("boss_roar")
+			"critical": burst("critical",f.b-Vector2(0,f.boss.cfg.height*0.6),20)
+			"thunder":
+				sound_requested.emit("bolt")
+				burst("thunder",f.b,12)
+			"reflected": sound_requested.emit("hit_heavy")
+			"bolt","spark": sound_requested.emit("bolt")
+			"lantern","curse_on": sound_requested.emit("lantern")
 			_: sound_requested.emit("boss_attack")
 		if event in ["perfect","block"]:
 			guarding = 4
@@ -213,8 +220,16 @@ func advance_frame(held := {}):
 	if f.hp <= 0 or f.boss.hp <= 0:
 		result = "승리" if f.hp > 0 else "패배"
 		sound_requested.emit("victory" if f.hp > 0 else "defeat")
+		concluded()
 	queue_redraw()
 
+
+# What the hero visibly wears.
+func look():
+	return {}
+
+func concluded():
+	pass
 
 # Every weapon reports its hits here; timing and shake strength come from feel.json.
 func connect_hit():
@@ -305,6 +320,7 @@ func _draw():
 	var w = f.weapon
 	if not hero:
 		hero = w.create_rig()
+		hero.wear = look()
 		knight = g.create_rig()
 	var zoom = (1+0.13*sin(PI*g.roar/g.cfg.roar))*(1+feel.zoom*sin(PI*punch/feel.zoom_ticks))
 	scale = Vector2.ONE*zoom
@@ -445,6 +461,14 @@ func feedback():
 			"milestone":
 				draw_arc(f.p-Vector2(0,28),8+age*2,0,TAU,40,Color(GOLD,1-age/30.0),2)
 				particles(f.p-Vector2(0,28),age,10,GOLD,"ember")
+			"critical": caption(at,"치명타",Color("ff9a6b"))
+			"thunder":
+				var path = PackedVector2Array()
+				for i in 9:
+					path.append(Vector2(at.x+sin(i*2.6+at.x)*9*(1-i/8.0),36+(at.y-36)*i/8.0))
+				draw_polyline(path,Color("26324b"),6)
+				draw_polyline(path,Color.WHITE if age<5 else SILVER,3)
+				lights.append([path,Color(SILVER,0.3*(1-age/12.0)),12])
 			"evade": caption(f.p-Vector2(0,68),"완벽 회피",JADE)
 			"stun": caption(at-Vector2(0,126),"그로기!",GOLD,24)
 			"roar": draw_arc(at-Vector2(0,40),5+age*4,0,TAU,48,SILVER,2)
@@ -546,9 +570,9 @@ func hud():
 		for i in range(int(w.config.capacity)):
 			var a = Vector2(10+i*10,23 if pulse and i == w.energy-1 else 27)
 			overlay.draw_colored_polygon(PackedVector2Array([a+Vector2(-4,0),a+Vector2(0,-4),a+Vector2(4,0),a+Vector2(0,4)]), SILVER if i < w.energy else INK)
-		label(39,31,"L 일섬",12,GOLD if w.energy else SKY)
+		label(39,31,Hints.text("{skill} 일섬"),12,GOLD if w.energy else SKY)
 		if not training:
-			label(82,31,"R 약",12)
+			label(82,31,Hints.text("{potion} 약"),12)
 			label(109,31,"×%d" % f.potions)
 	if training:
 		label(260,14,"DPS %.1f   10s %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],10,GOLD)
@@ -569,18 +593,10 @@ func hud():
 	if paused:
 		pause_panel()
 	elif dead >= 60:
-		overlay.draw_set_transform(Vector2(80,45))
-		overlay.draw_rect(Rect2(38,51,250,94), INK)
-		label(50,79,result,24,GOLD)
-		label(50,99,"%.1fs" % (elapsed/60.0))
-		label(109,100,"피격",12)
-		label(137,99,str(f.hits))
-		label(165,100,"패링",12)
-		label(193,99,str(f.parries))
-		label(221,100,"회피",12)
-		label(249,99,str(f.dodges))
-		label(50,118,"최대 콤보   %d" % f.best_combo,12,GOLD)
-		label(50,138,"R 다시 도전    E 무기 선택    Esc 종료",12)
+		results()
+
+func results():
+	label(50,79,result,24,GOLD)
 
 func pause_panel():
 	const L = preload("res://loadout.gd")
@@ -588,10 +604,11 @@ func pause_panel():
 	overlay.draw_rect(Rect2(36,52,408,186),SHADE)
 	label(48,78,"일시정지",24,GOLD)
 	label(200,76,L.NAMES[L.slot],12,GOLD)
-	label(48,102,L.COMMON,12)
-	for i in L.CONTROLS[L.slot].size():
-		label(48,124+i*18,L.CONTROLS[L.slot][i],12)
-	label(48,228,"Esc 계속        E 무기 선택으로",12,GOLD)
+	label(48,102,Hints.text(L.COMMON),12)
+	var lines = L.controls(L.slot)
+	for i in lines.size():
+		label(48,124+i*18,lines[i],12)
+	label(48,228,Hints.text("Esc 계속        {interact} 포기하고 허브로"),12,GOLD)
 
 func diagnostics():
 	var g = f.boss

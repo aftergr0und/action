@@ -1,7 +1,8 @@
 extends SceneTree
-# Every weapon against every boss and difficulty: -- <runs> [boss] [level]
+# Every weapon against every boss and difficulty: -- <runs> [boss] [level] [share of warnings missed]
 
 const Loadout = preload("res://loadout.gd")
+const Profile = preload("res://profile.gd")
 const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 
@@ -15,7 +16,7 @@ func trial(slot,boss,level,sample,error):
 	Loadout.level = level
 	var a = Arena.new()
 	a.f = a.Fight.new(Loadout.equipped(),Loadout.enemy())
-	a.f.outfit(Loadout.recommended(level))
+	a.f.outfit(Profile.recommended(Profile.G.levels[level],Profile.G.weapons.keys()[slot]))
 	var pilot = Pilot.new(sample,error)
 	while not a.result and a.elapsed<21600:
 		var held = pilot.drive(a,slot)
@@ -31,17 +32,17 @@ func _init():
 	var runs = int(args[0]) if args else 6
 	var started = Time.get_ticks_msec()
 	for boss in 3:
-		if args.size()>1 and int(args[1])!=boss:
+		if args.size()>1 and int(args[1])>=0 and int(args[1])!=boss:
 			continue
 		for level in 3:
-			if args.size()>2 and int(args[2])!=level:
+			if args.size()>2 and int(args[2])>=0 and int(args[2])!=level:
 				continue
 			for slot in 4:
 				wounds.clear()
 				runs_ = runs
 				var sum = [0,0.0,0.0,0.0,0.0,0.0,0.0]
 				for i in runs:
-					var row = trial(slot,boss,level,i,0.05)
+					var row = trial(slot,boss,level,i,float(args[3]) if args.size()>3 else 0.05)
 					for k in row.size():
 						sum[k] += row[k]
 				print("%s | %s | %s | %d/%d | %.0fs | hit %.1f | parry %.1f | dodge %.1f | combo %.0f | left %.0f%%" % [Loadout.BOSS_NAMES[boss],Loadout.LEVEL_NAMES[level],Loadout.NAMES[slot],sum[0],runs,sum[1]/runs,sum[2]/runs,sum[3]/runs,sum[4]/runs,sum[5]/runs,100*sum[6]/runs]," | ",JSON.stringify(wounds.keys().reduce(func(d,k): d[k]=roundi(wounds[k]); return d,{})))

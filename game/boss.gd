@@ -148,17 +148,22 @@ func update_shots(f):
 		if stun and not shot.get("mine",false):
 			continue
 		if shot.get("mine",false):
-			shot.velocity = shot.rect.get_center().direction_to(f.b-Vector2(0,cfg.height/2))*7
+			if shot.get("wait",0)>0:
+				shot.wait -= 1
+			else:
+				shot.velocity = shot.rect.get_center().direction_to(f.b-Vector2(0,cfg.height/2))*7
 			shot.rect.position += shot.velocity
 			for other in shots.duplicate():
 				if not other.get("mine",false) and other.data.color=="blue" and other.rect.grow(12).intersects(shot.rect):
 					shots.erase(other)
 			if shot.rect.intersects(f.body(f.b,cfg)):
 				shots.erase(shot)
-				f.weapon.hit_kind = "reflect"
+				var own = shot.has("own")
+				f.weapon.hit_kind = "rune" if own else "reflect"
 				f.weapon.box = shot.rect
-				f.strike(shot.data.get("reflect",shot.data.damage)*f.gear.reflect,shot.data.get("reflect_break",0))
-				f.events.append("reflected")
+				f.strike(shot.data.get("reflect",shot.data.damage)*(1.0 if own else f.gear.reflect),shot.data.get("reflect_break",0))
+				if not own:
+					f.events.append("reflected")
 			continue
 		if shot.has("turn"):
 			var want = shot.rect.get_center().direction_to(f.p-Vector2(0,18))*shot.velocity.length()

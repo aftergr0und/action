@@ -242,7 +242,7 @@ static func hud(c,w):
 					c.overlay.draw_rect(Rect2(12+i*10,23-height,4,height),FIRE)
 					c.overlay.draw_rect(Rect2(13+i*10,26-height,2,height),c.GOLD)
 			if w.charging:
-				c.label(178,31,"K "+str(w.level),10,FIRE)
+				c.label(178,31,preload("res://settings.gd").name_of("heavy")+" "+str(w.level),10,FIRE)
 		"dual":
 			title = "잔상 난무"
 			var at = Vector2(13,25)
@@ -257,8 +257,8 @@ static func hud(c,w):
 				var color = LIME if i<w.energy else c.INK
 				c.overlay.draw_line(at,at+Vector2(10,-10),color,2)
 				c.overlay.draw_rect(Rect2(at+Vector2(7,-11),Vector2(5,5)),color)
-	c.label(83,31,"L "+title,12,c.GOLD if w.ready_at<=c.f.time else c.SKY)
+	c.label(83,31,preload("res://settings.gd").name_of("skill")+" "+title,12,c.GOLD if w.ready_at<=c.f.time else c.SKY)
 	if w.ready_at>c.f.time:
 		c.label(155,30,"%.1f" % ((w.ready_at-c.f.time)/60.0))
 	if not c.training:
-		c.label(209,30,"R x%d" % c.f.potions)
+		c.label(209,30,preload("res://settings.gd").name_of("potion")+" x%d" % c.f.potions)

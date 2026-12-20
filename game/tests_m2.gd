@@ -243,16 +243,7 @@ func run():
 	dual()
 	bow()
 	for i in 4:
-		var scene = load("res://arena.tscn").instantiate()
-		root.add_child(scene)
-		var key = InputEventKey.new()
-		key.pressed = true
-		key.keycode = KEY_1+i
-		scene._unhandled_key_input(key)
-		key.keycode = KEY_ENTER
-		scene._unhandled_key_input(key)
-		check(not scene.selecting and scene.f.weapon.get_script()==Loadout.TYPES[i],"select "+str(i))
-		scene.free()
+		Loadout.slot = i
 		var dummy = load("res://training.tscn").instantiate()
 		root.add_child(dummy)
 		dummy.f.p.x = dummy.f.b.x-40

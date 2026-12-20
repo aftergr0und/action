@@ -11,6 +11,9 @@ const CUES = {
 	"combo_milestone":[0.38,660,1320,0.0,8,0.2,0.4], "player_hurt":[0.22,210,70,0.6,16,0.0,0.7],
 	"player_hurt_big":[0.45,130,34,0.55,8,0.05,0.95], "boss_stagger":[0.75,420,50,0.35,5,0.4,0.85],
 	"boss_roar":[0.95,95,55,0.5,3,0.0,0.75], "boss_attack":[0.2,170,90,0.75,14,0.05,0.34],
+	"menu_move":[0.05,620,560,0.0,50,0.0,0.16], "menu_ok":[0.16,520,780,0.0,18,0.15,0.26],
+	"stamp":[0.3,160,50,0.35,14,0.1,0.75], "loot":[0.22,880,1320,0.0,14,0.35,0.3],
+	"bolt":[0.4,240,40,0.8,9,0.0,0.5], "lantern":[0.3,520,300,0.1,9,0.35,0.22],
 	"victory":[1.1,440,880,0.0,3,0.3,0.5], "defeat":[1.0,200,60,0.1,3,0.0,0.5]
 }
 const RATE = 22050
@@ -41,7 +44,7 @@ static func build(data):
 func _ready():
 	stream = AudioStreamPolyphonic.new()
 	stream.polyphony = 16
-	volume_db = -6
+	level()
 	for cue in CUES:
 		if not streams.has(cue):
 			streams[cue] = build(CUES[cue])
@@ -50,3 +53,6 @@ func _ready():
 func cue(id):
 	if streams.has(id):
 		get_stream_playback().play_stream(streams[id],0,0,randf_range(0.94,1.06))
+
+func level():
+	volume_db = linear_to_db(maxf(0.0001,preload("res://settings.gd").sound/10.0*0.625))

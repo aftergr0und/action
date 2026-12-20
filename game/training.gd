@@ -9,6 +9,8 @@ class Dummy extends "res://patterns.gd":
 	func tick(fight):
 		if stun:
 			super.tick(fight)
+		else:
+			update_shots(fight)
 
 func _init():
 	training = true

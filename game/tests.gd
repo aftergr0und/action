@@ -233,7 +233,7 @@ func bindings():
 func arena_actions():
 	var a = preload("res://arena.tscn").instantiate()
 	var f = a.f
-	check(ProjectSettings.get_setting("application/run/main_scene") == "res://arena.tscn","F5 arena")
+	check(ProjectSettings.get_setting("application/run/main_scene") == "res://title.tscn","F5 title")
 	for i in range(int(f.boss.cfg.salute)):
 		a.pending.light = true
 		a.advance_frame()
@@ -290,6 +290,7 @@ func results():
 			if arena.result != "":
 				break
 		check(arena.result == ("승리" if win else "패배"),"result")
+		arena.dead = 60
 		Input.action_press("potion")
 		arena._physics_process(0)
 		Input.action_release("potion")
@@ -297,16 +298,15 @@ func results():
 		await process_frame
 		check(current_scene != arena and current_scene.f.hp == 100 and current_scene.f.boss.intro > 0,"R reload")
 	current_scene.result = "패배"
-	print("M1 + V1 checks = ",checks," failures = ", failures)
-	if failures:
-		quit(1)
-		return
+	current_scene.dead = 60
 	Input.action_press("pause")
 	current_scene._physics_process(0)
 	Input.action_release("pause")
-	await create_timer(0.5).timeout
-	printerr("FAIL Esc did not quit")
-	quit(1)
+	await process_frame
+	await process_frame
+	check(current_scene.scene_file_path == "res://hub.tscn","Esc returns to the camp")
+	print("M1 + V1 checks = ",checks," failures = ", failures)
+	quit(1 if failures else 0)
 
 func run():
 	seed(101)

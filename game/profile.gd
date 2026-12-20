@@ -1,0 +1,318 @@
+extends RefCounted
+# Everything the player owns. Without a path nothing is written, so tests and captures never touch a real save.
+
+static var G: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/growth.json"))
+static var path := ""
+static var data: Dictionary = fresh()
+
+static func fresh():
+	var items = {}
+	for id in G.weapons:
+		items[id] = {"level":0,"runes":[]}
+	return {"version":1,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{}}
+
+# --- Items. A weapon is "katana" or "katana_garon", armour is "garon_helm".
+static func info(id):
+	var bits = id.split("_")
+	if G.weapons.has(bits[0]):
+		var family = bits[1] if bits.size()>1 else ""
+		var item = {"slot":"weapon","type":bits[0],"boss":family if family else "garon","gear":{},"name":G.weapons[bits[0]],"text":"기본 무기","attack":1.0}
+		if family:
+			var data_ = G.families[family]
+			item.name = data_.prefix+" "+item.name
+			item.gear = data_.gear[bits[0]]
+			item.text = data_.text[bits[0]]
+			item.attack = data_.attack
+		return item
+	var part = G.sets[bits[0]].parts[bits[1]]
+	return {"slot":bits[1],"type":bits[0],"boss":bits[0],"gear":part.gear,"name":part.name,"text":G.sets[bits[0]].name+" 세트","attack":0.0}
+
+static func catalogue():
+	var all = G.weapons.keys()
+	for family in G.families:
+		for type in G.weapons:
+			all.append(type+"_"+family)
+	for kind in G.sets:
+		for part in G.parts:
+			all.append(kind+"_"+part)
+	return all
+
+static func owned(id):
+	return data.items.has(id)
+
+static func slots(id):
+	return G.upgrade.slots.filter(func(n): return data.items[id].level>=n).size()
+
+# --- Materials. Costs are [steel, common, rare, core] of one boss.
+static func amount(id):
+	return int(data.materials.get(id,0))
+
+static func bill(cost,boss):
+	var need = {}
+	for i in 4:
+		if cost[i]:
+			need["steel" if i==0 else boss+str(i)] = int(cost[i])
+	return need
+
+static func affordable(need):
+	return need.keys().all(func(id): return amount(id)>=need[id])
+
+static func pay(need):
+	if not affordable(need):
+		return false
+	for id in need:
+		data.materials[id] = amount(id)-need[id]
+	return true
+
+static func give(loot):
+	for id in loot:
+		data.materials[id] = amount(id)+loot[id]
+
+static func craft_cost(id):
+	var item = info(id)
+	return bill(G.craft["weapon" if item.slot=="weapon" else "part"],item.boss)
+
+static func craft(id):
+	if owned(id) or not pay(craft_cost(id)):
+		return false
+	data.items[id] = {"level":0,"runes":[]}
+	store()
+	return true
+
+static func upgrade_cost(id):
+	var level = int(data.items[id].level)
+	return {} if level>=G.upgrade.max else bill(G.upgrade.costs[level],info(id).boss)
+
+static func upgrade(id):
+	if not owned(id) or data.items[id].level>=G.upgrade.max or not pay(upgrade_cost(id)):
+		return false
+	data.items[id].level = int(data.items[id].level)+1
+	store()
+	return true
+
+static func equip(id):
+	if not owned(id):
+		return false
+	var slot = info(id).slot
+	data.equipped[slot] = "" if data.equipped[slot]==id and slot!="weapon" else id
+	store()
+	return true
+
+# --- Runes. "counter2" is the middle grade of the counter rune.
+static func rune_info(id):
+	var kind = id.left(-1)
+	var grade = int(id.right(1))
+	var rune = G.runes[kind]
+	var value = rune.values[grade-1]
+	return {"kind":kind,"grade":grade,"key":rune.key,"value":value,"boss":rune.from,"name":["하급","중급","상급"][grade-1]+" "+rune.name,"text":rune.text % roundi(value*100 if value<1 else value)}
+
+static func rune_cost(id):
+	var rune = rune_info(id)
+	return bill(G.rune_costs["steel" if rune.boss=="steel" else "boss"][rune.grade-1],rune.boss)
+
+static func carve(id):
+	if not pay(rune_cost(id)):
+		return false
+	data.runes[id] = int(data.runes.get(id,0))+1
+	store()
+	return true
+
+static func attach(item,rune):
+	if not owned(item) or int(data.runes.get(rune,0))<1 or data.items[item].runes.size()>=slots(item):
+		return false
+	if data.items[item].runes.any(func(x): return x.left(-1)==rune.left(-1)):
+		return false
+	data.items[item].runes.append(rune)
+	data.runes[rune] -= 1
+	store()
+	return true
+
+static func detach(item,rune):
+	if not owned(item) or not rune in data.items[item].runes:
+		return false
+	data.items[item].runes.erase(rune)
+	data.runes[rune] = int(data.runes.get(rune,0))+1
+	store()
+	return true
+
+# --- What the equipment adds up to inside a fight (see fight.gd, gear).
+static func pieces(equipped):
+	var count = {}
+	for slot in G.parts:
+		if equipped[slot]:
+			var kind = equipped[slot].split("_")[0]
+			count[kind] = count.get(kind,0)+1
+	return count
+
+static func totals(equipped=data.equipped,items=data.items):
+	var sum = {}
+	var add = func(key,value):
+		sum[key] = maxf(sum.get(key,0.0),value) if key in G.largest else sum.get(key,0.0)+value
+	var weapon = 1.0
+	for slot in equipped:
+		var id = equipped[slot]
+		if not id:
+			continue
+		var item = info(id)
+		var growth = 1+G.upgrade.step*items[id].level
+		if slot=="weapon":
+			weapon = item.attack*growth
+		for key in item.gear:
+			add.call(key,item.gear[key]*(growth if slot!="weapon" else 1.0))
+		for rune in items[id].runes:
+			var r = rune_info(rune)
+			add.call(r.key,r.value)
+	var sets = pieces(equipped)
+	for kind in sets:
+		for bonus in [["two",2],["three",3]]:
+			if sets[kind]>=bonus[1]:
+				for key in G.sets[kind][bonus[0]]:
+					add.call(key,G.sets[kind][bonus[0]][key])
+	for key in sum:
+		if G.caps.has(key):
+			sum[key] = minf(sum[key],G.caps[key])
+	sum.attack = minf(G.caps.attack,weapon*(1+sum.get("power",0.0)))
+	sum.erase("power")
+	for key in ["defense","breaks","reflect","speed"]:
+		sum[key] = 1+sum.get(key,0.0)
+	sum.cooldown = 1-sum.get("cooldown",0.0)
+	sum.health = roundi(sum.get("health",0.0))
+	return sum
+
+static func power(total=totals()):
+	return roundi(100*total.attack*total.defense*(1+total.health/100.0)*(1+total.get("crit",0.0)*0.5))
+
+# The kit each difficulty is balanced around.
+static func recommended(level,type="katana"):
+	var kit = G.recommended[level]
+	var equipped = {"weapon":type,"helm":"","armor":"","charm":""}
+	if kit.parts:
+		for part in G.parts:
+			equipped[part] = "garon_"+part
+	var items = {}
+	var order = 0
+	for slot in equipped:
+		if equipped[slot]:
+			items[equipped[slot]] = {"level":int(kit.level),"runes":[kit.runes[order]] if order<kit.runes.size() else []}
+			order += 1
+	return totals(equipped,items)
+
+# --- Progress.
+static func record(boss,level):
+	return data.records.get(boss,{}).get(level,{})
+
+static func open(boss,level="easy"):
+	var place = G.bosses.find(boss)
+	if place>0 and data.records.get(G.bosses[place-1],{}).is_empty():
+		return false
+	return level!="hard" or not record(boss,"normal").is_empty()
+
+static func grade(boss,seconds,hits,skills,combo):
+	var g = G.grading
+	var points = g.points
+	var score = points.time*clampf((g.slowest-seconds/g[boss].time)/(g.slowest-1),0,1)
+	score += maxf(0,points.hits-g[boss].hit*hits)
+	score += points.skill*minf(1,float(skills)/g.skill_at)
+	score += points.combo*minf(1,float(combo)/g.combo_at)
+	for rank in g.ranks:
+		if score>=rank[1]:
+			return rank[0]
+	return "C"
+
+static func loot(boss,level,rank):
+	var scale = G.first if record(boss,level).is_empty() else 1
+	var cost = []
+	for i in 4:
+		cost.append(G.loot[level][i]*scale+G.bonus[rank][i])
+	return bill(cost,boss)
+
+static func win(boss,level,seconds,hits,skills,combo):
+	seconds = snappedf(seconds,0.1)
+	var rank = grade(boss,seconds,hits,skills,combo)
+	var before = G.bosses.filter(func(x): return open(x))
+	var hard = open(boss,"hard")
+	var prize = {"grade":rank,"loot":loot(boss,level,rank),"first":record(boss,level).is_empty(),"news":[]}
+	give(prize.loot)
+	var old = record(boss,level)
+	var ranks = G.grading.ranks.map(func(x): return x[0])
+	prize.best = old.is_empty() or seconds<old.time
+	if not data.records.has(boss):
+		data.records[boss] = {}
+	data.records[boss][level] = {"clears":int(old.get("clears",0))+1,"time":seconds if prize.best else old.time,"grade":rank if old.is_empty() or ranks.find(rank)<ranks.find(old.grade) else old.grade}
+	for x in G.bosses:
+		if open(x) and not x in before:
+			prize.news.append({"iella":"등불 마녀 이엘라","volkar":"천둥 짐승 볼카르"}[x]+" 도전 가능")
+	if open(boss,"hard") and not hard:
+		prize.news.append("어려움 난이도 도전 가능")
+	store()
+	return prize
+
+# --- Saving: write beside the old file, then swap, so a crash cannot leave half a save.
+static func store():
+	if not path:
+		return true
+	var file = FileAccess.open(path+".tmp",FileAccess.WRITE)
+	if not file:
+		push_error("저장 실패: "+path)
+		return false
+	file.store_string(JSON.stringify(data,"\t",true,true))
+	file.close()
+	return DirAccess.rename_absolute(path+".tmp",path)==OK
+
+static func exists():
+	return path!="" and FileAccess.file_exists(path)
+
+static func begin():
+	data = fresh()
+	store()
+
+static func restore():
+	if not exists():
+		return false
+	var json = JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path))==OK:
+		var clean = checked(json.data)
+		if clean:
+			data = clean
+			return true
+	# Keep an unreadable save for rescue instead of overwriting it.
+	DirAccess.rename_absolute(path,path+".broken")
+	return false
+
+static func whole(value):
+	return int(value) if (value is float or value is int) and value>=0 else 0
+
+# Accept only what the game knows; a damaged or edited file must not crash it.
+static func checked(raw):
+	if not raw is Dictionary or not raw.get("items") is Dictionary or not raw.get("equipped") is Dictionary:
+		return {}
+	var out = fresh()
+	var part = func(key): return raw[key] if raw.get(key) is Dictionary else {}
+	for id in part.call("materials"):
+		if G.materials.has(id):
+			out.materials[id] = whole(raw.materials[id])
+	var runes = []
+	for kind in G.runes:
+		for n in [1,2,3]:
+			runes.append(kind+str(n))
+	for id in part.call("runes"):
+		if id in runes:
+			out.runes[id] = whole(raw.runes[id])
+	for id in raw.items:
+		if id in catalogue() and raw.items[id] is Dictionary:
+			out.items[id] = {"level":mini(whole(raw.items[id].get("level")),int(G.upgrade.max)),"runes":[]}
+			var worn = raw.items[id].get("runes")
+			if worn is Array:
+				out.items[id].runes = worn.filter(func(x): return x in runes).slice(0,3)
+	for slot in out.equipped:
+		var id = raw.equipped.get(slot,"")
+		if id is String and out.items.has(id) and info(id).slot==slot:
+			out.equipped[slot] = id
+	for boss in part.call("records"):
+		if boss in G.bosses and raw.records[boss] is Dictionary:
+			out.records[boss] = {}
+			for level in raw.records[boss]:
+				var r = raw.records[boss][level]
+				if level in G.levels and r is Dictionary and r.get("time") is float and G.bonus.has(r.get("grade")):
+					out.records[boss][level] = {"clears":maxi(1,whole(r.get("clears"))),"time":r.time,"grade":r.grade}
+	return out

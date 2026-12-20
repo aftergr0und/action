@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="THE BOSS"
-run/main_scene="res://arena.tscn"
+run/main_scene="res://title.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [display]

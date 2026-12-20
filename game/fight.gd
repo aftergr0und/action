@@ -2,8 +2,16 @@ extends RefCounted
 
 var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/player.json"))
 var boss
-# Equipment totals; gear.gd fills these from the saved loadout.
-var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0}
+# Equipment totals; profile.gd fills these from the saved loadout.
+var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
+	"crit":0.0,"counter":0.0,"double":0.0,"air":0.0,"vow":0.0,"guard":0.0,"heal":0,"ember":0,"lantern":0,
+	"storm":0,"guard_energy":0,"skill_lanterns":0}
+const SKILLS = ["flash","quake","flurry","rain"]
+var riposte_until := 0
+var leap_until := 0
+var vow_until := 0
+var ward := false
+var storm_at := 0
 var weapon
 var p := Vector2(cfg.spawn, cfg.floor)
 var b := Vector2.ZERO
@@ -115,12 +123,43 @@ func strike(amount, buildup):
 	best_combo = maxi(best_combo, combo)
 	if combo_tier() > tier:
 		events.append("milestone")
-	amount *= gear.attack
+	amount *= gear.attack * (1 + conditional())
+	if gear.crit and randf() < gear.crit:
+		amount *= 1.5
+		events.append("critical")
 	if combo_tier():
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
 	events.append("strike")
 	boss.buildup(self, buildup)
+	if gear.storm and not grounded and time >= storm_at:
+		storm_at = time + 120
+		var kind = weapon.hit_kind
+		weapon.hit_kind = "storm"
+		strike(gear.storm, 2)
+		weapon.hit_kind = kind
+		events.append("thunder")
+
+# Situational damage bonuses, together never above +60%. Shots of one's own do not use them up.
+func conditional():
+	if weapon.hit_kind in ["reflect","rune","storm"]:
+		return 0.0
+	var bonus = 0.0 if grounded else gear.air
+	if time < riposte_until:
+		bonus += gear.counter
+		riposte_until = 0
+	if time < leap_until:
+		bonus += gear.double
+		leap_until = 0
+	if time < vow_until:
+		bonus += gear.vow
+	return minf(bonus, 0.6)
+
+# Small homing lanterns fired by sets, runes and weapons.
+func lanterns(count, damage):
+	for i in int(count):
+		var dir = Vector2(face * 0.6, -1).rotated((i - (count - 1) / 2.0) * 0.5)
+		boss.shoot(p - Vector2(0, 30), dir * 4, {"size":8,"damage":damage,"color":"white"}, {"mine":true,"own":true,"wait":8 + i * 5})
 
 func poison(amount):
 	if hp > 0:
@@ -136,6 +175,7 @@ func receive(data):
 			dodges += 1
 			events.append("evade")
 			weapon.evaded(self)
+			lanterns(gear.ember + gear.lantern, 9)
 		return
 	var automatic = weapon.stance_until > time
 	var grade = 2 if automatic and data.color == "red" else parry_grade()
@@ -145,7 +185,13 @@ func receive(data):
 		guard = -1
 		weapon.stance_until = 0
 		weapon.guarded(self, grade == 2, automatic)
+		riposte_until = time + 90
 		if grade == 2:
+			hp = minf(max_hp, hp + gear.heal)
+			weapon.energy = mini(int(weapon.config.capacity), weapon.energy + int(gear.guard_energy))
+			if gear.vow:
+				vow_until = time + 180
+				ward = true
 			parries += 1
 			events.append("perfect")
 			if data.color == "red":
@@ -157,7 +203,7 @@ func receive(data):
 			events.append("block")
 			boss.buildup(self, cfg.block_break * weapon.config.get("guard_scale",1))
 			if data.color == "red":
-				hp = maxf(0, hp - damage * cfg.block_scale)
+				hp = maxf(0, hp - damage * minf(cfg.block_scale, 1 - gear.guard))
 				p.x = bound(p.x + direction * cfg.block_push, cfg.width)
 		return
 	var armored = weapon.charging and weapon.config.has("armor")
@@ -165,6 +211,9 @@ func receive(data):
 		damage *= weapon.config.armor
 	if time < miss_until:
 		damage *= cfg.penalty
+	if ward:
+		damage *= 0.5
+		ward = false
 	if automatic or grade:
 		miss(weapon.config.failure if automatic else cfg.miss)
 	hits += 1
@@ -192,6 +241,7 @@ func motion(axis, jump, down):
 			var height = cfg.jump * (1 if grounded else cfg.double)
 			if not grounded:
 				flip_at = time
+				leap_until = time + 90
 			extra = grounded
 			grounded = false
 			vy = -sqrt(2 * cfg.gravity * height)
@@ -238,6 +288,7 @@ func step(keys := {}):
 		boss.tick(self)
 		return
 	time += 1
+	var ready = weapon.ready_at
 	if combo and time >= combo_until:
 		combo = 0
 	if guard >= 0 and not parry_grade():
@@ -276,5 +327,9 @@ func step(keys := {}):
 		buffered = ""
 	motion(axis, jump, keys.has("down"))
 	weapon.tick(self)
+	if weapon.ready_at > ready and gear.cooldown < 1:
+		weapon.ready_at = time + roundi((weapon.ready_at - time) * gear.cooldown)
+	if gear.skill_lanterns and weapon.move != before and weapon.move in SKILLS:
+		lanterns(gear.skill_lanterns, 10)
 	if boss.hp > 0:
 		boss.tick(self)

@@ -185,7 +185,6 @@ func leaving():
 	var a = load("res://arena.tscn").instantiate()
 	root.add_child(a)
 	a.set_physics_process(false)
-	a.selecting = false
 	a.f.boss.intro = 0
 	current_scene = a
 	Input.action_press("interact")
@@ -201,7 +200,7 @@ func leaving():
 	Input.action_release("interact")
 	await process_frame
 	await process_frame
-	check(current_scene!=a and current_scene.selecting,"E leaves from pause")
+	check(current_scene!=a and current_scene.scene_file_path=="res://hub.tscn","E leaves from pause")
 
 func run():
 	anatomy()
