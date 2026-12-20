@@ -81,24 +81,30 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 	for c in [[HAIR[0],3.0],[HAIR[1],1.5]]:
 		tube(neck+Vector2(-2,-4),neck+Vector2(-9-p.sway*0.6,12),[4.0,c[1],1.0],INK if c[0]==HAIR[0] else c[0],1 if c[0]==HAIR[0] else 0)
 	tube(neck+Vector2(-2,-4),neck+Vector2(-9-p.sway*0.6,12),[4.0,3.0,1.0],HAIR[0])
+	for i in 3: spike(neck+Vector2(-5-i,4+i*3),neck+Vector2(-13-p.sway*0.7+i*2,14+i*3),2.0,HAIR[0])
 	tube(neck+Vector2(-3,-3),neck+Vector2(-8-p.sway*0.6,9),[2.0,1.0],HAIR[1])
 	var width = [4.5,6.0,9.0,12.5]
-	tube(waist,hem,[5.0,8.0,12.0],INK,1)
+	polygon([waist-Vector2(6,0),waist+Vector2(6,0),hem+Vector2(13,4),hem+Vector2(-13,4)],INK)
 	tube(chest,waist,[5.0,4.0],INK,1)
-	tube(waist,hem,[5.0,8.0,12.0],ROBE[0])
+	polygon([waist-Vector2(5,0),waist+Vector2(5,0),hem+Vector2(12,3),hem+Vector2(-12,3)],ROBE[0])
 	tube(chest,waist,[5.0,4.0],ROBE[1])
-	tube(waist,hem+Vector2(1,-1),[3.0,5.0,8.0],ROBE[1],0,Vector2(1,0))
+	polygon([waist+Vector2(0,0),waist+Vector2(5,0),hem+Vector2(11,2),hem+Vector2(-3,2)],ROBE[1])
 	# Folds and a ragged, lit hem.
 	for i in 5:
 		var x = (i-2)*4.5
 		stroke(waist+Vector2(x*0.35,3),hem+Vector2(x*1.15-p.sway*0.2,5),0,ROBE[2] if i>=3 else ROBE[0])
-	for i in range(-12,13):
-		var y = hem.y+sqrt(maxf(0,156-i*i))*0.62+absi(posmod(i*5,7)-3)
-		for k in 4:
-			page.set_pixelv(Vector2i(int(hem.x)+i,int(y)+k),Color.TRANSPARENT if k>1 else INK)
-		page.set_pixelv(Vector2i(int(hem.x)+i,int(y)-1),TRIM if posmod(i,3) else ROBE[2])
+	# The hem is torn into long points.
+	for i in [0,2,4,1,3]:
+		var x = (i-2)*5.0
+		var root = hem+Vector2(x,3)
+		var end = hem+Vector2(x*1.5-p.sway*0.5,15-absi(i-2)*2)
+		end.y = minf(end.y,ORIGIN.y-3)
+		spike(root,end,4.0,ROBE[1] if i in [2,3] else ROBE[0])
+		stroke(root.lerp(end,0.45)-Vector2(2,0),end,0,TRIM)
 	stroke(waist-Vector2(4,0),waist+Vector2(4,0),1,TRIM)
 	stroke(waist+Vector2(2,1),waist+Vector2(3,9),0,TRIM)
+	# A stiff pointed collar.
+	spike(neck+Vector2(-2,3),neck+Vector2(-8,-6),3.0,ROBE[2])
 	# Head under the wide hat.
 	var head = neck+Vector2(1,-6)
 	disc(head,5.5,INK)
@@ -110,15 +116,15 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 	stroke(head+Vector2(-4,-2),head+Vector2(-4,5),1,HAIR[0])
 	var brim = head+Vector2(-1,-6)
 	var tilt = Vector2(1,0.10+p.lean*0.008)
-	tube(brim-tilt*17,brim+tilt*17,[1.0,2.5,3.0,2.5,1.0],INK,1)
+	tube(brim-tilt*20,brim+tilt*20,[0.0,2.0,3.5,2.0,0.0],INK,1)
 	var peak = brim+Vector2(-3,-14)
-	var bend = peak+Vector2(-8-p.sway*0.4,-3)
+	var bend = peak+Vector2(-12-p.sway*0.4,0)
 	tube(brim+Vector2(0,-2),peak,[7.0,3.5],INK,1)
-	tube(peak,bend,[3.5,1.0],INK,1)
+	tube(peak,bend,[3.5,0.0],INK,1)
 	tube(brim+Vector2(0,-2),peak,[7.0,3.5],HAT[1])
-	tube(peak,bend,[3.5,1.0],HAT[1])
+	tube(peak,bend,[3.5,0.0],HAT[1])
 	tube(brim+Vector2(2,-2),peak+Vector2(1,0),[3.0,1.0],HAT[2])
-	tube(brim-tilt*17,brim+tilt*17,[1.0,2.5,3.0,2.5,1.0],HAT[0])
+	tube(brim-tilt*20,brim+tilt*20,[0.0,2.0,3.5,2.0,0.0],HAT[0])
 	stroke(brim-tilt*16-Vector2(0,1),brim+tilt*16-Vector2(0,1),0,HAT[2])
 	stroke(brim+Vector2(-6,-4),brim+Vector2(6,-3),1,TRIM)
 	# Staff and lantern.
@@ -168,7 +174,11 @@ func sleeve(a,b,front):
 	tube(j,b,[3.5,5.0],c[0])
 	tube(a,j,[1.5,1.5],c[1],0,Vector2(0,-1))
 	tube(j,b,[1.5,2.0],c[1],0,Vector2(0,-1))
-	stroke(b+Vector2(-2,4),b+Vector2(3,3),0,TRIM)
+	# Cuffs fall in a long point.
+	var fall = b-d*5+Vector2(-3,11)
+	polygon([b+Vector2(3,-2),fall+Vector2(-1,3),j+Vector2(-2,4)],INK)
+	polygon([b+Vector2(1,0),fall,j+Vector2(0,3)],c[0])
+	stroke(b+Vector2(1,1),fall,0,TRIM)
 	disc(b,2.0,SKIN)
 
 func paint(canvas,pos,face,tint,outline := false):

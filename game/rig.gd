@@ -79,14 +79,66 @@ func disc(pos,r,c):
 	var img = discs[id]
 	page.blend_rect(img,Rect2i(Vector2i.ZERO,img.get_size()),Vector2i(pos.round())-img.get_size()/2)
 
+func polygon(points,color):
+	var top = INF
+	var low = -INF
+	for p in points:
+		top = minf(top,p.y)
+		low = maxf(low,p.y)
+	for y in range(int(top),int(low)+1):
+		var cuts = []
+		for i in points.size():
+			var a = points[i]
+			var b = points[(i+1)%points.size()]
+			if (a.y<=y and b.y>y) or (b.y<=y and a.y>y):
+				cuts.append(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y))
+		cuts.sort()
+		for i in range(0,cuts.size()-1,2):
+			page.fill_rect(Rect2i(roundi(cuts[i]),y,maxi(1,roundi(cuts[i+1])-roundi(cuts[i])),1),color)
+
+# A tapered prism: straight sides and a point at either end, so limbs keep hard corners.
 func tube(a,b,radii,c,grow=0.0,shift=Vector2.ZERO):
-	var steps = maxi(1,ceili(maxf(absf(b.x-a.x),absf(b.y-a.y))))
-	for i in steps+1:
-		var t = float(i)/steps*(radii.size()-1)
-		var k = mini(int(t),radii.size()-2)
-		var r = lerpf(radii[k],radii[k+1],t-k)+grow
-		if r >= 0.5:
-			disc(a.lerp(b,float(i)/steps)+shift,snappedf(r,0.5),c)
+	a += shift
+	b += shift
+	var dir = (b-a).normalized() if a.distance_to(b)>0.5 else Vector2.DOWN
+	var n = dir.orthogonal()
+	var first = radii[0]+grow
+	var last = radii[-1]+grow
+	if maxf(first,last)<1.0:
+		if maxf(first,last)>=0.5: stroke(a.round(),b.round(),0,c)
+		return
+	var left = [a-dir*clampf(first,0,5)]
+	var right = []
+	for i in radii.size():
+		var at = a.lerp(b,float(i)/(radii.size()-1))
+		var r = maxf(0.4,radii[i]+grow)
+		left.append(at+n*r)
+		right.push_front(at-n*r)
+	left.append(b+dir*clampf(last,0,5))
+	polygon(left+right,c)
+
+# The lit plane of a limb: only the half that faces the light, cut straight along the middle.
+func plane(a,b,radii,c,light):
+	var n = (b-a).normalized().orthogonal()
+	if n.dot(light)<0: n = -n
+	var edge = []
+	for i in radii.size(): edge.append(a.lerp(b,float(i)/(radii.size()-1))+n*maxf(0.5,radii[i]-0.5))
+	polygon([a]+edge+[b],c)
+
+# A tuft of fur, cloth or crystal: wide at the root, ending in a point.
+func spike(root,end,width,c,outline=true):
+	var n = (end-root).normalized().orthogonal()*width
+	if outline: polygon([root+n*1.5,end+(end-root).normalized()*2.5,root-n*1.5],INK)
+	polygon([root+n,end,root-n],c)
+
+# A hard plate: dark edge, base, one lit facet and a bright rim on its upper side.
+func plate(points,colors):
+	var mid = Vector2.ZERO
+	for p in points: mid += p/points.size()
+	polygon(points.map(func(p): return p+(p-mid).normalized()*1.5),INK)
+	polygon(points,colors[0])
+	polygon([points[0],points[1],mid.lerp(points[2],0.35)],colors[1])
+	stroke(points[0].round(),points[1].round(),0,colors[2])
 
 # Two bones of fixed length. Knees bend ahead of the hip-ankle line, elbows behind the shoulder-hand line.
 func joint_of(a,b,leg):
@@ -122,21 +174,27 @@ func limb(a,b,front,leg,pitch=0.0):
 	tube(j,b,low,INK,1)
 	if leg:
 		boot(b,front,pitch,true)
+	var sun = Vector2(1,-0.5) if leg else Vector2(0.3,-1)
 	tube(a,j,top,c[0])
-	tube(a,j,top,c[1],-1,Vector2(1,-1) if leg else Vector2(0,-1))
+	plane(a,j,top,c[1],sun)
 	if leg:
 		boot(b,front,pitch,false)
 		tube(j,b,low,c[0])
-		tube(j,b.lerp(j,0.1),low,c[1],-1,Vector2(1,0))
+		plane(j,b.lerp(j,0.1),low,c[1],sun)
 		if not big:
 			var cuff = b.lerp(j,0.62)
 			var leather = Color("966c6c") if front else Color("694f62")
 			tube(cuff,b,[3.0,3.0,2.0],leather)
-			tube(cuff,b,[1.5,1.5,1.0],Color("b98a7e") if front else Color("80606a"),0,Vector2(1,0))
-			stroke(cuff-Vector2(2,0),cuff+Vector2(2,0),0,INK)
+			plane(cuff,b,[3.0,3.0,2.0],Color("b98a7e") if front else Color("80606a"),sun)
+			# The boot top rises to a point over the shin.
+			polygon([cuff+Vector2(-3,0),cuff+Vector2(4,-3),cuff+Vector2(3,2)],INK)
+			polygon([cuff+Vector2(-2,0),cuff+Vector2(3,-2),cuff+Vector2(2,1)],leather)
 		else:
-			disc(j,3.5,INK)
-			disc(j,2.5,c[2])
+			# A keeled knee plate.
+			var fwd = (b-a).normalized().orthogonal()
+			if fwd.x<0: fwd = -fwd
+			var along = fwd.orthogonal()
+			plate([j-along*5+fwd,j+fwd*6,j+along*5+fwd,j-fwd*2],[c[1],c[2],Color.WHITE if front else c[2]])
 			stroke(b.lerp(j,0.25)+Vector2(1,0),b.lerp(j,0.6)+Vector2(1,0),0,c[2])
 			if front:
 				stroke(b.lerp(j,0.35)-Vector2(2,0),b.lerp(j,0.42)-Vector2(1,0),0,Color("cd683d"))
@@ -145,36 +203,35 @@ func limb(a,b,front,leg,pitch=0.0):
 		if big:
 			skin = [c[0],c[1]]
 		tube(j,b,low,skin[0] if not big else c[0])
-		tube(j,b,low,skin[1],-1,Vector2(0,-1))
+		plane(j,b,low,skin[1],sun)
 		if not big:
 			tube(j,j.lerp(b,0.45),low,c[0],0.5)
-			tube(j,j.lerp(b,0.4),low,c[1],-0.5,Vector2(0,-1))
+			plane(j,j.lerp(b,0.45),low,c[1],sun)
 		else:
-			disc(j,2.5,c[2])
+			# The elbow guard ends in a spike.
+			var out = (j-a.lerp(b,0.5)).normalized()
+			plate([j-(b-a).normalized()*4,j+out*6,j+(b-a).normalized()*4,j-out*2],[c[0],c[1],c[2]])
 		disc(b,2.5 if big else 2.0,c[1] if big else skin[1])
 		shoulder_cap(a,j,front)
 
 func shoulder_cap(a,j,front):
 	var c = tones(front,false)
-	if not big:
-		disc(a,3.5,c[0])
-		disc(a+Vector2(0,-1),2.5,c[1])
-		if front:
-			stroke(a+Vector2(-1,-3),a+Vector2(1,-3),0,c[2])
-		return
-	# Overlapping curved plates, largest at the top.
 	var down = (j-a).normalized()
+	var out = down.orthogonal()
+	if out.x>0: out = -out
+	if not big:
+		# A folded cloth shoulder: a ridge on top, a corner behind.
+		plate([a+Vector2(-4,-1),a+Vector2(2,-4),a+Vector2(4,0),a+down*5],[c[0],c[1],c[2] if front else c[1]])
+		return
+	# Lames like roof tiles, each one shorter, the top one flaring to a point.
 	for i in [2,1,0]:
-		var at = a+down*i*3.5+Vector2(0,-1)
-		var r = 7.5-i
-		disc(at,r+1,INK)
-		disc(at,r,c[0])
-		disc(at+Vector2(0.6,-1),r-1.5,c[1])
-	stroke(a+Vector2(-3,-6),a+Vector2(3,-6),0,c[2])
-	stroke(a+Vector2(4,-5),a+Vector2(5,-3),0,c[2])
+		var at = a+down*i*4
+		var w = 7.5-i
+		plate([at+out*w-down*2,at-out*(w-1)-down*5,at-out*w+down*2,at+down*5,at+out*(w-1)+down*3],[c[0],c[1],c[2]])
+	plate([a+out*13-down*9,a-out*4-down*8,a-out*7-down*2,a+out*7+down*2],[c[0],c[1],c[2]])
 	if front:
-		stroke(a+Vector2(-4,-1),a+Vector2(-2,1),1,Color("9e4539"))
-		stroke(a+Vector2(-3,1),a+Vector2(-2,2),0,Color("cd683d"))
+		stroke(a+Vector2(-4,-1),a+Vector2(-1,1),1,Color("9e4539"))
+		stroke(a+Vector2(-3,1),a+Vector2(-1,2),0,Color("cd683d"))
 
 func boot(b,front,pitch,outline):
 	var k = 1.45 if big else 1.0
@@ -210,12 +267,14 @@ func torso(hip,neck,front_shoulder,back_shoulder):
 	for s in wide:
 		tube(top,s,[shape.chest[3]*0.7,shape.upper[0]],c[0])
 	tube(neck,top,[shape.upper[1],shape.upper[0]+1],c[0])
-	tube(hip,top,shape.chest,c[1],-2,Vector2(1.5,-0.5).rotated(spin))
+	plane(top,hip,shape.chest.duplicate(),c[1],Vector2(1,-0.3).rotated(spin))
 	if big:
 		# Breastplate with a raised centre line, then the fauld under it.
 		var sternum = top.lerp(hip,0.08)+side*4
-		disc(top.lerp(hip,0.16)+side*3,7,Color("758297"))
-		disc(top.lerp(hip,0.12)+side*4,4.5,Color("9babb2"))
+		# Two flat planes meet in a keel.
+		var low_ = top.lerp(hip,0.66)
+		polygon([top-side*4-axis*4,top+side*5-axis*4,top+side*10+axis*3,low_+side*5,low_-side*3],Color("758297"))
+		polygon([top+side*5-axis*4,top+side*10+axis*3,low_+side*5],Color("9babb2"))
 		stroke(sternum+side,top.lerp(hip,0.62)+side*5,0,c[2])
 		for i in 2:
 			var at = top.lerp(hip,0.62+i*0.2)
@@ -238,13 +297,17 @@ func skirt(hip,h):
 			tube(a,a+down*7+side*signf(part[0])*1.5,[4.0,3.0],part[1])
 			stroke(a+down*5-side*2,a+down*5+side*2,0,INK)
 		return
-	var back = point(-6-lag*0.5,h-7)
+	# The coat ends in two sharp tails.
+	var back = point(-9-lag*0.6,h-11)
+	var cloth = CLOTH[worn("armor")][0] if worn("armor") else [Color("2f3c59"),Color("495775"),Color("7c90b4")]
 	for pass_ in 2:
-		var c = INK if pass_==0 else (CLOTH[worn("armor")][0][0] if worn("armor") else Color("2f3c59"))
-		var grow = 1 if pass_==0 else 0
-		tube(hip-side*3,back,[4.0,2.5],c,grow)
-		tube(hip+side*2,hip+side*3.5+down*5,[4.0,2.5],c,grow)
-	stroke(hip-side*3+down*2,back+down,0,Color("495775"))
+		var g = 1.5 if pass_==0 else 0.0
+		var c = INK if pass_==0 else cloth[0]
+		var low = func(points): return points.map(func(v): return Vector2(v.x,minf(v.y,ORIGIN.y-1)))
+		polygon(low.call([hip-side*(6+g)-down*g,hip+side*(2+g)-down*g,back+side*(4+g)-down*3,back-side*g+down*(g+2)]),c)
+		polygon(low.call([hip-side*(1+g)-down*g,hip+side*(6+g)-down*g,hip+side*(7+g)+down*6,hip+side*2+down*(11+g)]),c)
+	polygon([hip-side*3,hip+side,back+side*2-down*3],cloth[1])
+	stroke(hip+side*6+down,hip+side*7+down*5,0,cloth[2])
 
 func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 	spin = angle
@@ -254,7 +317,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 			history.pop_back()
 		lag = history.back()+roundf(2*sin((t-2)*0.27))
 		last_tick = t
-	var next = [p,spin,drink,short_blade,sheathed,lag,reach,sway,bare]
+	var next = [t if get("id")=="sickle" else 0,p,spin,drink,short_blade,sheathed,lag,reach,sway,bare]
 	if key == next:
 		return
 	key = next
@@ -285,16 +348,29 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 	tail += sway
 	tail.y = minf(tail.y,ORIGIN.y-9 if big else ORIGIN.y-3)
 	if big:
-		for radius in [3,2]:
-			for i in 25:
-				var end = tail+Vector2(i,abs(i%7-3)*2)
-				var cloth = Color("ae2334" if i%6 else "6e2727")
-				stroke(neck,end,radius,INK if radius==3 else cloth)
-		stroke(neck,tail,0,Color("ea4f36"))
+		# A torn cape: straight folds, every strip ending in a point.
+		var far = tail+Vector2(27,2)
+		var rag = [neck+Vector2(3,0),neck-Vector2(4,1)]
+		for i in 6:
+			var at = tail.lerp(far,i/5.0)
+			rag.append(at+Vector2(-2,5 if i%2 else 1))
+			if i<5: rag.append(tail.lerp(far,(i+0.55)/5.0)-Vector2(0,7))
+		polygon(rag.map(func(p): return p+(p-neck).normalized()*2+Vector2(0,-1)),INK)
+		polygon(rag,Color("ae2334"))
+		for i in 4:
+			var foot = tail.lerp(far,(i+0.5)/5.0)
+			polygon([neck,foot-Vector2(1,6),foot+Vector2(2,-5)],Color("6e2727") if i%2 else Color("c93038"))
+		stroke(neck-Vector2(3,0),tail,0,Color("ea4f36"))
 	else:
-		bone(neck,tail,1,Color("ae2334"))
-		bone(tail,tail+Vector2(-6,-lag*0.4),1,Color("b33831"))
-		stroke(neck-Vector2(0,1),tail-Vector2(0,1),0,Color("ea4f36"))
+		# The scarf forks into two blades of cloth.
+		var flow = (tail-neck).normalized()
+		var lift = flow.orthogonal()
+		if lift.y>0: lift = -lift
+		for pass_ in 2:
+			var g = 1.5 if pass_==0 else 0.0
+			var c = INK if pass_==0 else Color("ae2334")
+			polygon([neck+lift*(1+g),neck-lift*(2+g),tail-lift*(3+g),tail+flow*(11+g)-lift*(2-lag*0.4),tail+flow*3-lift,tail+flow*(7+g)+lift*(4+lag*0.3),tail+lift*(2+g)],c)
+		stroke(neck+lift,tail+flow*6+lift*(3+lag*0.3),0,Color("ea4f36"))
 	var far_hand = support(edge,drink,sheathed)
 	limb(back_shoulder,far_hand,false,false)
 	limb(hip+across*0.35,point(p[9],2+p[10]),false,true,foot_pitch(p[9],p[10],lying))
@@ -329,7 +405,13 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 	if not big:
 		helmet(head,spin-(PI/2 if lying else 0.0))
 		charm(hip)
+	if not big and not worn("helm") and not lying:
+		# Loose hair in hard locks.
+		for i in 3: spike(head+Vector2(-3,-2+i*2).rotated(spin),head+Vector2(-9-i%2*2-lag*0.2,-4+i*4+lag*0.2).rotated(spin),1.5,Color("26324b"))
 	if big:
+		# A swept crest over the helmet.
+		var up = Vector2(-13,-12).rotated(spin-(PI/2 if lying else 0.0))
+		spike(head+up*0.35,head+up*1.15,3.0,Color("758297"))
 		page.blend_rect(atlas,Rect2i(40,0,19,25),Vector2i(off)-Vector2i(9,12))
 	elif drink:
 		bone(off,off+Vector2(0,2),2,Color("cd683d"))
@@ -451,14 +533,43 @@ func sword(edge):
 	var crossbar = edge.orthogonal()*(6 if big else 4)
 	var guard = grip+edge*4
 	bone(grip-edge*(5 if big else 8),guard,1,Color("694f62"))
-	bone(guard,tip,2 if big else 1,Color("9babb2"))
-	stroke(guard+edge.orthogonal(),tip+edge.orthogonal(),0,STEEL)
-	stroke(tip,tip+edge*2,0,STEEL)
-	if big:
-		stroke(guard,tip-edge*4,1,Color("50596d"))
-		stroke(guard+edge*8,guard+edge*13,1,Color("9e4539"))
+	if not big:
+		katana(guard,edge)
+		return
+	# A straight edge that runs out in a point.
+	var n = edge.orthogonal()
+	var neck_ = tip-edge*9
+	polygon([guard+n*4.5,neck_+n*4.5,tip+edge*3,neck_-n*4.5,guard-n*4.5],INK)
+	polygon([guard+n*3.5,neck_+n*3.5,tip+edge,neck_-n*3.5,guard-n*3.5],Color("9babb2"))
+	polygon([guard+n*3.5,neck_+n*3.5,tip+edge,guard],STEEL)
+	stroke(guard,tip-edge*10,0,Color("50596d"))
+	stroke(guard+edge*8,guard+edge*13,1,Color("9e4539"))
 	bone(guard-crossbar,guard+crossbar,0,LIGHT)
-	disc(grip,2.5 if big else 2.0,Color("9babb2") if big else Color("c9ad8c"))
+	disc(grip,2.5,Color("9babb2"))
+
+# One slim, curved edge: dark spine, bright cutting side, slanted point, small round guard, wrapped handle.
+func katana(guard,edge):
+	# The cutting side faces down or forward, the spine bows the other way.
+	var n = edge.orthogonal()
+	if n.dot(Vector2(0.5,1).rotated(spin))<0: n = -n
+	var span = guard.distance_to(tip)
+	var spine = []
+	var keen = []
+	for i in 9:
+		var u = i/8.0
+		var at = guard+edge*span*u+n*(3.0*sin(PI*u*0.85)*minf(1,span/30.0)-1.5)
+		spine.append(at-n*1.0)
+		keen.push_front(at+n*(1.2 if i<8 else -1.0)-edge*(2.5 if i==8 else 0.0))
+	polygon(spine.map(func(p): return p-n*1.2)+[tip+edge*2-n*1.5]+keen.map(func(p): return p+n*1.2),INK)
+	polygon(spine+keen,STEEL)
+	for i in 8:
+		stroke(spine[i].round(),spine[i+1].round(),0,Color("758297"))
+		stroke(keen[i].round(),keen[i+1].round(),0,Color.WHITE)
+	for i in 3: stroke((grip-edge*(7-i*4)).round(),(grip-edge*(7-i*4)).round(),0,Color("c9ad8c"))
+	var ring = n*2.5
+	stroke((guard-ring).round(),(guard+ring).round(),1,INK)
+	stroke((guard-ring).round(),(guard+ring).round(),0,LIGHT)
+	disc(grip,2.0,Color("c9ad8c"))
 
 func world(pos,face,v):
 	return pos.round()+(v-ORIGIN)*Vector2(face,1)

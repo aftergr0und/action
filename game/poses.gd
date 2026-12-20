@@ -1,13 +1,14 @@
 extends RefCounted
 
 # Hip height, lean, grip x/y, blade degrees, off hand x/y, lead and trailing ankle x/lift.
-const REST = [21,2,11,22,-37,8,20,8,0,-7,0]
+const REST = [21,1,10,20,-33,7,18,9,0,-8,0]
 const GUARD = [17,3,12,24,-79,9,21,10,0,-9,0]
 const LOW = [15,8,4,17,-196,1,16,13,0,-11,0]
 const MOVES = {
-	"j1":[[17,-3,-6,17,24,10,25,7,0,-9,0],[17,6,15,22,-27,-8,21,12,0,-9,0]],
-	"j2":[[19,2,13,37,-107,-5,16,9,0,-7,0],[16,-3,10,17,26,9,31,5,0,-12,0]],
-	"j3":[[17,-5,-9,22,-4,11,26,6,4,-9,0],[14,10,21,21,0,-6,26,17,0,-14,0]],
+	# From over the shoulder down across the body, back up along the same line, then the thrust.
+	"j1":[[19,-3,-3,40,-142,-7,38,7,0,-9,0],[16,9,15,15,34,11,17,14,0,-12,0]],
+	"j2":[[15,7,11,12,52,7,14,13,0,-12,0],[18,-4,9,36,-72,5,33,11,0,-13,0]],
+	"j3":[[17,-6,-9,25,-3,-5,25,7,0,-11,0],[13,13,17,24,-1,13,24,17,0,-15,0]],
 	"upper":[[14,7,9,10,74,-6,21,12,0,-14,0],[21,-3,7,42,-117,-10,21,7,0,-7,3]],
 	"draw":[LOW,[16,8,20,21,-5,-3,16,14,0,-13,0]],
 	"charged":[LOW,[14,11,23,18,-11,-4,15,16,0,-15,0]],
@@ -56,20 +57,54 @@ static func beyond(a,b,t):
 		out.append(roundi(lerpf(a[i],b[i],t if i<7 else clampf(t,0,1))))
 	return out
 
-# Coil, snap, follow through, settle.
-static func swing(rest,ready,strike,age,wind,active,end):
+# The foot lands first, the body turns over it, the hands and the weapon come last.
+static func chain(a,b,feet,body,hands):
+	var out = []
+	for i in a.size():
+		out.append(roundi(lerpf(a[i],b[i],clampf(feet,0,1) if i>6 else body if i<2 else hands)))
+	return out
+
+# Coil and creep deeper, snap within two frames, be carried past the goal, settle.
+# "heft" is the weight of the weapon (0 to 2): a heavy one falls late, drags the rear foot along and comes back slowly.
+static func swing(rest,ready,strike,age,wind,active,end,heft=0,shake=false):
 	if age<=wind:
 		var x = float(age)/maxf(1,wind)
-		return beyond(rest,ready,(1-pow(1-x,3))*(1+0.07*x))
+		var coil = beyond(rest,ready,(1-pow(1-x,3))*(1+0.14*x*x))
+		if wind-age<2 and wind>3:
+			# The leading foot is already on its way.
+			for i in [7,9]: coil[i] = roundi(lerpf(coil[i],strike[i],0.5 if wind-age else 1.0))
+		return coil
 	if age<=wind+active:
-		var x = float(age-wind)/active
-		return beyond(ready,strike,0.45+0.55*(1-pow(1-x,2.4)))
-	var y = clampf(float(age-wind-active)/maxf(1,end),0,1)
-	if y<0.3:
-		return beyond(ready,strike,1+0.11*sin(PI*y/0.3))
-	var done = strike.duplicate()
-	done[4] = roundi(rest[4]+wrapf(done[4]-rest[4],-180,180))
-	return beyond(done,rest,smoothstep(0,1,(y-0.3)/0.7))
+		var k = age-wind
+		var go = [0.0,0.5,0.97] if heft<2 else [0.0,0.32,0.86]
+		var arms = go[k] if k<3 else 1.0+0.1*minf(1,(k-2)/4.0)
+		return chain(ready,strike,1,minf(arms+0.3,1.04),arms)
+	var passed = age-wind-active
+	var y = clampf(float(passed)/maxf(1,end),0,1)
+	var hold = [0.28,0.34,0.36][heft]
+	if y<hold:
+		# Heavy heads stay where they fell; blades run on.
+		var out = strike.duplicate() if heft==2 else chain(ready,strike,1,1.04,1.1+0.05*sin(PI*y/hold))
+		if heft:
+			out[9] += roundi(6*smoothstep(0,1,y/hold))
+			out[10] += roundi(3*sin(PI*y/hold))
+		return out
+	var done = strike.duplicate() if heft==2 else chain(ready,strike,1,1.04,1.1)
+	if heft:
+		done[9] += 6
+		# Over the top, the way the weight can be carried.
+		if done[4]-rest[4]>270: done[4] -= 360
+	else:
+		done[4] = roundi(rest[4]+wrapf(done[4]-rest[4],-180,180))
+	var z = (y-hold)/(1-hold)
+	var p = beyond(done,rest,smoothstep(0,1,z) if heft<2 else z*z*(3-2*z)*z+z*(1-z)*0.4)
+	if shake and end>=12:
+		# Shake the blade clean before it returns to guard.
+		var flick = sin(PI*clampf((z-0.15)/0.5,0,1))
+		p[4] += roundi(62*flick)
+		p[2] += roundi(5*flick)
+		p[3] -= roundi(3*flick)
+	return p
 
 static func walk(t, moving, base):
 	var p = base.duplicate()
@@ -81,11 +116,16 @@ static func walk(t, moving, base):
 			p[8+j*2] = [0,0,0,0,4,10,11,5][k]
 		p[0] = [19,18,20,21][i%4]
 		p[1] = 6
-		# Each hand swings against the leg on its own side.
-		p[2] -= roundi(p[7]*0.5)
-		p[3] += absi(p[7])>>2
-		p[4] += p[7]
-		p[5] += roundi(p[7]*0.5)
+		if base==REST:
+			# The sword stays on guard; only the hips carry it.
+			p[1] = 4
+			p[4] += p[7]>>2
+		else:
+			# Each hand swings against the leg on its own side.
+			p[2] -= roundi(p[7]*0.5)
+			p[3] += absi(p[7])>>2
+			p[4] += p[7]
+			p[5] += roundi(p[7]*0.5)
 	else:
 		var i = int(t/9.0)%6
 		p[0] -= [0,1,2,2,1,0][i]
@@ -164,7 +204,7 @@ static func stance(f,moving,death,hurt,guarding):
 			return pair[0]
 		if age>0 and age<=s.active and (pair[0]==LOW or w.move=="flash"):
 			return pair[1]
-		return swing(REST,pair[0],pair[1],w.age,s.wind,s.active,s.end)
+		return swing(REST,pair[0],pair[1],w.age,s.wind,s.active,s.end,0,true)
 	if f.drink_until:
 		var i = mini(7,int(8*(1-(f.drink_until-t)/f.cfg.drink)))
 		return mix_pose(REST,[20,-4,10,16,24,1,39,6,0,-6,0],[0.2,0.53,0.82,1,0.96,0.91,0.64,0.35][i])

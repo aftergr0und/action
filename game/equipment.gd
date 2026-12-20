@@ -38,7 +38,8 @@ func scabbard(h,_sheathed):
 
 func dagger(hand,axis):
 	var cross = axis.orthogonal()
-	bone(hand-axis*4,hand+axis*19,1,Color("50596d"))
+	bone(hand-axis*4,hand+axis*17,1,Color("50596d"))
+	spike(hand+axis*16,hand+axis*23,1.5,STEEL)
 	stroke(hand+axis*4,hand+axis*21,0,JADE)
 	stroke(hand+axis*5+cross,hand+axis*18+cross,0,STEEL)
 	bone(hand+axis*3-cross*3,hand+axis*3+cross*3,0,LIGHT)
@@ -94,9 +95,17 @@ func sword(edge):
 				q.y = minf(q.y,ORIGIN.y-3)
 				stroke(q,q,1,INK)
 				stroke(q,q,0,STEEL if i%2 else Color("8f9bb0"))
-			for i in 9:
-				var q = off+Vector2(cos(i*TAU/9)*4,6+sin(i*TAU/9)*6)
-				stroke(q,q,1 if i%3==0 else 0,Color("8f9bb0") if i%2 else STEEL)
+			# The loose end is kept spinning; its own pull stretches the chain straight.
+			var turn = Vector2.RIGHT.rotated(last_tick*0.42)
+			var lead = off+Vector2(turn.x*13,turn.y*6+2)
+			lead.y = minf(lead.y,ORIGIN.y-4)
+			for i in 7:
+				var q = off.lerp(lead,i/6.0)
+				stroke(q.round(),q.round(),1,INK)
+			for i in 7:
+				var q = off.lerp(lead,i/6.0)
+				stroke(q.round(),q.round(),0,Color("8f9bb0") if i%2 else STEEL)
+			spike(lead-turn*2,lead+turn*5,2.5,STEEL)
 		"great":
 			# As tall as its owner: a dark spine between two bright edges.
 			var n = edge.orthogonal()
@@ -118,23 +127,30 @@ func sword(edge):
 			stroke(root-n*8,root+n*8,0,LIGHT)
 		"hammer":
 			var n = edge.orthogonal()
-			tip = (grip+edge*32).round()
+			tip = (grip+edge*35).round()
 			if not spin:
-				tip.y = minf(tip.y,ORIGIN.y-14)
-			bone(grip-edge*10,tip,1,Color("966c6c"))
+				tip.y = minf(tip.y,ORIGIN.y-roundi(17*absf(n.y)+9*absf(edge.y)))
+			bone(grip-edge*11,tip,1,Color("966c6c"))
 			stroke(grip+edge*5,tip,0,LIGHT)
-			bone(tip-n*8,tip+n*8,6,Color("343c51"))
+			# A block of iron wider than its owner's chest: bevelled faces, a hot seam, a spike on top.
+			var head = func(along,side,c): polygon([tip-n*along-edge*(side-3),tip-n*(along-3)-edge*side,tip+n*(along-3)-edge*side,tip+n*along-edge*(side-3),tip+n*along+edge*(side-3),tip+n*(along-3)+edge*side,tip-n*(along-3)+edge*side,tip-n*along+edge*(side-3)],c)
+			head.call(17.5,10.5,INK)
+			spike(tip+edge*8,tip+edge*15,3.0,Color("758297"))
+			head.call(16,9,Color("343c51"))
+			polygon([tip-n*13-edge*9,tip+n*13-edge*9,tip+n*9-edge*4,tip-n*9-edge*4],Color("50596d"))
 			for side in [-1,1]:
-				var end = tip+n*side*10
-				bone(end-edge*6,end+edge*6,2,STEEL if white_hot else Color("758297"))
-				stroke(end-edge*5+n*side,end+edge*5+n*side,0,STEEL)
-				stroke(end-edge*5-n*side*3,end+edge*5-n*side*3,1,FIRE)
-			bone(tip,tip,4,Color("9e4539"))
-			stroke(tip,tip,2,Color.WHITE if white_hot else LIGHT)
+				var end = tip+n*side*14
+				polygon([end-n*side*3-edge*9,end+n*side*2-edge*6,end+n*side*2+edge*6,end-n*side*3+edge*9],STEEL if white_hot else Color("758297"))
+				stroke(end+n*side*2-edge*6,end+n*side*2+edge*6,0,STEEL)
+				stroke(end-n*side*5-edge*7,end-n*side*5+edge*7,1,FIRE)
+			polygon([tip-n*6,tip-edge*6,tip+n*6,tip+edge*6],Color("9e4539"))
+			polygon([tip-n*3,tip-edge*3,tip+n*3,tip+edge*3],Color.WHITE if white_hot else LIGHT)
 			stroke(grip,grip,2,Color("ab947a"))
 		"dual":
 			tip = grip+edge*21
-			dagger(off,Vector2(1,-0.55 if edge.y>=0 else 0.65).normalized().rotated(spin))
+			# With the arms spread for a spin the far blade turns over into a reverse grip.
+			var apart_ = absf(off.x-grip.x)>30 and (off.x-ORIGIN.x)*(grip.x-ORIGIN.x)<0
+			dagger(off,-edge if apart_ else Vector2(1,-0.55 if edge.y>=0 else 0.65).normalized().rotated(spin))
 			dagger(grip,edge)
 		"bow":
 			var n = edge.orthogonal()

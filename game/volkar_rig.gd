@@ -110,6 +110,10 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 	for pass_ in 2:
 		tube(root,mid,[4.0,7.0],INK if pass_==0 else FUR[0],1 if pass_==0 else 0)
 		tube(mid,end,[7.0,5.0,1.0],INK if pass_==0 else FUR[0],1 if pass_==0 else 0)
+	for i in 5:
+		var a = root.lerp(mid,0.5+i*0.25) if i<2 else mid.lerp(end,(i-2)*0.3)
+		spike(a,a+Vector2(-9,7-i),3.0,FUR[0] if i%2 else FUR[1])
+		spike(a,a+Vector2(-9,-8+i),3.0,FUR[1])
 	tube(root,mid,[2.0,4.0],FUR[1],0,Vector2(0,-2))
 	tube(mid,end,[4.0,2.0,0.5],FUR[2],0,Vector2(0,-2))
 	front_leg(chest+Vector2(5,5),p.feet[2],FAR)
@@ -125,22 +129,24 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 	tube(belly+Vector2(0,-4),chest+Vector2(0,-5),[8.0,12.0],FUR[1])
 	tube(withers+Vector2(0,-2),head+Vector2(-9,0),[9.0,6.0],FUR[1])
 	tube(hip+Vector2(-2,-10),withers+Vector2(0,-5),[2.5,2.0,3.0],FUR[2])
-	# Shaggy chest and back.
-	for i in 7:
-		var a = chest+Vector2(10-i*4,9+(i%2)*2)
-		stroke(a,a+Vector2(-3,7-i%3),1,FUR[1] if i%2 else FUR[2])
+	# Fur hangs in blades from belly, chest and throat.
+	for i in 8:
+		var a = (hip+Vector2(6,9)).lerp(chest+Vector2(12,11),i/7.0)
+		spike(a,a+Vector2(-6,8+i%3*2),3.0,FUR[0] if i%2 else FUR[1])
 	for i in 6:
 		var a = chest+Vector2(14,-6).lerp(head+Vector2(-8,9)-chest,i/6.0)
-		stroke(a,a+Vector2(-2,6),1,FUR[3] if i%2 else FUR[2])
+		spike(a,a+Vector2(-6,10+i%2*3),2.5,FUR[3] if i%2 else FUR[2],i%2==0)
 	for i in 11:
 		var a = (hip+Vector2(-8,-12)).lerp(withers+Vector2(8,-11),i/10.0)
-		tube(a,a+Vector2(-6,-5-i%3),[2.0,0.5],FUR[0] if i%2 else FUR[1])
+		spike(a,a+Vector2(-9,-7-i%3*2),2.5,FUR[0] if i%2 else FUR[1])
 	for i in 5:
 		var a = (hip+Vector2(8,-13)).lerp(withers+Vector2(2,-12),i/4.0)
 		var top = a+Vector2(-5+i*0.6,-11-[2,7,10,8,3][i])
-		tube(a,top,[4.0,3.0,0.5],INK,1)
-		tube(a,top,[4.0,3.0,0.5],CRYSTAL[0])
-		tube(a+Vector2(1,0),top+Vector2(0,2),[2.0,1.0,0.5],CRYSTAL[2] if charge>0.7 else CRYSTAL[1])
+		# Broken shards: one bright facet, one dark, a slanted top.
+		var mid_ = a.lerp(top,0.62)
+		polygon([a-Vector2(5,-2),mid_-Vector2(5,0),top+Vector2(-2,-4),mid_+Vector2(5,1),a+Vector2(5,3)],INK)
+		polygon([a-Vector2(4,-1),mid_-Vector2(4,0),top+Vector2(-1,-1),a+Vector2(0,2)],CRYSTAL[0])
+		polygon([a+Vector2(0,2),top+Vector2(-1,-1),mid_+Vector2(3,1),a+Vector2(4,2)],CRYSTAL[2] if charge>0.7 else CRYSTAL[1])
 	tip = (withers+Vector2(-6,-22)).round()
 	front_leg(chest+Vector2(-1,6),p.feet[0],FUR)
 	hind_leg(hip+Vector2(-1,3),p.feet[1],FUR)
@@ -155,7 +161,7 @@ func paw(foot,c):
 	tube(foot+Vector2(-3,-2),foot+Vector2(5,-2),[3.0,3.0],INK,1)
 	tube(foot+Vector2(-3,-2),foot+Vector2(5,-2),[3.0,3.0],c[2])
 	for i in 3:
-		stroke(foot+Vector2(3+i*2,-1),foot+Vector2(4+i*2,0),0,Color("d8e2e8"))
+		spike(foot+Vector2(1+i*3,-2),foot+Vector2(6+i*3,1),1.0,Color("d8e2e8"),false)
 
 func bend(a,b,first,second,forward):
 	var d = b-a
@@ -173,10 +179,11 @@ func front_leg(a,foot,c):
 	joints.append({"a":a,"j":elbow,"b":wrist,"hind":false})
 	for pass_ in 2:
 		var ink = pass_==0
-		tube(a,elbow,[8.0,5.0],INK if ink else c[0],1 if ink else 0)
+		tube(a,elbow,[7.0,4.5],INK if ink else c[0],1 if ink else 0)
 		tube(elbow,wrist,[5.0,3.5],INK if ink else c[0],1 if ink else 0)
 		tube(wrist,b+Vector2(0,-3),[3.5,3.0],INK if ink else c[0],1 if ink else 0)
 	tube(a,elbow,[5.0,2.0],c[1],0,Vector2(1,-1))
+	spike(elbow+Vector2(1,0),elbow+Vector2(-9,-3),3.0,c[1])
 	tube(elbow,wrist,[2.5,1.5],c[1],0,Vector2(1,0))
 	tube(wrist,b+Vector2(0,-3),[1.5,1.0],c[2],0,Vector2(1,0))
 	paw(b,c)
@@ -189,11 +196,12 @@ func hind_leg(a,foot,c):
 	joints.append({"a":a,"j":knee,"b":hock,"hind":true})
 	for pass_ in 2:
 		var ink = pass_==0
-		tube(a,knee,[11.0,6.0],INK if ink else c[0],1 if ink else 0)
+		tube(a,knee,[9.5,5.0],INK if ink else c[0],1 if ink else 0)
 		tube(knee,hock,[6.0,3.5],INK if ink else c[0],1 if ink else 0)
 		tube(hock,b+Vector2(0,-3),[3.5,3.0],INK if ink else c[0],1 if ink else 0)
 	tube(a,knee,[7.0,3.0],c[1],0,Vector2(1,-1))
 	tube(knee,hock,[3.0,1.5],c[1],0,Vector2(1,0))
+	spike(hock+Vector2(1,1),hock+Vector2(-8,-5),2.5,c[1])
 	tube(hock,b+Vector2(0,-3),[1.5,1.0],c[2],0,Vector2(1,0))
 	paw(b,c)
 
@@ -213,7 +221,7 @@ func skull(head,jaw):
 	tube(head,head+Vector2(2,0),[9.5,9.0],FUR[1])
 	tube(head+Vector2(6,1),nose,[6.5,3.5],FUR[1])
 	tube(head+Vector2(2,-4),nose+Vector2(-2,-2),[4.0,1.0],FUR[2])
-	tube(head+Vector2(-4,5),head+Vector2(-8,12),[4.0,1.0],FUR[3])
+	for i in 3: spike(head+Vector2(-2-i*2,3+i),head+Vector2(-11-i*3,10+i*4),3.0,FUR[3] if i%2 else FUR[2])
 	disc(nose+Vector2(1,-1),2.0,INK)
 	for i in 4:
 		var x = 9+i*3
@@ -223,8 +231,8 @@ func skull(head,jaw):
 	stroke(head+Vector2(7,-3),head+Vector2(10,-2),1,INK)
 	stroke(head+Vector2(8,-3),head+Vector2(10,-2),0,CRYSTAL[2])
 	stroke(head+Vector2(5,-6),head+Vector2(11,-4),0,FUR[0])
-	tube(head+Vector2(-5,-6),head+Vector2(-9,-19),[4.0,0.5],INK,1)
-	tube(head+Vector2(-5,-6),head+Vector2(-9,-19),[4.0,0.5],FUR[1])
+	tube(head+Vector2(-5,-6),head+Vector2(-11,-21),[4.5,0.0],INK,1)
+	tube(head+Vector2(-5,-6),head+Vector2(-11,-21),[4.5,0.0],FUR[1])
 	tube(head+Vector2(-5,-7),head+Vector2(-8,-15),[1.5,0.5],Color("6d5560"))
 
 func paint(canvas,pos,face,tint,outline := false):

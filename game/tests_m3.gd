@@ -565,7 +565,7 @@ func rigs():
 				f.time = t*9
 				rig.bake(g.pose(f,t%2==0,0),0,0,false,false)
 				var box = rig.page.get_used_rect()
-				check(box.position.x>0 and box.end.x<256 and box.position.y>0 and box.end.y<=162,"fits its page %d %s" % [boss,g.id])
+				check(box.position.x>0 and box.end.x<256 and box.position.y>0 and box.end.y<=162,"fits its page %d %s %s" % [boss,g.id,box])
 				if boss==2:
 					for leg in rig.joints:
 						check(absf(leg.a.distance_to(leg.j)-17)<1.2 and absf(leg.j.distance_to(leg.b)-17)<1.2,"bone length "+g.id)

@@ -6,7 +6,7 @@
  "ledges":[],
  "easy":{"damage":0.9},
  "hard":{"warning":0.9,"gap":0.87,"damage":0.9},
- "normal":{"warning":1,"damage":0.69,"gap":1},
+ "normal":{"warning":1,"damage":0.66,"gap":1},
  "patterns":[
   {"name":"할퀴기","phase":1,"weight":5,"gap":44,"beats":["claw","claw2"],"variants":[["claw","claw2","bite"],["claw","tail"]]},
   {"name":"번개 돌진","phase":1,"weight":3,"gap":46,"favor":{"far":2,"near":0.5,"parry":1.8},"beats":["dash"],"variants":[["dash","claw"],["dash","dash2"],["dash","pounce"]]},

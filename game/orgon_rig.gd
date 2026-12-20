@@ -103,23 +103,6 @@ static func pose(g,f,death):
 	return p
 
 # --- Building the plates, once.
-func polygon(points,color):
-	var top = INF
-	var low = -INF
-	for p in points:
-		top = minf(top,p.y)
-		low = maxf(low,p.y)
-	for y in range(int(top),int(low)+1):
-		var cuts = []
-		for i in points.size():
-			var a = points[i]
-			var b = points[(i+1)%points.size()]
-			if (a.y<=y and b.y>y) or (b.y<=y and a.y>y):
-				cuts.append(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y))
-		cuts.sort()
-		for i in range(0,cuts.size()-1,2):
-			page.fill_rect(Rect2i(roundi(cuts[i]),y,maxi(1,roundi(cuts[i+1])-roundi(cuts[i])),1),color)
-
 func armour(points,colors,grow=1.6):
 	var mid = Vector2.ZERO
 	for p in points: mid += p/points.size()
@@ -220,27 +203,36 @@ func skull():
 	rivet(v.call(9,-9))
 
 func pauldron():
+	# A cut-stone boss instead of a ball: eight facets and a keel.
 	var c = Vector2(32,32)
 	wheel(c,29,12,IRON,0.2)
-	disc(c,21.5,INK)
-	disc(c,20,BRASS[0])
-	disc(c+Vector2(-1,-1),18.5,BRASS[1])
-	disc(c+Vector2(-3,-4),13,BRASS[2])
-	disc(c+Vector2(-6,-8),4,BRASS[3])
-	for i in 8: rivet(c+Vector2.RIGHT.rotated(i*TAU/8)*16)
+	var ring = func(r): return range(8).map(func(i): return c+Vector2.RIGHT.rotated((i+0.5)*TAU/8)*r)
+	polygon(ring.call(23.5),INK)
+	var outer = ring.call(22)
+	var inner = ring.call(12)
+	for i in 8:
+		var k = (i+1)%8
+		# Light falls from the upper left.
+		var lit = -(outer[i]+outer[k]-c*2).normalized().dot(Vector2(0.6,0.8))
+		polygon([outer[i],outer[k],inner[k],inner[i]],BRASS[3] if lit>0.8 else BRASS[2] if lit>0.1 else BRASS[1] if lit>-0.7 else BRASS[0])
+	polygon(inner,BRASS[2])
+	polygon([inner[3],inner[4],inner[5],c],BRASS[3])
+	polygon([inner[7],inner[0],inner[1],c],BRASS[1])
+	for i in 8: stroke(outer[i],inner[i],0,BRASS[0])
+	for p in outer: rivet(p.lerp(c,0.22))
 
 # Limbs lie along +x, the upper joint at x=12.
 func upper_arm():
-	tube(Vector2(12,17),Vector2(72,17),[9.0,11.0,9.0],INK,1)
-	tube(Vector2(12,17),Vector2(72,17),[9.0,11.0,9.0],IRON[0])
-	tube(Vector2(12,15),Vector2(72,15),[6.0,7.0,6.0],IRON[1])
-	tube(Vector2(16,12),Vector2(68,12),[1.5,2.0,1.5],IRON[3])
+	armour([Vector2(8,10),Vector2(30,5),Vector2(52,5),Vector2(76,11),Vector2(76,24),Vector2(52,30),Vector2(30,30),Vector2(8,25)],IRON,1.6)
+	stroke(Vector2(30,6),Vector2(52,6),0,IRON[3])
 	for i in 4:
 		tube(Vector2(24+i*11,7),Vector2(24+i*11,27),[1.0,1.0],BRASS[0])
 		stroke(Vector2(25+i*11,8),Vector2(25+i*11,24),0,BRASS[2])
 
 func forearm():
 	armour([Vector2(8,12),Vector2(30,5),Vector2(62,5),Vector2(76,11),Vector2(76,29),Vector2(62,35),Vector2(30,35),Vector2(8,28)],BRASS,1.6)
+	# A blade runs along the outside of the forearm.
+	for c in [[1.5,INK],[0.0,IRON[2]]]: polygon([Vector2(20-c[0],7),Vector2(34,0-c[0]*0.5),Vector2(62+c[0],7)],c[1])
 	armour([Vector2(28,9),Vector2(58,9),Vector2(66,14),Vector2(58,20),Vector2(28,20)],IRON,1.0)
 	wheel(Vector2(12,20),11,8,IRON,0.3)
 	for x in [26,42,58,70]: rivet(Vector2(x,29))

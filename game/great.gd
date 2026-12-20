@@ -213,7 +213,7 @@ func pose(f,guarding,moving):
 	if move=="unleash" and age>stats.wind and age<stats.wind+stats.active:
 		var beat = fposmod((age-stats.wind)*3.0/stats.active,1.0)
 		return Motion.P.mix_pose(pair[1],pair[0],smoothstep(0.45,0.95,beat))
-	return Motion.act(self,READY,pair,move in ["cleave","skyfall"] or move in SLASHES)
+	return Motion.act(self,READY,pair,move in ["cleave","skyfall"] or move in SLASHES,1)
 
 func spin_angle(f):
 	if move=="skyfall" and not f.grounded and f.vy<0: return -f.face*TAU*(f.time%16)/16.0

@@ -107,10 +107,11 @@ func arm(a,b,near,sway_):
 	var c = [SILK[1],SILK[2],SILK[3]] if near else [SILK[0],SILK[1],SILK[2]]
 	var d = (k[1]-k[0]).normalized()
 	# The wide sleeve opens from the elbow and hangs, trailing behind the hand.
-	var hang = k[1]-d*4+Vector2(-5-sway_*0.6,13)
+	var hang = k[1]-d*4+Vector2(-7-sway_*0.6,15)
+	hang.y = minf(hang.y,ORIGIN.y-2)
 	for part in [[INK,1.0],[c[0],0.0]]:
 		tube(k[0],k[1]-d*3,[2.5,5.0],part[0],part[1])
-		tube(k[1]-d*4,hang,[5.0,3.5,1.0],part[0],part[1])
+		tube(k[1]-d*4,hang,[5.0,3.0,0.0],part[0],part[1])
 	tube(k[1]-d*4+Vector2(1,0),hang+Vector2(2,-2),[2.5,1.5,0.5],c[1])
 	stroke(hang+Vector2(0,1),k[1]-d*2+Vector2(2,3),0,TRIM)
 	tube(a,k[0],[3.0,2.5],INK,1)
@@ -163,6 +164,7 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 		tube(h2,h3,[3.0,0.5],part[0],part[1])
 	tube(head+Vector2(-4,0),h1+Vector2(1,0),[1.5,1.5],HAIR[1])
 	tube(h1+Vector2(1,0),h2+Vector2(1,0),[1.5,1.0],HAIR[1])
+	for i in 3: spike(h1.lerp(h2,i*0.45),h1.lerp(h3,0.45+i*0.25)+Vector2(-9-sway_*0.4,2),2.0,HAIR[i%2])
 	stroke(h1+Vector2(2,-3),h2+Vector2(2,-2),0,HAIR[2])
 	# Far side.
 	var far_hand = ORIGIN+p.b+Vector2(0,p.drop*0.5)
@@ -178,15 +180,22 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 	for part in [[INK,1.0],[SILK[0],0.0]]:
 		tube(hip,hem,[4.5,6.0,3.5],part[0],part[1])
 		tube(hip,fold,[4.5,5.5,3.0],part[0],part[1])
+	# Silk cut into blades.
+	for i in 3:
+		var root = hem.lerp(fold,i*0.5)-Vector2(0,5)
+		var end = root+Vector2(-9-sway_*0.4+i*3,10)
+		end.y = minf(end.y,low)
+		spike(root,end,3.5,SILK[i%2])
 	tube(hip+Vector2(-1,2),fold+Vector2(0,-2),[2.5,3.5,1.5],SILK[1])
 	tube(hip+Vector2(-3,3),hem+Vector2(0,-3),[1.5,2.0,1.0],SILK[2])
-	stroke(hem-Vector2(3,-2),fold+Vector2(3,2),0,TRIM)
 	leg(hip+Vector2(2,0),ORIGIN+p.near,true)
 	# The short front panel leaves the leading leg free.
 	var apron = hip+Vector2(3-sway_*0.2+p.near.x*0.15,12)
-	for part in [[INK,1.0],[SILK[1],0.0]]: tube(hip+Vector2(1,0),apron,[4.5,3.0],part[0],part[1])
+	apron.y = minf(apron.y,low-5)
+	for part in [[INK,1.5],[SILK[1],0.0]]: polygon([hip+Vector2(-3-part[1],-1),hip+Vector2(6+part[1],-1),apron+Vector2(4+part[1],-2),apron+Vector2(1,7+part[1]),apron+Vector2(-3-part[1],-1)],part[0])
 	tube(hip+Vector2(2,1),apron+Vector2(1,-1),[2.0,1.5],SILK[3])
-	stroke(apron+Vector2(-2,3),apron+Vector2(3,3),0,TRIM)
+	stroke(apron+Vector2(-2,0),apron+Vector2(1,6),0,TRIM)
+	stroke(apron+Vector2(4,-1),apron+Vector2(1,6),0,TRIM)
 	# Waist, vest, collar.
 	for part in [[INK,1.0],[VEST[0],0.0]]:
 		tube(hip,chest,[4.0,3.5,5.0],part[0],part[1])

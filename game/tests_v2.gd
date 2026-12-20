@@ -39,6 +39,14 @@ func body(rig,p,label,grounded=true):
 		check(low<=3 and low>=-6,label+" feet on the floor "+str(low))
 
 func anatomy():
+	# A swing arrives within two frames, and a heavy head stays where it fell.
+	for heft in 3:
+		var ready = Pose.MOVES.j1[0]
+		var strike = Pose.MOVES.j1[1]
+		var hit = Pose.swing(Pose.REST,ready,strike,8,6,5,15,heft)
+		check(absf(hit[4]-strike[4])<=absf(ready[4]-strike[4])*0.15,"the blade arrives in two frames")
+		check(Pose.swing(Pose.REST,ready,strike,26,6,5,15,heft)[4]==Pose.REST[4],"back on guard")
+	check(Pose.swing(Pose.REST,Pose.MOVES.j1[0],Pose.MOVES.j1[1],13,6,5,15,2).slice(0,9)==Pose.MOVES.j1[1].slice(0,9),"a hammer stays stuck")
 	var katana = Rig.new()
 	body(katana,Pose.REST,"rest")
 	body(katana,Pose.GUARD,"guard")

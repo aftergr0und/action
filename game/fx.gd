@@ -330,8 +330,8 @@ func paint(c,s):
 	if own and own.paint(self,c,s,arc,line,first,live,ground,r,face,o,fade,out): return
 	match s.id:
 		# Katana: thin, cold, exact.
-		"j1": arc.call(0,-28,r,30,1.25,-2.2,13,ICE)
-		"j2": arc.call(0,-33,r,46,-1.95,2.75,15,ICE)
+		"j1": arc.call(0,-33,r,46,-1.95,2.75,15,ICE)
+		"j2": arc.call(0,-28,r,30,1.25,-2.2,13,ICE)
 		"j3":
 			line.call(-14,-30,r+16,-31,9,ICE)
 			line.call(0,-38,r-6,-34,2,STEEL)
