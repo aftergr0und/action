@@ -19,6 +19,7 @@ func skills():
 		for active in 4:
 			var name = str([slot,active])
 			var f = Fight.new(L.TYPES[slot].new())
+			f.weapon.config.might = 1
 			var build = preload("res://build.gd").new()
 			build.slot = slot
 			build.apply(f)
@@ -153,6 +154,7 @@ func elements():
 # Every chain, pressed the way a player presses it.
 func arena(slot,dist=40):
 	var f = Fight.new(L.TYPES[slot].new())
+	f.weapon.config.might = 1 # the moves own numbers, before the weapon-wide balance
 	f.boss.intro = 0
 	f.boss.gap = 9999
 	f.cfg.combo_bonus = [0,0,0]
@@ -427,6 +429,22 @@ func great():
 	old.mastery.erase("great")
 	var back = P.checked(JSON.parse_string(JSON.stringify(old)))
 	check(back.items.has("great") and back.mastery.has("great") and back.mastery.katana.level==7,"old saves gain the greatsword")
+	# A save from before the three weapons and two bosses, with things in it.
+	old = P.fresh()
+	for id in ["great","sickle","knuckle"]:
+		old.items.erase(id)
+		old.mastery.erase(id)
+	for id in old.materials.keys():
+		if id.begins_with("orgon") or id.begins_with("serin"): old.materials.erase(id)
+	old.materials.steel = 41
+	old.materials.volkar3 = 2
+	old.mastery.bow.level = 9
+	old.items.katana.level = 5
+	old.elements = {"bolt":3}
+	old.worn = ["bolt",""]
+	back = P.checked(JSON.parse_string(JSON.stringify(old)))
+	check(back.materials.steel==41 and back.materials.volkar3==2 and back.mastery.bow.level==9 and back.items.katana.level==5 and back.elements=={"bolt":3} and back.worn==["bolt",""],"an older save keeps all it had")
+	check(["great","sickle","knuckle"].all(func(id): return back.items.has(id) and back.mastery.has(id)) and back.materials.get("serin3",0)==0,"and gains the new weapons")
 
 func hooked(dist=110):
 	var f = arena(5,dist)
@@ -472,6 +490,11 @@ func sickle():
 	hp = f.boss.hp
 	f.step({"light":true})
 	lands(f,"wheel",25,hp)
+	var light = Fight.new(L.TYPES[2].new())
+	light.boss.intro = 0
+	light.weapon.hit_kind = "j1"
+	light.strike(10,0)
+	check(is_equal_approx(light.boss.cfg.hp-light.boss.hp,10*light.weapon.config.might),"the weapon-wide balance reaches the boss (%s)" % (light.boss.cfg.hp-light.boss.hp))
 	# Hold to tie.
 	f = hooked()
 	f.step({"heavy":true,"held":true})

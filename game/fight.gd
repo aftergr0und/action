@@ -161,7 +161,7 @@ func strike(amount, buildup):
 		events.append("milestone")
 	if build:
 		amount *= cast.factor(self)
-	amount *= gear.attack * (1 + conditional())
+	amount *= gear.attack * weapon.config.get("might", 1) * (1 + conditional())
 	if gear.crit and randf() < gear.crit:
 		amount *= 1.5
 		events.append("critical")

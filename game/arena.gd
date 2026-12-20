@@ -466,9 +466,15 @@ func _draw():
 	if training:
 		draw_dummy()
 	else:
-		knight.paint(self,f.b+jitter,g.face,Color(10,10,10) if blink else lit(f.b))
+		# A colossus steps back into the gloom while the player stands before it.
+		var before = g.cfg.height>100 and absf(f.p.x-f.b.x)<g.cfg.width/2+75
+		hero.rim = move_toward(hero.rim,1.0 if before else 0.0,0.1)
+		var gloom = 1-0.2*hero.rim
+		knight.paint(self,f.b+jitter,g.face,Color(10,10,10) if blink else lit(f.b)*Color(gloom,gloom,gloom))
 		for spot in g.get("decoys") if g.get("decoys")!=null else []:
 			knight.paint(self,spot,1 if f.p.x>=spot.x else -1,lit(spot))
+		if hero.rim>0:
+			for k in 5: draw_circle((f.p-Vector2(0,21)).round(),31-k*4,Color(0.03,0.04,0.1,0.17*hero.rim))
 	if ghosts and not dead:
 		var n = 4 if slow else 2
 		for i in range(n,0,-1):
@@ -479,7 +485,7 @@ func _draw():
 		var lift = Vector2.ZERO
 		if w.move=="d5":
 			lift.y = -roundf(14*sin(PI*minf(1,w.age/(w.stats.wind+w.stats.active))))
-		hero.paint(self,f.p+lift,face,Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else lit(f.p),f.dodge_grade()>0)
+		hero.paint(self,f.p+lift,face,Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else lit(f.p)*Color(1+0.22*hero.rim,1+0.22*hero.rim,1+0.22*hero.rim),f.dodge_grade()>0)
 	if dead<60:
 		fx.front(self)
 	if (w.charging or w.stance_until>f.time) and not result and not w.config.has("id"):

@@ -153,7 +153,8 @@ static func clocktower(c,f):
 		Cog.cog(c,Vector2(k[0]+near,k[1]),k[2]+2,k[3],turn*4*k[4],Color("231f2a"),0)
 		Cog.cog(c,Vector2(k[0]+near,k[1]),k[2],k[3],turn*4*k[4],Color("5b4a41"),0.3)
 		c.draw_arc(Vector2(k[0]+near,k[1]),k[2]*0.6,0,TAU,24,Color("403431"),3)
-	c.tile(0,36,480,195,Color("2a2836",0.3))
+	# Cold dusk lies over the far wall, so warm brass stands off it.
+	c.tile(0,36,480,195,Color("1b2740",0.56))
 	# Beams carry the ceiling wheels the chain sickle can hook.
 	c.tile(-10,36,500,9,Color("2b2530"))
 	c.tile(-10,44,500,2,Color("5b4a41"))

@@ -17,7 +17,7 @@ const CLOTH = {
 	"garon":[[Color("5d4a48"),Color("8f7468"),Color("c2a58c")],[Color("3b3238"),Color("574748"),Color("75605a")]],
 	"iella":[[Color("3a2d55"),Color("5f4b82"),Color("9480b5")],[Color("241c36"),Color("3a2d55"),Color("54437a")]],
 	"volkar":[[Color("2c3a4c"),Color("52667a"),Color("a3b4c0")],[Color("1f2838"),Color("34435a"),Color("4b5d74")]],
-	"orgon":[[Color("6b4a2c"),Color("b1823f"),Color("eac27c")],[Color("3d2f2b"),Color("6d4f30"),Color("96703f")]],
+	"orgon":[[Color("2c5a57"),Color("4f9a8c"),Color("a4e0c8")],[Color("3d2f2b"),Color("6d4f30"),Color("96703f")]],
 	"serin":[[Color("5f6da6"),Color("a9b9e6"),Color("eef4ff")],[Color("2f2c58"),Color("4a4785"),Color("7a78bd")]]}
 const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e"),"serin":Color("cfe0ff")}
 var wear := {}
@@ -33,6 +33,8 @@ var scale_factor: float
 var shape: Dictionary
 var spin := 0.0
 var lag := 0.0
+# A dark edge, drawn while the wearer stands before something huge.
+var rim := 0.0
 var last_tick := -999
 var history := []
 var key := []
@@ -384,10 +386,10 @@ func helmet(head,angle):
 		"orgon":
 			# A boiler dome, a pressure gauge over the eye and a small chimney.
 			tube(at.call(-4,-5),at.call(-6,-12),[1.5,2.0],INK,1)
-			tube(at.call(-4,-5),at.call(-6,-12),[1.5,2.0],Color("8a6239"))
+			tube(at.call(-4,-5),at.call(-6,-12),[1.5,2.0],Color("3f8579"))
 			tube(at.call(-3,-2),at.call(2,-3),[4.5,4.5],INK,1)
-			tube(at.call(-3,-2),at.call(2,-3),[4.5,4.5],Color("8a6239"))
-			tube(at.call(-2,-4),at.call(2,-5),[2.5,2.0],Color("d9ab5f"))
+			tube(at.call(-3,-2),at.call(2,-3),[4.5,4.5],Color("3f8579"))
+			tube(at.call(-2,-4),at.call(2,-5),[2.5,2.0],Color("a4e0c8"))
 			stroke(at.call(-6,0),at.call(5,0),0,Color("4a352c"))
 			disc(at.call(4,-1),2.5,INK)
 			disc(at.call(4,-1),1.5,Color("ffe2a8"))
@@ -463,9 +465,9 @@ func world(pos,face,v):
 
 func paint(canvas,pos,face,tint,outline := false):
 	canvas.draw_set_transform(pos.round(),0,Vector2(face,1))
-	if outline:
+	if outline or rim>0 and tint.a>=1:
 		for d in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
-			canvas.draw_texture(texture,d-ORIGIN,Color(9,9,9))
+			canvas.draw_texture(texture,d-ORIGIN,Color(9,9,9) if outline else Color(0,0,0,rim))
 	var deep = pos.y-canvas.f.cfg.floor
 	if deep>1:
 		# Underground parts stay hidden.

@@ -7,6 +7,7 @@
  "ledges":[[40,126,176],[354,440,176]],
  "lift":{"middle":172,"swing":22,"pace":0.011,"jam_speed":3},
  "hard":{"link":0.65,"chain":3},
+ "easy":{"damage":0.72},
  "normal":{"warning":0.92,"damage":0.82,"gap":0.9},
  "patterns":[
   {"name":"양주먹 내려찍기","phase":1,"weight":5,"gap":118,"favor":{"near":1.4},"beats":["smash"],"variants":[["fist","smash"],["palm","smash"]]},

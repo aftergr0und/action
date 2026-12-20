@@ -1,5 +1,5 @@
 extends SceneTree
-# Frame cost of the busiest scene: the witch's phase-three barrage while the dual blades keep hitting.
+# Frame cost of the busiest scenes: a phase-three pattern while the dual blades keep hitting. -- [boss] [pattern]
 
 const Loadout = preload("res://loadout.gd")
 
@@ -7,7 +7,8 @@ func _init():
 	call_deferred("measure")
 
 func measure():
-	Loadout.boss = 1
+	var args = OS.get_cmdline_user_args()
+	Loadout.boss = int(args[0]) if args else 1
 	Loadout.level = 2
 	Loadout.slot = 2
 	seed(3)
@@ -19,7 +20,7 @@ func measure():
 	g.intro = 0
 	g.phase = 3
 	for item in g.cfg.patterns:
-		if item.name=="등불 축제":
+		if item.name==(args[1] if args.size()>1 else "등불 축제"):
 			g.pattern = item
 	var cpu = []
 	var gpu = []

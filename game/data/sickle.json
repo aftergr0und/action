@@ -1,7 +1,7 @@
 {
  "id":"sickle", "slot":5,
  "calls":{"wheel":"회전 낫 베기","lash":"사슬 연타","plumb":"하강 사슬","recoil":"물러나며 채찍","tempest":"사슬 폭풍","plummet":"갈고리 강하","cage":"사슬 감옥","ricochet":"낫 투척 연쇄"},
- "bonus":0, "guard_scale":1,
+ "might": 0.95, "bonus":0, "guard_scale":1,
  "capacity":100, "heat":7, "evade":15, "rest":100, "longer":0.22, "stronger":0.3,
  "combo":55, "after_roll":16, "cancel":8, "stop":4, "float":0.45,
  "hook":178, "close":26, "taut":66, "hold":11, "follow":40,

@@ -4,6 +4,7 @@
  "limit":120,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
  "pant":120,"long_pant":180,"tired":3,
  "ledges":[],
+ "easy":{"damage":0.88},
  "normal":{"warning":0.9,"damage":0.78,"gap":0.87,"link":0.18},
  "patterns":[
   {"name":"할퀴기","phase":1,"weight":5,"gap":44,"beats":["claw","claw2"],"variants":[["claw","claw2","bite"],["claw","tail"]]},

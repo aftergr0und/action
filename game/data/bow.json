@@ -1,6 +1,6 @@
 {
  "calls":{"retreat":"후퇴 사격","snap":"즉발 사격","scatter":"확산 사격","strafe":"하향 연사","boom":"폭발 화살"},
- "bonus": 0,
+ "might": 1.13, "bonus": 0,
  "capacity": 3,
  "charge": 48,
  "air_charge": 30,

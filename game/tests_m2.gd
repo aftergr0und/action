@@ -12,6 +12,7 @@ func check(ok,label):
 
 func fresh(slot,dist=39):
 	var f = Fight.new(Loadout.TYPES[slot].new())
+	f.weapon.config.might = 1 # the moves own numbers, before the weapon-wide balance
 	f.boss.intro = 0
 	# These checks read base damage; tests_v2.gd covers the combo bonus.
 	f.cfg.combo_bonus = [0,0,0]
