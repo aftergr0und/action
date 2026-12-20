@@ -66,7 +66,7 @@ static func pose(w,f,guarding,moving):
 		if id=="hammer":
 			if f.time-f.roll_at<f.cfg.roll:
 				return [12,14,-7,14,152,3,15,14,1,-14,4]
-			return LIFT[w.level]
+			return lift_pose(w,f,LIFT)
 		var target = SHOTS.sky if w.airborne else SHOTS.pierce
 		return P.mix_pose(base,target,0.35+0.65*(f.time-w.charge_at)/(w.config.air_charge if w.airborne else w.config.charge))
 	if not w.move:
@@ -79,40 +79,54 @@ static func pose(w,f,guarding,moving):
 	var pair
 	if id=="bow":
 		var drawn = SHOTS[w.move]
+		if age<=0:
+			return P.mix_pose(base,drawn,smoothstep(0,1,(w.age+1.0)/(s.wind+1.0)))
+		# A loose string snaps back before the archer lowers the bow.
+		var beat = fposmod(age-1,s.active/float(s.get("hits",1)))
+		var kick = 1.0-smoothstep(0,4,beat) if age<=s.active else 0.0
 		var release = drawn.duplicate()
-		release[5] = -8
-		release[6] -= 8
-		release[1] -= 3
-		release[4] -= 11
-		pair = [drawn,release]
+		release[1] -= 4*kick
+		release[2] -= 3*kick
+		release[4] -= 9*kick
+		release[5] -= 7*kick
+		release[6] += 3*kick
+		return P.mix_pose(release,base,smoothstep(s.active,s.active+s.end,age))
 	elif w.move in PAIRS:
 		pair = PAIRS[w.move]
 	else:
-		pair = [LIFT[w.level],[13-w.level,7+w.level,16+w.level,14,18,11,16,13+w.level,0,-12,0]]
+		pair = [LIFT[w.level],[maxi(12,13-w.level),7+w.level,16+w.level,14,18,11,16,13+w.level,0,-12,0]]
 	var heft = 2 if id=="hammer" else 0
 	var after = pair[2] if pair.size()>2 else []
 	if after: heft = mini(heft,1)
 	if age<=0 and (w.move in ["drop","plunge","crush"] or w.move.begins_with("smash")):
 		# It hangs for a moment, then its own weight pulls it over.
 		return P.chain(pair[0],pair[1],[1.0,0.6,0.0][mini(2,-age)],[0.5,0.2,-0.08][mini(2,-age)],[0.42,0.12,-0.06][mini(2,-age)]) if s.wind>2 else pair[0]
+	if w.move in ["spin","d4","flurry"] and age>0:
+		return spin_pose(w,base,pair[1],s.hits*0.5)
 	if age<=0 or age>s.active:
 		return P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end,heft,false,after)
-	if w.move=="crush":
-		var k = fposmod(t*2,1) if t<1 else 1.0
-		return P.mix_pose(pair[1],pair[0],sin(PI*smoothstep(0.35,1.0,k))) if t<0.5 else pair[1]
-	if id=="hammer" and w.move not in ["h1","h2","uplift"]:
-		return pair[1]
+	if w.move=="crush" and t<0.5:
+		var lift = smoothstep(0.05,0.35,t)*(1-smoothstep(0.35,0.5,t))
+		return P.chain(pair[1],pair[0],0,lift,lift*lift)
+	if id=="hammer" and w.move not in ["h2","uplift"]:
+		var impact = pair[1].duplicate()
+		impact[0] = maxf(11,impact[0]-sin(PI*t)*2)
+		impact[1] += sin(PI*t)*2
+		impact[10] += sin(PI*t)*3
+		return impact
 	var p = P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end,heft,false,after)
 	if w.move=="flow":
 		var beat = fposmod(t*s.hits*0.5,1)
-		return P.mix_pose(pair[0],pair[1],0.5-0.5*cos(TAU*beat))
-	if w.move in ["spin","d4","flurry"]:
-		var angle = TAU*t*s.hits*0.5
-		p[2] = roundi(cos(angle)*17)
-		p[5] = -p[2]
-		p[4] = roundi(rad_to_deg(angle))
-		p[1] = roundi(sin(angle)*6)
+		return P.chain(pair[0],pair[1],1,0.5-0.5*cos(TAU*beat+0.6),0.5-0.5*cos(TAU*beat))
 	return p
+
+# Move through each charge tier without changing the actual release threshold.
+static func lift_pose(w,f,poses):
+	var elapsed = f.time-w.charge_at
+	var stage = w.level
+	if stage==poses.size()-1: return poses[stage]
+	var start = w.config.charge[stage-1] if stage else 0
+	return P.mix_pose(poses[stage],poses[stage+1],smoothstep(start,w.config.charge[stage],elapsed))
 
 # Standing or walking with a weapon; empty while the body does something shared by all weapons.
 static func idle(f,guarding,moving,base,id):
@@ -123,17 +137,34 @@ static func idle(f,guarding,moving,base,id):
 # One swing; "hold" stays cocked until the blow falls.
 static func act(w,base,pair,hold=false,heft=0):
 	if hold and w.age<=w.stats.wind:
-		var left = int(w.stats.wind)-w.age
 		# The body already turns while the blade still lags behind.
-		return P.chain(pair[0],pair[1],[1.0,0.5,0.0][mini(2,left)],[0.35,0.1,-0.1][mini(2,left)],[0.12,-0.04,-0.08][mini(2,left)]) if w.stats.wind>2 else pair[0]
+		if w.stats.wind<=2: return pair[0]
+		var load_ = smoothstep(0,1,w.age/float(w.stats.wind))
+		var p = P.chain(pair[0],pair[1],load_,0.52*load_-0.1,0.24*load_*load_-0.08)
+		p[8] += 4*sin(PI*load_)
+		return p
 	return P.swing(base,pair[0],pair[1],w.age,w.stats.wind,w.stats.active,w.stats.end,heft,false,pair[2] if pair.size()>2 else [])
+
+static func spin_pose(w,rest,base,turns):
+	var age = w.age-w.stats.wind
+	var angle = TAU*turns*minf(1,age/float(w.stats.active))
+	var p = turning(base,angle)
+	if age<=w.stats.active: return p
+	var home = rest.duplicate()
+	home[4] = p[4]+wrapf(rest[4]-p[4],-180,180)
+	return P.settle(p,home,(age-w.stats.active)/maxf(1,w.stats.end),false)
 
 static func turning(base,angle):
 	var p = base.duplicate()
-	p[2] = roundi(cos(angle)*17)
-	p[5] = -p[2]
-	p[4] = roundi(rad_to_deg(angle))
-	p[1] = roundi(sin(angle)*6)
+	p[0] -= 2*absf(sin(angle))
+	p[1] = 7*cos(angle+0.55)
+	p[2] = 18*cos(angle)
+	p[3] = 24-10*sin(angle)
+	p[4] = rad_to_deg(angle)
+	p[5] = -16*cos(angle-0.25)
+	p[6] = 23+9*sin(angle-0.25)
+	p[8] += maxf(0,4*sin(angle))
+	p[10] += maxf(0,-4*sin(angle))
 	return p
 
 static func arc(c,o,r,start,sweep,color,width):

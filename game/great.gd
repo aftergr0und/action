@@ -205,15 +205,22 @@ func tick(f):
 	super.tick(f)
 
 func pose(f,guarding,moving):
-	if f.time<ram_until and charging: return RAM
-	if charging: return Motion.P.walk(f.time,moving,LIFT[level])
+	if f.time<ram_until and charging:
+		var push = 1.0-(ram_until-f.time)/float(config.ram)
+		var p = RAM.duplicate()
+		p[0] -= 2*sin(PI*push)
+		p[1] += 3*sin(PI*push)
+		p[10] = 5*absf(sin(TAU*push))
+		return p
+	if charging: return Motion.P.walk(f.time,moving,Motion.lift_pose(self,f,LIFT))
 	if not move: return Motion.idle(f,guarding,moving,READY,"great")
 	var pair = PAIRS.get(move,[LIFT[level],[13-mini(level,2),9+level,17+level,13,20,11,13,16+level,0,-14,0]])
 	if move=="whirl" and age>stats.wind:
-		return Motion.turning(pair[1],(age-stats.wind)*TAU/12.0)
+		return Motion.spin_pose(self,READY,pair[1],3)
 	if move=="unleash" and age>stats.wind and age<stats.wind+stats.active:
 		var beat = fposmod((age-stats.wind)*3.0/stats.active,1.0)
-		return Motion.P.mix_pose(pair[1],pair[0],smoothstep(0.45,0.95,beat))
+		var lift = smoothstep(0.12,0.72,beat)*(1-smoothstep(0.72,1,beat))
+		return Motion.P.chain(pair[1],pair[0],0,lift,lift*lift)
 	return Motion.act(self,READY,pair,move in ["cleave","skyfall"] or move in SLASHES,1)
 
 func spin_angle(f):

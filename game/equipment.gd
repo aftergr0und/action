@@ -130,8 +130,8 @@ func sword(edge):
 				stroke(q,q,1,INK)
 				stroke(q,q,0,SILVER if i%2 else Color("969da5"))
 			# The loose end is kept spinning; its own pull stretches the chain straight.
-			var turn = Vector2.RIGHT.rotated(last_tick*TAU/26)
-			var lead = off+Vector2(turn.x*(15 if off.x<ORIGIN.x else 11),turn.y*14)
+			var turn = Vector2.RIGHT.rotated(last_tick*TAU/26+orbit*PI)
+			var lead = off+Vector2(turn.x*(15 if off.x<ORIGIN.x else 11),turn.y*14)*(1+orbit*0.85)
 			lead.y = minf(lead.y,ORIGIN.y-4)
 			for i in 7:
 				var q = off.lerp(lead,i/6.0)
@@ -204,7 +204,7 @@ func sword(edge):
 			dagger(grip,edge)
 		"bow":
 			var n = edge.orthogonal()
-			var pull = off if grip.distance_to(off)<39 else grip-edge*12
+			var pull = grip-edge*6 if released else off if grip.distance_to(off)<39 else grip-edge*12
 			for side in [-1,1]:
 				var mid = grip+n*side*10+edge*3
 				var joint = grip+n*side*15
@@ -221,6 +221,7 @@ func sword(edge):
 				disc(mid,2,INK)
 				disc(mid,1,Color("d8e0e7"))
 			tip = grip+edge*9
+			if released: return
 			bone(pull,tip,0,SILVER)
 			spike(tip,tip+edge*5,1.5,Color("aab6c4"))
 			stroke(grip,grip,2,Color("969da5"))

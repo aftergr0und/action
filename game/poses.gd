@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Hip height, lean, grip x/y, blade degrees, off hand x/y, lead and trailing ankle x/lift.
+const Frames = preload("res://attack_frames.gd")
 const REST = [21,1,10,20,-33,7,18,9,0,-8,0]
 const GUARD = [17,3,12,24,-79,9,21,10,0,-9,0]
 const LOW = [15,8,4,17,-196,1,16,13,0,-11,0]
@@ -16,7 +17,7 @@ const MOVES = {
 	"step":[[14,9,-7,17,172,3,16,13,0,-14,0],[14,13,20,20,3,-8,20,15,0,-16,0]],
 	"fall":[[20,7,11,30,82,7,28,12,9,-6,11],[13,10,13,12,58,10,15,14,0,-14,0]],
 	"still":[[19,-2,8,27,-150,0,22,9,0,-8,0],[18,3,4,18,-196,1,17,10,0,-9,0]],
-	"scale":[[19,-8,-9,41,-236,-5,38,9,0,-10,0],[13,13,17,14,24,13,14,16,0,-15,0],[12,16,-2,9,130,-5,10,16,0,-13,0]],
+	"scale":[[19,-8,-12,40,-250,-5,38,9,0,-10,0],[13,13,17,14,24,13,14,16,0,-15,0],[12,16,-2,9,130,-5,10,16,0,-13,0]],
 	"flash":[[14,8,3,14,-189,0,13,13,0,-14,0],[14,12,19,20,-4,-6,12,17,0,-16,0]],
 	"counter":[GUARD,[18,5,16,31,-383,-8,21,11,0,-9,0]]
 }
@@ -82,17 +83,25 @@ const BODY = {
 
 # Where the body stands against its own box, and how far it has turned (one is a full turn).
 static func carry(w):
+	if w.move in Frames.KEYS: return [Frames.sample(w,true),0.0,0.0]
 	var id = w.config.get("id","katana")
-	var own = BODY[id].get(w.move) if w.move else null
-	if own==null: return [0.0,0.0,0.0]
+	if not w.move or w.move in ["fly","swing"]: return [0.0,0.0,0.0]
 	var s = w.stats
-	var lead = maxf(1,minf(5,s.wind))
-	var x = clampf((w.age-s.wind+lead)/(lead+1.0),0,1)
-	var back = smoothstep(0.35,1,clampf((w.age-s.wind-s.active)/maxf(1,s.end),0,1))
+	var own = BODY[id].get(w.move,[0,0,0])
+	var k = w.age-s.wind
+	var load_ = smoothstep(0,1,float(w.age)/maxf(1,s.wind-1))
+	var drive = smoothstep(-minf(2,s.wind),1.0,float(k))
+	var back = smoothstep(0.12,1,(k-s.active)/maxf(1,s.end))
+	var distance = own[0]
+	if id=="bow":
+		drive = smoothstep(0,2,float(k))
+		if distance==0: distance = -4
+	var shift = lerpf(-distance*0.32*load_,distance,drive)
+	var jump = sin(PI*clampf((k+minf(s.wind,5))/(minf(s.wind,5)+3.0),0,1))
 	var turn = 0.0
 	if own[2]>0: turn = smoothstep(0,1,clampf(w.age/(s.wind+1.0),0,1))
 	elif own[2]<0: turn = smoothstep(0,1,clampf((w.age-s.wind-2)/(s.active+s.end*0.35),0,1))
-	return [own[0]*smoothstep(0,1,x)*(1-back),own[1]*sin(PI*clampf((w.age-s.wind+lead)/(lead+3.0),0,1)),fposmod(turn,1.0)]
+	return [shift*(1-back),own[1]*jump,fposmod(turn,1.0)]
 
 # The foot lands first, the body turns over it, the hands and the weapon come last.
 static func chain(a,b,feet,body,hands):
@@ -111,16 +120,28 @@ static func chain(a,b,feet,body,hands):
 static func swing(rest,ready,strike,age,wind,active,end,heft=0,shake=false,after=[]):
 	if age<=wind:
 		var x = float(age)/maxf(1,wind)
-		var coil = beyond(rest,ready,(1-pow(1-x,3))*(1+0.14*x*x))
-		if wind-age<2 and wind>3:
-			# The leading foot is already on its way.
-			for i in [7,9]: coil[i] = roundi(lerpf(coil[i],strike[i],0.5 if wind-age else 1.0))
+		var draw = smoothstep(0,0.65,x)
+		var coil = beyond(rest,ready,draw)
+		if heft and absf(ready[4]-rest[4])>270:
+			coil[4] = ready[4]+wrapf(rest[4]-ready[4],-180,180)*(1-draw)
+		var step = smoothstep(0.48,1,x)
+		if wind>=2:
+			# Plant the lead foot while the weapon is still behind the shoulder.
+			if x>0.85:
+				coil = chain(ready,strike,step,0.42*step,0.19*step)
+			coil[7] = lerpf(rest[7],strike[7],step)
+			coil[8] += (3+heft)*sin(PI*step)
+			coil[0] -= sin(PI*x)*(1.4+heft*0.4)
 		return coil
 	if age<=wind+active:
 		var k = age-wind
 		# Contact comes on the first frame after the wind-up, with the whole arc already behind the blade.
-		var go = [0.0,0.8,1.0] if heft<2 else [0.0,0.62,0.94]
-		if after and k>2: return chain(strike,after,1,run(k-2,active,end),run(k-2,active,end))
+		var go = [0.0,0.92,1.0] if heft==0 else [0.0,0.84,1.0]
+		if after and k>2:
+			var arc = run(k-2,active,end)
+			var follow = chain(strike,after,arc,smoothstep(0,1,arc),arc)
+			follow[10] += sin(PI*arc)*4
+			return follow
 		var arms = go[k] if k<3 else 1.0+0.1*minf(1,(k-2)/4.0)
 		return chain(ready,strike,1,minf(arms+0.3,1.04),arms)
 	var passed = age-wind-active
@@ -147,8 +168,7 @@ static func swing(rest,ready,strike,age,wind,active,end,heft=0,shake=false,after
 	else:
 		done[4] = roundi(rest[4]+wrapf(done[4]-rest[4],-180,180))
 	var z = (y-hold)/(1-hold)
-	var p = beyond(done,rest,smoothstep(0,1,z) if heft<2 else z*z*(3-2*z)*z+z*(1-z)*0.4)
-	return p
+	return settle(done,rest,z,shake)
 
 # Share of the follow-through: fast at first, then the weight runs out.
 static func run(k,active,end):
@@ -156,6 +176,9 @@ static func run(k,active,end):
 
 static func settle(from,rest,z,shake):
 	var p = beyond(from,rest,smoothstep(0,1,z))
+	p[0] = lerpf(from[0],rest[0],smoothstep(0,0.85,z))
+	p[1] = lerpf(from[1],rest[1],smoothstep(0,0.9,z))
+	p[8] += 2*sin(PI*z)
 	if shake:
 		# Shake the blade clean before it returns to guard.
 		var flick = sin(PI*clampf((z-0.15)/0.5,0,1))
@@ -313,7 +336,7 @@ static func hero(f,moving,death,hurt,guarding):
 		if id in [5,9]: released[4] += roundi(age*42)
 		return mix_pose(p,released,smoothstep(0,4,age)*(1-smoothstep(span-6,span,age)))
 	var w = f.weapon
-	if w.config.has("id") or death or hurt or f.miss_until>f.time or w.charging or w.stance_until>f.time or w.sheathed() or f.drink_until or (not f.grounded and not w.move) or f.time-f.roll_at<f.cfg.roll:
+	if w.move in Frames.KEYS or w.config.has("id") or death or hurt or f.miss_until>f.time or w.charging or w.stance_until>f.time or w.sheathed() or f.drink_until or (not f.grounded and not w.move) or f.time-f.roll_at<f.cfg.roll:
 		return p
 	p = p.duplicate()
 	var a = deg_to_rad(p[4])
@@ -330,8 +353,16 @@ static func stance(f,moving,death,hurt,guarding):
 		return mix_pose(REST,[16,-10,2,34,-114,-15,21,10,0,-6,3],ceil(hurt/4.0)/3)
 	if f.miss_until > t:
 		return mix_pose(REST,[15,12,14,9,52,-2,27,14,0,-5,4],ceil((f.miss_until-t)/6.0)/4)
+	if w.move in Frames.KEYS: return Frames.sample(w)
 	var special = w.pose(f,guarding,moving)
 	if special:
+		if w.move and w.config.get("id")=="sickle" and not w.thrown and f.grounded:
+			# Allow for the hook extending below the handle during low sweeps.
+			var axis = Vector2.RIGHT.rotated(deg_to_rad(special[4]))
+			var depth = maxf(28*axis.y+12*axis.x,18*axis.y+26*axis.x)
+			if depth>special[3]*1.45:
+				special = special.duplicate()
+				special[3] = ceilf(depth/1.45)
 		return special
 	if t-f.roll_at < f.cfg.roll:
 		var i = floori(6*(t-f.roll_at)/f.cfg.roll)
@@ -349,9 +380,18 @@ static func stance(f,moving,death,hurt,guarding):
 		var s = w.stats
 		var age = w.age-s.wind
 		# Draw cuts leave the sheath in a single frame.
-		if w.move=="fall" and not f.grounded: return pair[0]
+		if w.move=="fall" and not f.grounded:
+			var dive = pair[0].duplicate()
+			dive[1] += clampf(f.vy/100,-3,4)
+			dive[4] -= dive[1]
+			return dive
 		if age<=0 and (pair[0]==LOW or w.move=="counter"):
-			return pair[0]
+			var windup = smoothstep(0,1,float(w.age)/maxf(1,s.wind))
+			var held = pair[0].duplicate()
+			held[0] -= 2*windup
+			held[1] -= 4*windup
+			held[7] += 3*windup
+			return held
 		if age>0 and age<=s.active and (w.move in ["flash","still"] or pair[0]==LOW and age<3):
 			return pair[1]
 		return swing(REST,pair[0],pair[1],w.age,s.wind,s.active,s.end,0,true,pair[2] if pair.size()>2 else [])

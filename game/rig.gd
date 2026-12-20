@@ -39,6 +39,9 @@ var rim := 0.0
 var last_tick := -999
 var history := []
 var walking := false
+var project_cut := false
+var released := false
+var orbit := 0.0
 var key := []
 var joints := []
 # Extra swing of scarf or cape, in pixels.
@@ -322,6 +325,23 @@ func shoulders(p,neck,hip,across):
 func length():
 	return {"hammer":40,"dual":27,"great":72,"sickle":34,"knuckle":8,"bow":12}.get(get("id"),42)
 
+func attack_motion(w,go):
+	project_cut = false
+	released = false
+	orbit = 0.0
+	if not w.move or w.move in ["fly","swing"]: return
+	var k = w.age-w.stats.wind
+	var kind = w.config.get("id","katana")
+	project_cut = kind in ["katana","great"] and k>0 and k<=w.stats.active+w.stats.end*0.6
+	if kind=="bow":
+		var cycle = w.stats.active/float(w.stats.get("hits",1))
+		released = k>0 and k<=w.stats.active+w.stats.end*0.6
+		if k<=w.stats.active and w.stats.get("hits",1)>1:
+			released = released and fposmod(k-1,cycle)<cycle*0.7
+	if kind=="sickle":
+		orbit = sin(PI*clampf((k+3.0)/(w.stats.active+7),0,1))
+	sway += Vector2(-minf(8,go[0]*0.5),-3*sin(PI*clampf((k+2.0)/9,0,1)))
+
 # A blade that would go into the ground lies along it instead.
 func edge_of(p,hand):
 	var edge = Vector2.RIGHT.rotated(deg_to_rad(p[4])+spin)
@@ -334,6 +354,7 @@ func edge_of(p,hand):
 			clearance += 5
 		var limit = clampf((ORIGIN.y-hand.y-clearance)/span,0,1)
 		if edge.y>limit:
+			if project_cut and p[4]>0: return Vector2(edge.x,limit)
 			edge = Vector2(sqrt(1-limit*limit)*signf(edge.x),limit)
 	return edge
 
@@ -360,7 +381,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 			history.pop_back()
 		lag = history.back()+roundf(2*sin((t-2)*0.27))
 		last_tick = t
-	var next = [t if get("id")=="sickle" else 0,p,spin,drink,short_blade,sheathed,lag,reach,sway,bare,walking]
+	var next = [t if get("id")=="sickle" else 0,p,spin,drink,short_blade,sheathed,lag,reach,sway,bare,walking,project_cut,released,orbit]
 	if key == next:
 		return
 	key = next

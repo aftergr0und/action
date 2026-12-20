@@ -454,6 +454,8 @@ func _draw():
 	settle()
 	var go = Pose.carry(w) if not result and not hurt else [0.0,0.0,0.0]
 	var stance_ = blend("hero",Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),[w.move,w.charging,f.guard>=0,guarding>0,hurt>0,f.grounded,f.time-f.roll_at<f.cfg.roll,f.drink_until>0,f.miss_until>f.time,w.stance_until>f.time,walking],0.3 if hurt else 0.52)
+	hero.sway = swing_of[0].round()
+	hero.attack_motion(w,go)
 	hero.bake(stance_,f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),0)
 	fx.follow(self,stance_,go,spin)
 	knight.bare = g.get("unarmed")==true
@@ -585,7 +587,6 @@ func settle():
 		goal = goal.clamp(Vector2(-11,-9),Vector2(9,9))
 		spring[who] = (spring[who]+(goal-swing_of[who])*0.2)*0.8
 		swing_of[who] += spring[who]
-	hero.sway = swing_of[0].round()
 	boss_sway = swing_of[1]
 	knight.sway = swing_of[1].round()
 

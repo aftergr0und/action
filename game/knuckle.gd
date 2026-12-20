@@ -160,20 +160,31 @@ func pose(f,guarding,moving):
 		# Ducks under the blow instead of rolling.
 		var x = (f.time-f.roll_at)/float(f.cfg.roll)
 		return Motion.P.mix_pose(READY,WEAVE,sin(PI*pow(x,0.7)))
-	if charging: return Motion.P.walk(f.time,moving,LIFT[level],"knuckle" if not moving else "")
+	if charging:
+		var coil = Motion.P.mix_pose(LIFT[0],LIFT[1],smoothstep(0,config.charge,f.time-charge_at))
+		return Motion.P.walk(f.time,moving,coil,"knuckle" if not moving else "")
 	if not move: return Motion.idle(f,guarding,moving,READY,"knuckle")
 	if move in FLURRIES and age>stats.wind and age<stats.wind+stats.active:
 		# Left and right by turns.
 		var p = PAIRS[move][1].duplicate()
-		var beat = (age-stats.wind)*float(stats.hits)/stats.active
-		var reach = sin(PI*fposmod(beat,1.0))
+		var beat = (age-stats.wind-1)*float(stats.hits)/stats.active
+		var reach = 1.0-smoothstep(0.05,0.85,fposmod(beat,1.0))
 		var near = int(beat)%2==0
+		p[0] -= 1.5*reach
+		p[1] += 3*cos(PI*beat+0.45)
+		p[10] += 3*reach
 		p[2] = roundi(lerpf(8,p[2],reach if near else 0.0))
 		p[5] = roundi(lerpf(7,29,0.0 if near else reach))
 		p[3] += [0,4,-4,2][int(beat)%4]
 		p[6] += [3,0,-3,4][int(beat)%4]
 		return p
-	return Motion.act(self,READY,PAIRS[move],move=="dunk")
+	var strike = Motion.act(self,READY,PAIRS[move],move=="dunk")
+	if move in ["p2","p3","iron","blow","finish","cjab","cblow","release"]:
+		var guard = smoothstep(0,1,age/maxf(1,stats.wind))*(1-smoothstep(stats.wind+stats.active,stats.wind+stats.active+stats.end,age))
+		var hand = 2 if move=="p2" else 5
+		strike[hand] = lerpf(strike[hand],strike[1]+4,guard)
+		strike[hand+1] = lerpf(strike[hand+1],strike[0]+14,guard)
+	return strike
 
 func spin_angle(f):
 	if move=="dragon" and age>stats.wind: return 0.0

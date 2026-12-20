@@ -151,7 +151,9 @@ func follow(a,pose,go,spin):
 	if not EDGE.has(id) or not w.move or w.sheathed() or spin or before.size()!=pose.size() or w.get("thrown")==true: return
 	var s = w.stats
 	# Heavy heads start to fall just before they strike.
-	if w.age<=s.wind-(2 if id in ["hammer","great"] and pose[4]-before[4]>20 else 0) or w.age>s.wind+s.active+s.end*0.4: return
+	var lead = 2 if id in ["hammer","great"] and pose[4]-before[4]>20 else 0
+	if id in ["katana","dual","sickle"] and pose[4]>before[4]: lead = 1
+	if w.age<=s.wind-lead or w.age>s.wind+s.active+s.end*0.4: return
 	var turn = absf(pose[4]-before[4])
 	var to = go[2] if go[2]>=was[2] else 1.0
 	if turn<3 and absf(to-was[2])<0.02 and id!="knuckle": return

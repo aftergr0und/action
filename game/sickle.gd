@@ -303,10 +303,21 @@ func attack(f):
 
 # --- View.
 func pose(f,guarding,moving):
-	if move=="swing": return HANG
-	if move=="fly": return FLY
+	if move=="swing":
+		var hang = HANG.duplicate()
+		hang[7] += sin(angle)*7
+		hang[10] += absf(sin(angle))*5
+		return hang
+	if move=="fly":
+		var pull = FLY.duplicate()
+		pull[1] -= 4*smoothstep(0,8,flown)
+		pull[10] += 4*sin(flown*0.4)
+		return pull
 	if not move:
 		var base = READY.duplicate()
+		var since = f.time-(bind_ready-config.bind_cooldown)
+		if bind_ready>0 and since<10 and f.grounded and not guarding:
+			return Motion.P.mix_pose([14,-7,-9,23,-125,5,21,14,0,-11,0],READY,smoothstep(0,10,since))
 		if hook:
 			base[2] = 18
 			base[3] = 29
@@ -314,14 +325,16 @@ func pose(f,guarding,moving):
 		return Motion.idle(f,guarding,moving,base,"sickle")
 	if move=="plummet" and age==0: return PAIRS.plummet[0]
 	var pair = PAIRS[move]
-	if move in ["wheel","tempest"] and age>stats.wind and age<stats.wind+stats.active:
-		if move=="wheel": return Motion.turning(pair[1],(age-stats.wind)*TAU/9.0)
+	if move=="wheel" and age>stats.wind: return Motion.spin_pose(self,READY,pair[1],2)
+	if move=="tempest" and age>stats.wind and age<stats.wind+stats.active:
 		var p = pair[1].duplicate()
-		p[2] += roundi(cos(age*0.9)*5)
+		p[1] += 3*sin(age*0.9+0.5)
+		p[2] += roundi(cos(age*0.9)*8)
 		p[3] -= absi(roundi(sin(age*0.9)*4))
 		return p
 	if move=="lash" and age>stats.wind and age<stats.wind+stats.active:
-		return Motion.P.mix_pose(pair[0],pair[1],0.5+0.5*sin((age-stats.wind)*TAU*stats.hits/stats.active))
+		var beat = (age-stats.wind-1)*TAU*stats.hits/stats.active
+		return Motion.P.chain(pair[0],pair[1],1,0.5+0.5*cos(beat+0.5),0.5+0.5*cos(beat))
 	return Motion.act(self,READY,pair,move in ["plumb"])
 
 func spin_angle(f):

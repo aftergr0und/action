@@ -284,7 +284,36 @@ func weapon_walks():
 			for i in p.size():
 				check(is_equal_approx(float(p[i]),float(next[i])),id+" walk loops "+str(t)+" joint "+str(i))
 
+func weapon_attacks():
+	for type in preload("res://loadout.gd").TYPES:
+		var w = type.new()
+		var f = preload("res://fight.gd").new(w)
+		var rig = w.create_rig()
+		for move in w.config.moves:
+			# Ram and yank are hit events on the charge and tether, not standalone moves.
+			if move in ["ram","yank"]: continue
+			w.start(f,move)
+			var s = w.stats
+			var total = int(s.wind+s.active+s.end)
+			var first = []
+			var changed = false
+			for age in total:
+				w.age = age
+				f.time = 100+age
+				var p = Pose.hero(f,false,0,0,false)
+				if not age: first = p
+				if p!=first: changed = true
+				check(p.size()==11 and p.all(func(x): return is_finite(x)),move+" valid pose "+str(age))
+				if age in [s.wind,s.wind+1,total-1]:
+					rig.sway = Vector2.ZERO
+					rig.attack_motion(w,Pose.carry(w))
+					rig.bake(p,f.time,w.spin_angle(f),false,false,w.sheathed())
+					check(rig.joints.size()==4 and rig.page.get_used_rect().has_area(),move+" draws")
+			check(changed,move+" moves")
+			w.cancel()
+
 func run():
+	weapon_attacks()
 	weapon_walks()
 	anatomy()
 	arcs()
