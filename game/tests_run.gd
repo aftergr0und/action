@@ -18,5 +18,12 @@ func _init():
 		assert(r.enter(7,null))
 		r.loot = {"steel":10}
 		assert(r.earned(false).steel==6 and r.earned(true).steel==10)
+	for i in 15:
+		var mob = preload("res://mob.gd").new(i/5,i%5,"normal")
+		var f = preload("res://fight.gd").new(preload("res://katana.gd").new(),mob)
+		for frame in 600:
+			f.hp = f.max_hp
+			f.step()
+		assert(mob.finish>0,str(i))
 	print("Run checks passed")
 	quit()

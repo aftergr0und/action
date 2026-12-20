@@ -710,7 +710,8 @@ func hud():
 	bar(280,15,194,6,boss.hp/boss.cfg.hp,RUST,drain_boss/boss.cfg.hp)
 	for mark in boss.phases:
 		overlay.draw_rect(Rect2(280+roundf(194*mark),15,1,6),INK)
-	bar(280,25,194,5,boss.meter/boss.limit,Color.WHITE if boss.stun and f.time%10 < 5 else GOLD)
+	if boss.get('kind')==null or boss.kind%5>=3:
+		bar(280,25,194,5,boss.meter/boss.limit,Color.WHITE if boss.stun and f.time%10 < 5 else GOLD)
 	if not w.config.has("id") and w.ready_at > f.time:
 		label(134,31,"KQ %.1f" % ((w.ready_at-f.time)/60.0))
 
