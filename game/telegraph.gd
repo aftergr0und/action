@@ -317,6 +317,9 @@ static func shot(canvas,item,tick):
 			FX.cog(canvas,at,r+2,9,turn,dark)
 			FX.cog(canvas,at,r,9,turn,c)
 			FX.cog(canvas,at,r*0.62,9,-turn,c.lerp(Color.WHITE,0.5),0.4)
+		"dune","acid","stone":
+			preload("res://karsha_fx.gd").flying(canvas,item,tick,c)
+			if kind=="yellow": star(canvas,at+Vector2(r+2,-r-2),Color.WHITE,4+int(tick/5.0)%3)
 		"moon": preload("res://serin_fx.gd").flying(canvas,at,v,item.rect.size.y,tick,c)
 		"petal":
 			var spin_ = tick*0.13+at.x

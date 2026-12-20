@@ -67,6 +67,8 @@ func threats(f):
 # Nearest x that no ground hazard covers; also pulls out of the vortex.
 func refuge(f):
 	var g = f.boss
+	var bait = g.lure(f)
+	if bait!=null: return bait if absf(bait-f.p.x)>4 else null
 	if g.id=="drain":
 		return f.p.x+(120 if f.p.x>=f.b.x else -120)
 	var bad = []

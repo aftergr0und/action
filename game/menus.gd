@@ -14,7 +14,7 @@ const DIM = Color("a3a6bd")
 const SKY = Color("8fc1d8")
 const CARD = Rect2(208,37,260,184)
 const ROWS = 8
-const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e"),"serin":Color("b9c8ff")}
+const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e"),"karsha":Color("e8a06a"),"serin":Color("b9c8ff")}
 const GOLD = Color("fbb954")
 const UP = Color("8fd68a")
 const DOWN = Color("ef7a6d")
@@ -416,7 +416,7 @@ func anvil(id):
 
 # --- Drawing. Every clickable place is registered while it is drawn.
 static func icon(o,id,at,r=5):
-	var base = {"steel":Color("a7b4bd"),"garon":Color("b7714a"),"iella":Color("9a86b8"),"volkar":Color("7fb3bf"),"orgon":Color("c9974a"),"serin":Color("8f9fe0")}[id.rstrip("123")]
+	var base = {"steel":Color("a7b4bd"),"garon":Color("b7714a"),"iella":Color("9a86b8"),"volkar":Color("7fb3bf"),"orgon":Color("c9974a"),"karsha":Color("c07a4e"),"serin":Color("8f9fe0")}[id.rstrip("123")]
 	match int(P.G.materials[id].grade):
 		0:
 			o.draw_colored_polygon(PackedVector2Array([at+Vector2(-r,r-1),at+Vector2(-1,-r),at+Vector2(r,-1),at+Vector2(2,r)]),INK)
@@ -1054,9 +1054,7 @@ func door(o):
 		var over = hot(rect,"tab",i)
 		o.draw_rect(rect,GOLD if i==tab else (PALE if over else INK))
 		o.draw_rect(rect.grow(-2),Color("6b7c8c") if not shut else Color("3b3a50"))
-		c.portrait(i,Vector2(x+half,133),shut,half*2-4)
-		o.draw_rect(Rect2(x+2,132,half*2-4,15),Color(INK,0.85))
-		middle(x+half,144,L.BOSS_NAMES[i].split(" ")[-1],GOLD if i==tab else PALE)
+		c.portrait(i,Vector2(x+half,146),shut,half*2-4)
 		if shut:
 			Glyph.paint(o,"lock",Vector2(x+half,88),GOLD,3)
 	var boss = P.G.bosses[tab]

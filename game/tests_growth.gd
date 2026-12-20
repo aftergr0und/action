@@ -449,6 +449,15 @@ func great():
 	old.records = {"volkar":{"normal":{"clears":1,"grade":"B","time":90.0}}}
 	P.data = P.checked(JSON.parse_string(JSON.stringify(old)))
 	check(P.open("orgon") and not P.open("serin"),"who beat Volkar before Orgon existed finds his door open")
+	old.version = 1
+	old.records.orgon = {"easy":{"clears":1,"grade":"B","time":90.0}}
+	P.data = P.checked(JSON.parse_string(JSON.stringify(old)))
+	check(P.open("karsha") and P.open("serin"),"who had Serin open finds every new door open")
+	P.data = P.checked(JSON.parse_string(JSON.stringify(P.data)))
+	check(P.open("serin"),"and it stays so after saving")
+	old.version = 2
+	P.data = P.checked(JSON.parse_string(JSON.stringify(old)))
+	check(P.open("karsha") and not P.open("serin"),"new saves open them one by one")
 	P.data = mine
 
 func hooked(dist=110):

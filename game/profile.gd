@@ -15,7 +15,7 @@ static func fresh():
 	var mastery = {}
 	for type in G.weapons:
 		mastery[type] = {"level":1,"xp":0,"ranks":[0,0,0,0,0,0,0,0],"active":-1}
-	return {"version":1,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{},"mastery":mastery,"elements":{},"worn":["",""],"new":[]}
+	return {"version":2,"veteran":false,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{},"mastery":mastery,"elements":{},"worn":["",""],"new":[]}
 
 # --- Items. A weapon is "katana" or "katana_garon", armour is "garon_helm".
 static func info(id):
@@ -380,7 +380,8 @@ static func record(boss,level):
 
 static func open(boss,level="easy"):
 	var place = G.bosses.find(boss)
-	if place>0 and data.records.get(G.bosses[place-1],{}).is_empty():
+	if place>G.bosses.find("orgon") and data.veteran: pass
+	elif place>0 and data.records.get(G.bosses[place-1],{}).is_empty():
 		return false
 	return level!="hard" or not record(boss,"normal").is_empty()
 
@@ -494,6 +495,8 @@ static func checked(raw):
 				var r = raw.records[boss][level]
 				if level in G.levels and r is Dictionary and r.get("time") is float and G.bonus.has(r.get("grade")):
 					out.records[boss][level] = {"clears":maxi(1,whole(r.get("clears"))),"time":r.time,"grade":r.grade}
+	# Who beat Orgon before the desert and the theatre existed had Serin open: all doors stay open.
+	out.veteran = raw.get("veteran") is bool and raw.veteran or whole(raw.get("version"))<2 and not out.records.get("orgon",{}).is_empty()
 	for type in part.call("mastery"):
 		var m = raw.mastery[type]
 		if G.weapons.has(type) and m is Dictionary and m.get("ranks") is Array:

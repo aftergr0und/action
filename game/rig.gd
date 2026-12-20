@@ -18,8 +18,9 @@ const CLOTH = {
 	"iella":[[Color("3a2d55"),Color("5f4b82"),Color("9480b5")],[Color("241c36"),Color("3a2d55"),Color("54437a")]],
 	"volkar":[[Color("2c3a4c"),Color("52667a"),Color("a3b4c0")],[Color("1f2838"),Color("34435a"),Color("4b5d74")]],
 	"orgon":[[Color("2c5a57"),Color("4f9a8c"),Color("a4e0c8")],[Color("3d2f2b"),Color("6d4f30"),Color("96703f")]],
+	"karsha":[[Color("6d4632"),Color("b98250"),Color("efc98a")],[Color("4d2c33"),Color("7c4040"),Color("a8625a")]],
 	"serin":[[Color("5f6da6"),Color("a9b9e6"),Color("eef4ff")],[Color("2f2c58"),Color("4a4785"),Color("7a78bd")]]}
-const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e"),"serin":Color("cfe0ff")}
+const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e"),"karsha":Color("ffc07a"),"serin":Color("cfe0ff")}
 const PUMPS = ["dual","knuckle","sickle","bow"]
 var wear := {}
 static var discs := {}
@@ -542,6 +543,13 @@ func helmet(head,angle):
 			stroke(at.call(-6,0),at.call(5,0),0,Color("4a352c"))
 			disc(at.call(4,-1),2.5,INK)
 			disc(at.call(4,-1),1.5,Color("ffe2a8"))
+		"karsha":
+			# A shell hood with a ring of teeth along the brow.
+			tube(at.call(-4,-1),at.call(3,-3),[5.0,4.0],INK,1)
+			tube(at.call(-4,-1),at.call(3,-3),[5.0,4.0],Color("94643f"))
+			tube(at.call(-4,-4),at.call(2,-5),[2.5,2.0],Color("cf9a5c"))
+			for x in [-7,-3,1]: spike(at.call(x,-5),at.call(x-4,-12),2.0,Color("f7dc9e"))
+			for x in [0,3,6]: spike(at.call(x,-2),at.call(x+1,3),1.5,Color("e6d8b8"))
 		"serin":
 			# A long pin with a silver moon, and a veil falling behind.
 			tube(at.call(-4,-3),at.call(-10-lag*0.4,9),[2.5,1.5],INK,1)
@@ -571,6 +579,9 @@ func charm(hip):
 			for i in 6: disc(at+Vector2(0,2)+Vector2.RIGHT.rotated(i*TAU/6+spin)*3.5,1.0,Color("c39350"))
 			disc(at+Vector2(0,2),3.0,Color("c39350"))
 			disc(at+Vector2(0,2),1.0,INK)
+		"karsha":
+			spike(at,at+Vector2(-2-lag*0.3,11),3.0,Color("e6d8b8"))
+			disc(at,2.0,Color("cf9a5c"))
 		"serin":
 			stroke(at,at+Vector2(-1-lag*0.3,10),1,INK)
 			stroke(at,at+Vector2(-1-lag*0.3,10),0,Color("f4a9c8"))

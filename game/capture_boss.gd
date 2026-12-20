@@ -1,10 +1,10 @@
 extends "res://capture_m4.gd"
-# The newer bosses: rest, phase change, third phase, opening, fall; then their gear and doors. BOSS=3|4
+# The newer bosses: rest, phase change, third phase, opening, fall; then their gear and doors. BOSS=3..6
 
 func capture():
 	var n = int(OS.get_environment("BOSS"))
 	var id = P.G.bosses[n]
-	path = ProjectSettings.globalize_path("res://../docs/reports/media/N%d/" % (n+1))
+	path = ProjectSettings.globalize_path("res://.godot/shots/boss%d/" % n)
 	DirAccess.make_dir_recursive_absolute(path)
 	P.path = "user://capture.json"
 	S.path = "user://capture_settings.json"
@@ -22,7 +22,7 @@ func capture():
 	current_scene.f.p.x = 100
 	for i in 30: current_scene.walk({})
 	await shot("hub")
-	for s in [["door",n,1],["forge",0,P.G.weapons.size()*(n+1)],["forge",1,n*3],["altar",1,n*2]]:
+	for s in [["door",n,1],["forge",0,n+1],["forge",1,n+1]]:
 		var m = current_scene.Menus.new(current_scene,s[0])
 		m.tab = s[1]
 		m.row = s[2]

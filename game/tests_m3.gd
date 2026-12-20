@@ -303,6 +303,70 @@ func orgon():
 	f.receive(f.boss.cfg.beats.smash)
 	check(is_equal_approx(100-f.hp,21*f.boss.mod.damage*0.6) and f.plate_until==0,"a heavy hit shields the next blow, once")
 
+# She follows the player below the sand; a pillar in the way stops her.
+func karsha():
+	var f = fight(4)
+	f.boss.phase = 2
+	f.boss.pattern = {"name":"x","phase":1,"gap":60,"beats":["burst"]}
+	f.p.x = 106
+	var hidden = false
+	var hp = f.boss.hp
+	for i in 200:
+		f.hp = 100
+		if f.boss.under():
+			hidden = true
+			check(not f.strike_box(Rect2(0,f.cfg.floor-110,480,110),50,5) and f.boss.hp==hp,"nothing reaches her below")
+		if f.boss.warn and f.boss.locked(): f.step({"right":true})
+		else: f.step()
+		if f.boss.stun: break
+	check(hidden and f.boss.dazed and f.boss.stun>=178 and f.boss.pillars[0].hp==2,"lured into the pillar: three seconds flat")
+	check(f.hits==0,"whoever walks away is not hit")
+	f.weapon.hit_kind = "j1"
+	f.combo = 0
+	hp = f.boss.hp
+	f.strike(100,5)
+	check(is_equal_approx(hp-f.boss.hp,200),"double damage while she lies there")
+	f.boss.kept[0] = 31.0
+	f.boss.gap = 9999
+	for i in 182:
+		f.hp = 100
+		f.step()
+	check(not f.boss.stun and is_equal_approx(f.boss.meter,31) and f.boss.limit==f.boss.cfg.limit,"her balance is as before")
+	for n in 2:
+		f.boss.id = "burst"
+		f.boss.beat = f.boss.cfg.beats.burst
+		f.boss.target = 100
+		check(f.boss.smash(f),"the pillar takes three blows")
+	f.boss.id = "burst"
+	f.boss.beat = f.boss.cfg.beats.burst
+	f.boss.target = 100
+	check(f.boss.pillars[0].hp==0 and f.boss.pits==[104.0] and not f.boss.smash(f),"then only loose sand is left")
+	f.boss.reset_attack(f)
+	f.boss.stun = 0
+	f.boss.gap = 9999
+	var pace_ = func(x):
+		f.p.x = x
+		f.step()
+		var from = f.p.x
+		for i in 4: f.step({"right":true})
+		return f.p.x-from
+	check(pace_.call(95.0)<pace_.call(300.0)*0.8,"which slows the feet")
+	f = fight(4)
+	f.boss.pattern = {"name":"x","phase":1,"gap":60,"beats":["pit","jaws"]}
+	f.p.x = 60
+	until(f,func(): return f.time<f.boss.pull_until)
+	var x = f.p.x
+	for i in 10: f.step()
+	check(f.p.x>x+8,"the pit pulls to the middle")
+	f = fight(4,"hard")
+	f.boss.phase = 3
+	f.boss.gap = 9999
+	f.p.x = 240
+	for i in 3: f.step()
+	x = f.p.x
+	for i in 30: f.step()
+	check(absf(f.p.x-x)>8,"in the third phase the whole floor runs")
+
 # What a person needs: time to read every attack, and time to hit back after it.
 func pace():
 	for boss in Loadout.BOSSES.size():
@@ -354,7 +418,7 @@ func pace():
 func serin():
 	# The duel: "good" lists which of the six are parried perfectly.
 	var duel = func(good,resist=1.0,before=0.0):
-		var f = fight(4)
+		var f = fight(Loadout.BOSSES.size()-1)
 		use(f,"검무 결투")
 		f.boss.meter = before
 		f.b.x = f.p.x+55
@@ -384,7 +448,7 @@ func serin():
 	check(late[2] and late[0].boss.steps.size()==6,"on an already strained balance five are enough, but only when the dance ends")
 
 	for i in 20:
-		var f = fight(4)
+		var f = fight(Loadout.BOSSES.size()-1)
 		use(f,"분신 교차")
 		f.boss.pattern = f.boss.pattern.duplicate()
 		f.boss.pattern.beats = ["cross"]
@@ -398,7 +462,7 @@ func serin():
 	var source = FileAccess.get_file_as_string("res://serin.gd")
 	check("T.paint(canvas,\"red\",fake,20" in source,"the false one never turns white")
 
-	var f = fight(4)
+	var f = fight(Loadout.BOSSES.size()-1)
 	use(f,"그림자 베기")
 	f.step()
 	var spot = f.boss.target
@@ -406,7 +470,7 @@ func serin():
 	check(f.b.x==spot and f.boss.warn>9,"she steps out where the shadow lay, before the flash")
 
 	# Moon silk: a perfect parry sharpens the blade and sends a double after it.
-	f = fight(4)
+	f = fight(Loadout.BOSSES.size()-1)
 	f.gear.echo = 18
 	f.gear.moon = 0.1
 	f.b.x = f.p.x+50
@@ -539,13 +603,13 @@ func witch_tricks():
 	check(f.bound_until==0,"a dodge breaks it")
 
 func rigs():
-	for boss in [1,2,4]:
+	for boss in [1,2,Loadout.BOSSES.size()-1]:
 		var f = fight(boss,"hard")
 		var g = f.boss
 		var rig = g.create_rig()
 		var states = [func(): pass,func(): g.stun = 9,func(): g.roar = 9,func(): g.reel = 9]
 		for id in g.cfg.beats:
-			if id not in ["spark","wisp","mirror","throw_back","spring","fullmoon"]:
+			if id not in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile"]:
 				states.append(func():
 					g.id = id
 					g.beat = g.cfg.beats[id]
@@ -599,7 +663,7 @@ func endings():
 
 # Every weapon move and boss beat owns a drawn effect, and particles stay under their cap.
 func effects_cover():
-	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")+FileAccess.get_file_as_string("res://serin_fx.gd")
+	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")+FileAccess.get_file_as_string("res://serin_fx.gd")+FileAccess.get_file_as_string("res://karsha_fx.gd")
 	for slot in range(4,Loadout.TYPES.size()): source += FileAccess.get_file_as_string("res://%s_fx.gd" % preload("res://profile.gd").G.weapons.keys()[slot])
 	for slot in Loadout.TYPES.size():
 		for id in Loadout.TYPES[slot].new().config.moves:
@@ -608,7 +672,7 @@ func effects_cover():
 	for boss in Loadout.BOSSES.size():
 		for id in Loadout.BOSSES[boss].new("hard").cfg.beats:
 			var key = preload("res://poses.gd").attack(id,0) if boss==0 else ("bite" if id in ["bite2","bite3"] else id)
-			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","spring","fullmoon"],"effect for beat "+id)
+			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile"],"effect for beat "+id)
 	var fx = preload("res://fx.gd").new()
 	for i in 50:
 		fx.spray(Vector2.ZERO,Vector2.UP,40,5,1,Color.WHITE)
@@ -625,7 +689,7 @@ func poses_cover():
 		var g = a.f.boss
 		g.intro = 0
 		for id in g.cfg.beats:
-			if id in ["spark","wisp","mirror","throw_back","spring","fullmoon"]:
+			if id in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile"]:
 				continue
 			for warn in [20,0]:
 				g.id = id
@@ -645,6 +709,7 @@ func _init():
 	iella()
 	volkar()
 	orgon()
+	karsha()
 	serin()
 	pace()
 	for id in Loadout.Profile.G.bosses:

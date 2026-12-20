@@ -253,6 +253,17 @@ func advance_frame(held := {}):
 				sound_requested.emit("bell")
 				jolt("medium",Vector2.DOWN)
 				for side in [-1,1]: fx.spray(Vector2(240+side*140,f.cfg.floor),Vector2.UP,10,4,1.2,SILVER,"smoke",22)
+			"pillar":
+				sound_requested.emit("pillar")
+				jolt("strong",Vector2.DOWN)
+				var stone_ = Vector2(f.b.x,f.cfg.floor)
+				fx.spray(stone_-Vector2(0,60),Vector2.UP,40,9,1.6,fx.STONE,"chip",46)
+				fx.spray(stone_,Vector2.UP,16,5,1.4,fx.DUST,"smoke",36)
+			"spike":
+				sound_requested.emit("sand")
+				var foot_ = Vector2(f.b.x,f.cfg.floor)
+				for i in 5: fx.spray(foot_+Vector2((i-2)*8,0),Vector2.UP,6,9-absi(i-2)*2,0.2,Color("e0ab6a") if i%2 else Color("ffe9bd"),"chip",26)
+				fx.ring(foot_,34,Color("ffe9bd"),12,0.3,4)
 			"vent": sound_requested.emit("steam")
 			"core":
 				sound_requested.emit("core")
@@ -471,6 +482,8 @@ func _draw():
 		# Loose parts trail behind: robe and hair, or the tail.
 		if body.has("sway"):
 			body.sway += boss_sway.x*0.9
+		elif body.has("tail") and body.tail is Array:
+			body.tail[2] += boss_sway.y*1.6
 		elif body.has("tail"):
 			body.tail += boss_sway.y*1.6
 	knight.bake(blend("boss",body,[g.id,g.index,body is Dictionary and g.warn>0,g.stun>0,g.reel>0,g.roar>0,g.intro>0,g.get("panting"),g.winded and g.gap>8,marching],0.4 if striking else 0.76),f.time-g.intro,0,false,false)

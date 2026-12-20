@@ -10,7 +10,7 @@ var cast = preload("res://cast.gd").new()
 # Equipment totals; profile.gd fills these from the saved loadout.
 var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
 	"crit":0.0,"counter":0.0,"double":0.0,"air":0.0,"vow":0.0,"guard":0.0,"heal":0,"ember":0,"lantern":0,
-	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0,"echo":0,"moon":0.0}
+	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0,"echo":0,"moon":0.0,"spike":0}
 const SKILLS = ["flash","quake","flurry","rain"]
 var riposte_until := 0
 var leap_until := 0
@@ -21,7 +21,8 @@ var plate_until := 0
 var moon_until := 0
 var echo_at := -1
 var echo_ready := 0
-const OWN = ["reflect","rune","storm","echo"]
+const OWN = ["reflect","rune","storm","echo","spike"]
+var spike_at := 0
 var weapon
 var p := Vector2(cfg.spawn, cfg.floor)
 var b: Vector2:
@@ -162,13 +163,14 @@ func strike(amount, buildup):
 		events.append("milestone")
 	if build:
 		amount *= cast.factor(self)
+	var heavy = buildup >= 4 and weapon.hit_kind not in OWN
 	amount *= gear.attack * weapon.config.get("might", 1) * (1 + conditional())
 	if gear.crit and randf() < gear.crit:
 		amount *= 1.5
 		events.append("critical")
 	if boss.exposed(self):
 		amount *= 1 + gear.crush
-	if gear.plate and buildup >= 4 and weapon.hit_kind not in OWN:
+	if gear.plate and heavy:
 		if time >= plate_until: events.append("plated")
 		plate_until = time + 240
 	var place = boss.worth(self)
@@ -190,6 +192,13 @@ func strike(amount, buildup):
 		strike(gear.storm, 2)
 		weapon.hit_kind = kind
 		events.append("thunder")
+	if gear.spike and heavy and time >= spike_at:
+		spike_at = time + 90
+		var kind = weapon.hit_kind
+		weapon.hit_kind = "spike"
+		strike(gear.spike, 2)
+		weapon.hit_kind = kind
+		events.append("spike")
 
 # Situational damage bonuses, together never above +60%. Shots of one's own do not use them up.
 func conditional():

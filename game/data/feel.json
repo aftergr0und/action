@@ -1,6 +1,7 @@
 {
  "stops": {
   "echo": 1,
+  "spike": 2,
   "j1": 3,
   "j2": 3,
   "j3": 5,
@@ -130,6 +131,7 @@
   "rain",
   "rune",
   "echo",
+  "spike",
   "soar",
   "plunge",
   "flow",

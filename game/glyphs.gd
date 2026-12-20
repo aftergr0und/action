@@ -33,6 +33,7 @@ const MAP = {
 "slashes":["#..#..#.","##.##.##",".##.##.#","..#..#..","#..#..#.","##.##.##",".##.##.#","..#..#.."],
 "quake":["...##...","...##...",".######.","..####..","########","#.+##..#","..#.+#..",".#...+#."],
 "whirl":["..#####.",".#.....#","#..###.#","#.#..#.#","#.#.##.#","#..#..#.",".#......","..####.."],
+"fang":["#......#","##....##","##.##.##",".######.",".#+##+#.","..#..#..","..#..#..","...##..."],
 "smash":["..####..","..####..","..+##+..","...##...","#..##..#","##.##.##",".######.","########"],
 "throw":["####....","####..#.","####...#","..##...#","...##..#",".....##.","+#......","++##...."],
 "storm":["########",".######.","..#####.","...####.","..####..","...##...","..##....","...#...."],
@@ -44,7 +45,7 @@ const MAP = {
 "empty":["........","........","........","...++...","...++...","........","........","........"]
 }
 const WEAPON = {"katana":"sword","hammer":"hammer","dual":"dual","bow":"bow","great":"great","sickle":"sickle","knuckle":"fist"}
-const RUNE = {"counter":"counter","wall":"shield","ember":"flame","mana":"drop","gale":"gale","thunder":"bolt","crush":"smash","moon":"crescent","power":"sword","life":"heart"}
+const RUNE = {"counter":"counter","wall":"shield","ember":"flame","mana":"drop","gale":"gale","thunder":"bolt","crush":"smash","fang":"fang","moon":"crescent","power":"sword","life":"heart"}
 const ELEMENT = {"fire":"flame","water":"drop","poison":"venom","wind":"gale","bolt":"bolt","ice":"frost","holy":"sun"}
 const SKILL = [["dash","crescent","fall","slashes"],["quake","whirl","smash","throw"],["slashes","storm","mark","dash"],["rain","burst","bind","triple"],["rift","whirl","fall","burst"],["storm","fall","lock","throw"],["slashes","counter","quake","fist"]]
 const NODE = ["sword","reach","haste"]
