@@ -655,7 +655,15 @@ func gear_detail(o,id):
 		var have = P.pieces(worn).get(info.type,0)
 		for i in 2:
 			y = para(218,y,"%d개  " % (i+2)+P.G.sets[info.type].text[i],238,UP if have>=i+2 else DIM)
-	stat_lines(o,y+3,changes(id),7 if P.owned(id) else 4)
+	y = stat_lines(o,y+3,changes(id),7 if P.owned(id) else 4)
+	if info.slot=="weapon":
+		var chains = L.controls(P.G.weapons.keys().find(info.type)).slice(-4)
+		var small = kind=="forge" and not P.owned(id)
+		if not small: text(218,y+5,"연계",Color("ff9a6b"))
+		for i in 4:
+			var at = Vector2(218+(i%2*124 if small else 0),y+(2+i/2*14 if small else 20+i*14))
+			if not small: text(at.x,at.y,chains[i][0],GOLD)
+			text(at.x if small else at.x+92,at.y,chains[i][1],PALE if not small else Color("ffb48f"))
 	if kind=="forge" and not P.owned(id):
 		price(o,P.craft_cost(id))
 

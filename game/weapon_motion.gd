@@ -22,6 +22,10 @@ const SHOTS = {
 	"shot2":[17,6,18,26,-7,0,24,12,0,-9,0],
 	"pierce":[19,-4,15,32,0,-9,21,11,0,-9,0],
 	"sky":[16,13,23,23,30,10,24,0,10,-15,8],
+	"snap":[16,7,17,27,0,-6,26,13,0,-11,0],
+	"scatter":[17,-6,16,31,-6,-9,26,13,0,-10,0],
+	"strafe":[16,12,20,20,44,6,27,9,9,-9,7],
+	"boom":[15,-7,17,29,0,-11,24,15,0,-12,0],
 	"rain":[18,-5,4,43,-78,-2,24,7,0,-10,0],
 	"retreat":[14,5,13,19,-12,-3,16,9,5,-10,7]
 }
@@ -30,6 +34,13 @@ const PAIRS = {
 	"h2":[[15,7,15,16,12,8,15,13,0,-11,0],[16,-4,-8,30,-187,1,27,6,0,-16,0]],
 	"drop":[[15,8,13,27,-57,8,24,10,9,-7,10],[13,9,10,14,17,6,13,13,0,-14,0]],
 	"quake":[[21,-2,3,42,-95,4,36,5,0,-5,0],[15,7,7,26,83,8,21,13,0,-11,0]],
+	"uplift":[[14,9,-9,11,150,4,14,14,0,-13,0],[21,-5,4,43,-108,-1,36,8,0,-8,2]],
+	"crush":[[19,-6,-5,42,-132,-2,37,8,0,-12,0],[13,9,18,14,18,11,16,15,0,-13,0]],
+	"bulwark":[[16,-5,-12,24,-170,0,28,9,0,-12,0],[14,12,21,22,2,10,20,17,0,-15,0]],
+	"soar":[[14,9,6,11,60,12,14,12,0,-13,0],[21,-4,9,41,-84,-9,37,4,6,-5,11]],
+	"plunge":[[16,8,16,22,40,-12,24,9,10,-9,8],[13,11,17,10,34,15,12,15,0,-14,0]],
+	"cross":[[14,9,-10,20,160,9,18,13,0,-14,0],[14,13,21,25,-12,-11,30,15,0,-16,0]],
+	"flow":[[17,3,-8,26,170,13,27,10,0,-10,0],[16,9,19,25,-24,-6,21,14,0,-12,0]],
 	"d1":[[17,-2,-4,25,-22,11,28,6,0,-9,0],[15,9,21,24,0,-8,21,14,0,-12,0]],
 	"d2":[[16,4,13,11,32,-6,31,9,0,-12,0],[17,7,-5,23,153,20,31,12,0,-8,0]],
 	"d3":[[19,-2,4,40,-123,10,12,6,0,-6,0],[16,6,17,14,36,16,37,12,0,-11,0]],
@@ -51,6 +62,8 @@ static func pose(w,f,guarding,moving):
 		return [19,-6,-10,24,-124,1,32,20,19,-7,0]
 	if w.charging:
 		if id=="hammer":
+			if f.time-f.roll_at<f.cfg.roll:
+				return [12,14,-7,14,152,3,15,14,1,-14,4]
 			return LIFT[w.level]
 		var target = SHOTS.sky if w.airborne else SHOTS.pierce
 		return P.mix_pose(base,target,0.35+0.65*(f.time-w.charge_at)/(w.config.air_charge if w.airborne else w.config.charge))
@@ -74,11 +87,14 @@ static func pose(w,f,guarding,moving):
 		pair = PAIRS[w.move]
 	else:
 		pair = [LIFT[w.level],[13-w.level,7+w.level,16+w.level,14,18,11,16,13+w.level,0,-12,0]]
-	if age<=0 and (w.move=="drop" or w.move.begins_with("smash")):
+	if age<=0 and (w.move in ["drop","plunge","crush"] or w.move.begins_with("smash")):
 		return pair[0]
 	if age<=0 or age>s.active:
 		return P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end)
-	if id=="hammer" and w.move not in ["h1","h2"]:
+	if w.move=="crush":
+		var k = fposmod(t*2,1) if t<1 else 1.0
+		return P.mix_pose(pair[1],pair[0],sin(PI*smoothstep(0.35,1.0,k))) if t<0.5 else pair[1]
+	if id=="hammer" and w.move not in ["h1","h2","uplift"]:
 		return pair[1]
 	var p = P.swing(base,pair[0],pair[1],w.age,s.wind,s.active,s.end)
 	if w.move in ["h1","h2"]:
@@ -88,6 +104,9 @@ static func pose(w,f,guarding,moving):
 		p[3] = 20+roundi(3*sin(TAU*t))
 		if w.move=="h2":
 			p[9] = -9-roundi(t*8)
+	if w.move=="flow":
+		var beat = fposmod(t*s.hits*0.5,1)
+		return P.mix_pose(pair[0],pair[1],0.5-0.5*cos(TAU*beat))
 	if w.move in ["spin","d4","flurry"]:
 		var angle = TAU*t*s.hits*0.5
 		p[2] = roundi(cos(angle)*17)
@@ -120,7 +139,7 @@ static func arrows(w,c,f):
 	for shot in w.arrows:
 		var at = shot.pos
 		var v = shot.v.normalized()
-		var heavy = shot.id in ["pierce","sky"]
+		var heavy = shot.id in ["pierce","sky","snap","boom"]
 		var length = 52 if heavy else (27 if shot.id=="shot2" else 19)
 		c.streak(at-v*length,at,LIME,5 if heavy else 2)
 		c.draw_line(at-v*length,at,WHITE,1)
@@ -128,6 +147,11 @@ static func arrows(w,c,f):
 		c.draw_line(at-v*4,at,WHITE,1)
 		if heavy:
 			c.halo(at,LIME,10)
+		if shot.id=="boom":
+			for i in 3:
+				c.draw_circle(at-v*i*9,6-i*1.6,[WHITE,FIRE,Color("c8452f")][i])
+			c.halo(at,FIRE,26)
+			c.fx.spray(at,-v,2,3,0.7,FIRE,"ember",16)
 	if f.guard>=0 or w.kick_until>f.time:
 		arc(c,f.p-Vector2(0,23),Vector2(f.face*34,22),-0.9,1.45,LIME,4)
 
@@ -135,30 +159,38 @@ static func impact(c,id,at,age):
 	if age>=10:
 		return
 	var phase = age/10.0
-	var index = ["h1","h2","tap","smash1","smash2","smash3","collapse","drop","quake"].find(id)
+	var index = ["h1","h2","tap","smash1","smash2","smash3","collapse","drop","quake","uplift","crush","bulwark"].find(id)
 	if index>=0:
 		c.particles(at,age,5+index,FIRE,"spark")
 		if id in ["h1","h2"]:
 			var dir = 1 if id=="h1" else -1
 			c.streak(at-Vector2(dir*20,9),at+Vector2(dir*20,9),FIRE,2)
-		elif id in ["quake","drop"]:
+		elif id in ["quake","drop","crush","bulwark"]:
 			c.particles(at+Vector2(0,32),age,12,c.STONE,"dust")
 		c.particles(at,age,5+index,c.STONE,"rust")
 		return
-	index = ["shot1","shot2","pierce","sky","rain","retreat"].find(id)
+	index = ["shot1","shot2","pierce","sky","rain","retreat","snap","scatter","strafe","boom"].find(id)
 	if index>=0:
 		c.particles(at,age,4+index,LIME,"spark")
-		if id in ["pierce","sky"]:
+		if id=="boom":
+			for i in 10:
+				var ray = Vector2.RIGHT.rotated(i*TAU/10+0.2)
+				var far = (34+i%3*14)*(1-pow(1-phase,3))
+				c.streak(at+ray*far*0.3,at+ray*far,[WHITE,E.LIGHT,FIRE][i%3],6*(1-phase)+1)
+			c.draw_circle(at,26*(1-phase),Color(FIRE,0.8*(1-phase)))
+			c.draw_circle(at,16*(1-phase),WHITE)
+			c.halo(at,FIRE,70*(1-phase))
+		elif id in ["pierce","sky","snap"]:
 			arc(c,at,Vector2(6+age,10+age*2),0,TAU,LIME,2)
 		elif id=="rain":
 			c.streak(at+Vector2(0,-20),at+Vector2(0,10),LIME,2)
 		c.streak(at,at+Vector2.LEFT.rotated(index*0.45)*30*(1-phase),LIME,3)
 		return
-	index = ["d1","d2","d3","d4","d5","a1","a2","a3","a4","spin","flurry","shadow"].find(id)
+	index = ["d1","d2","d3","d4","d5","a1","a2","a3","a4","spin","flurry","shadow","soar","plunge","cross","flow"].find(id)
 	if index>=0 and age<6:
 		var ray = Vector2.RIGHT.rotated(index*0.58)*(24-age*2)
 		c.streak(at-ray,at+ray,JADE,3)
-		if id in ["d3","a4","shadow"]:
+		if id in ["d3","a4","shadow","cross","flow"]:
 			c.streak(at-ray.orthogonal(),at+ray.orthogonal(),JADE,2)
 		elif id in ["d4","spin"]:
 			arc(c,at,Vector2(16+age,6+age),phase,PI*1.6,JADE,2)

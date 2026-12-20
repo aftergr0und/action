@@ -4,11 +4,16 @@ const TYPES = [preload("res://katana.gd"),preload("res://hammer.gd"),preload("re
 const NAMES = ["카타나","대형 망치","쌍검","장궁"]
 const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","이동 연사와 관통 화살, 근접 차기"]
 const COMMON = "{left} {right} 이동    {jump} 점프 (두 번)    {dodge} 회피    {parry} 패링    {potion} 물약"
+# Keys and name; the last four of each weapon are its chains.
 const CONTROLS = [
-	["{light} {light} {light}   3연격","{light} {light} {heavy}   올려 베기","{heavy} 길게   차지 발도, 차지 뒤 {skill} 발도 일섬","{skill}   일섬 (기 1~3 소모)","패링 직후 {light}   반격 베기      {heavy}+{parry}   자동 반격 자세"],
-	["{light} {light}   2연격","{heavy} 길게   3단계 차지, 피해 감소","{light} {light} {heavy} / 회피 직후 {heavy}   빠른 차지","{skill}   지진 강타      열기 가득 {heavy}   대지 붕괴","공중 {heavy}   낙하 강타"],
-	["{light} 다섯 번   5연격      공중 {light}   4연격","{light} {light} {light} {heavy}   긴 회전 베기      공중 {heavy}   떠오르기","{skill}   잔상 난무 (무적)","회피 직후 {light}   그림자 베기","회피 중 {light}   회피를 끊고 공격"],
-	["{light} 누르기   이동 연사","{heavy} 길게   관통 화살, 공중은 조준 사격","{skill}   화살비 (마우스 위치)","회피 중 {light}   후퇴 사격","{parry}   차며 물러나기, 직후 {heavy} 즉시 발사"]
+	[["{light} {light} {light}","3연격"],["{light} {light} {heavy}","올려 베기"],["{heavy} 길게","차지 발도"],["패링 후 {light}","반격 베기"],["{heavy}+{parry}","자동 반격"],
+		["회피 후 {light}","섬보"],["공중 {heavy}","추락참"],["{light} {light} {light} {heavy}","잔심 (다음 +30%)"],["완벽 패링 후 {heavy}","역린"]],
+	[["{light} {light}","2연격"],["{heavy} 길게","3단계 차지"],["{light} {light} {heavy}","빠른 차지"],["완벽 회피 후 {heavy}","강한 차지"],["열기 가득 {heavy}","대지 붕괴"],["공중 {heavy}","낙하 강타"],
+		["회피 후 {light}","올려치기"],["{light} {heavy} {heavy}","연속 분쇄"],["차지 중 {dodge}","차지 구르기"],["완벽 패링 후 {light}","방벽 강타"]],
+	[["{light} 다섯 번","5연격"],["{light} {light} {light} {heavy}","긴 회전 베기"],["공중 {light}","4연격"],["공중 {heavy}","떠오르기"],["완벽 회피 후 {light}","그림자 베기"],["회피 중 {light}","회피 끊기"],
+		["{light} 도중 {jump}","공중 연계"],["공중 {light} {heavy}","회전 급강하"],["회피 두 번 {light}","교차 베기"],["완벽 패링 후 {light}","역수 연격"]],
+	[["{light} 누르기","이동 연사"],["{heavy} 길게","관통 화살"],["이단점프 {heavy}","조준 사격"],["회피 중 {light}","후퇴 사격"],["{parry}","차며 물러나기"],["차기 후 {heavy}","즉시 관통"],
+		["회피 후 {heavy}","즉발 사격"],["{light} 세 번 {heavy}","확산 사격"],["공중 {light}","하향 연사"],["차기 후 {light}","폭발 화살"]]
 ]
 const BOSSES = [preload("res://patterns.gd"),preload("res://iella.gd"),preload("res://volkar.gd")]
 const BOSS_NAMES = ["녹슨 기사 가론","등불 마녀 이엘라","천둥 짐승 볼카르"]
@@ -64,4 +69,4 @@ static func level_id():
 	return Profile.G.levels[level]
 
 static func controls(index):
-	return CONTROLS[index].map(preload("res://settings.gd").text)
+	return CONTROLS[index].map(func(x): return [preload("res://settings.gd").text(x[0]),x[1]])

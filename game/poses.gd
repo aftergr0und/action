@@ -11,6 +11,10 @@ const MOVES = {
 	"upper":[[14,7,9,10,74,-6,21,12,0,-14,0],[21,-3,7,42,-117,-10,21,7,0,-7,3]],
 	"draw":[LOW,[16,8,20,21,-5,-3,16,14,0,-13,0]],
 	"charged":[LOW,[14,11,23,18,-11,-4,15,16,0,-15,0]],
+	"step":[[14,9,-7,17,172,3,16,13,0,-14,0],[14,13,20,20,3,-8,20,15,0,-16,0]],
+	"fall":[[20,7,11,30,82,7,28,12,9,-6,11],[13,10,13,12,58,10,15,14,0,-14,0]],
+	"still":[[19,-2,8,27,-150,0,22,9,0,-8,0],[18,3,4,18,-196,1,17,10,0,-9,0]],
+	"scale":[[18,-6,-6,41,-146,-3,35,9,0,-10,0],[14,12,20,14,24,14,17,16,0,-15,0]],
 	"flash":[[14,8,3,14,-189,0,13,13,0,-14,0],[14,12,19,20,-4,-6,12,17,0,-16,0]],
 	"counter":[GUARD,[18,5,16,31,-383,-8,21,11,0,-9,0]]
 }
@@ -155,6 +159,7 @@ static func stance(f,moving,death,hurt,guarding):
 		var s = w.stats
 		var age = w.age-s.wind
 		# Draw cuts leave the sheath in a single frame.
+		if w.move=="fall" and not f.grounded: return pair[0]
 		if age<=0 and (pair[0]==LOW or w.move=="counter"):
 			return pair[0]
 		if age>0 and age<=s.active and (pair[0]==LOW or w.move=="flash"):

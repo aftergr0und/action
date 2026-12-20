@@ -360,7 +360,86 @@ func paint(c,s):
 				flare(o+Vector2(50*face,-30),90,ICE,10)
 				for i in 8:
 					spray(o+Vector2((i*34-40)*face,-30),Vector2(face,-0.2),3,6,0.6,ICE,"spark",20)
+		"step":
+			# One straight bite through the whole dash.
+			line.call(-r*3.2,-26,r+20,-26,15,ICE)
+			line.call(-r*2.6,-37,r-4,-31,4,WHITE)
+			line.call(-r*2.6,-14,r-4,-21,4,STEEL)
+			for i in 3:
+				c.hero.paint(c,o-Vector2((24+i*22)*face,0),face,Color(0.5,1.2,2.4,(0.5-i*0.14)*fade))
+			if first:
+				ring(o+Vector2((r+14)*face,-26),30,ICE,12)
+				spray(ground,Vector2(-face,-0.4),10,6,0.4,DUST,"smoke",20)
+			if live: spray(o+Vector2(r*face,-26),Vector2(-face,-0.2),4,7,0.4,ICE)
+		"fall":
+			for i in 5:
+				var x = (i-2)*15
+				line.call(x,-150+absi(i-2)*34,x*0.5,0,13 if i==2 else 5,WHITE if i==2 else ICE)
+			if first:
+				slam(ground,44,ICE)
+				marks[-1].c = ICE
+				flare(ground-Vector2(0,10),90,ICE,10)
+				spray(ground,Vector2.UP,22,8,1.1,ICE)
+			for side in [-1,1]:
+				for i in 3:
+					var far = (18+i*17)*minf(1,s.age/3.0+0.4)
+					cut(c,ground+Vector2(side*far,0),ground+Vector2(side*(far+10),-34+i*9),8*(1-out),ICE,fade)
+		"still":
+			# The blade goes home: one thin glint and everything holds its breath.
+			if first:
+				ring(o+Vector2(-4*face,-26),46,WHITE,16,1.0,2)
+				ring(o+Vector2(-4*face,-26),30,ICE,12)
+				flare(o+Vector2(-4*face,-26),50,ICE,10)
+			line.call(-40,-26,34,-26,3,WHITE)
+			line.call(-3,-60,-3,6,3,ICE)
+		"scale":
+			arc.call(0,-36,r,62,-2.7,3.6,28,GOLD)
+			arc.call(0,-36,r*0.8,50,2.2,-4.2,16,ICE,0.1)
+			arc.call(0,-36,r*0.6,36,-2.5,3.4,10,WHITE,0.2)
+			for i in 7:
+				# Scales peel back from the cut.
+				var a = -1.9+i*0.5
+				var at = o+Vector2(cos(a)*r*0.95*face,-36+sin(a)*56)
+				cut(c,at,at+Vector2(cos(a+0.8)*face,sin(a+0.8))*22,9*(1-out),GOLD if i%2 else ICE,fade)
+			if first:
+				slam(ground+Vector2(40*face,0),30,GOLD)
+				flare(o+Vector2(34*face,-30),100,GOLD,11)
+				spray(o+Vector2(34*face,-30),Vector2(face,-0.3),30,9,1.0,GOLD)
 		# Hammer: heavy, hot, dirty.
+		"uplift":
+			arc.call(0,-44,r,78,1.5,-3.4,30,FIRE)
+			arc.call(0,-44,r*0.7,56,1.4,-3.1,14,GOLD,0.15)
+			for i in 4:
+				line.call(14+i*13,2,20+i*12,-54-i*17,7-i,FIRE if i%2 else GOLD)
+			if first:
+				mark(ground+Vector2(26*face,0),26)
+				flare(ground+Vector2(28*face,-20),56,FIRE,9)
+				spray(ground+Vector2(28*face,0),Vector2(0.2*face,-1),20,9,0.35,STONE,"chip",38)
+				spray(ground+Vector2(28*face,0),Vector2(0.1*face,-1),12,8,0.4,FIRE,"ember",34)
+		"crush":
+			for n in 2:
+				var hit_at = n*s.active/2
+				var k = s.age-hit_at
+				if k<0: continue
+				var gone = clampf((k-3)/8.0,0,1)
+				sweep(c,o+Vector2(0,-34),Vector2((54+n*8)*face,56+n*8),-2.7,3.1,maxf(0.74,minf(1,(k+1)/4.0)),gone,(24+n*8)*(1-gone*0.6),WHITE if n else FIRE,1-gone)
+				if k==0 and s.get("slammed",-1)!=n:
+					s.slammed = n
+					var at = ground+Vector2((34+n*14)*face,0)
+					slam(at,30+n*18,FIRE)
+					marks[-1].c = FIRE
+					flare(at,60+n*34,FIRE,10)
+					spray(at,Vector2.UP,14+n*12,8+n*2,0.9,FIRE,"ember",36)
+		"bulwark":
+			# A wall of hot iron pushed forward.
+			for i in 4:
+				arc.call(4+i*9,-36,40,58-i*4,-1.35,2.7,20-i*4,[WHITE,GOLD,FIRE,RUST][i],i*0.08)
+			if first:
+				slam(ground+Vector2(44*face,0),46,GOLD)
+				marks[-1].c = GOLD
+				for i in 3: ring(o+Vector2((36+i*12)*face,-34),40+i*18,[WHITE,GOLD,FIRE][i],14+i*4,1.0,6-i)
+				flare(o+Vector2(44*face,-34),120,GOLD,12)
+				spray(o+Vector2(44*face,-34),Vector2(face,0),34,10,0.8,FIRE)
 		"h1":
 			arc.call(0,-32,r,42,-2.6,3.5,22,FIRE)
 			if live: spray(o+Vector2(r*0.8*face,-20),Vector2(face,-0.3),2,3,0.8,FIRE,"ember",22)
@@ -426,6 +505,50 @@ func paint(c,s):
 		"a4":
 			arc.call(0,-28,r,48,-2.8,4.4,17,JADE)
 			line.call(0,-66,r*0.7,10,7,WHITE)
+		"soar":
+			arc.call(0,-40,r,72,1.4,-3.3,14,JADE)
+			arc.call(6,-36,r*0.75,56,1.2,-3.0,8,WHITE,0.15)
+			line.call(-12,4,-4,-62,6,JADE)
+			line.call(12,4,16,-74,6,WHITE)
+			if first:
+				ring(ground,40,JADE,13,0.25)
+				spray(ground,Vector2.UP,10,7,0.5,JADE)
+				spray(ground,Vector2.UP,8,3,1.2,DUST,"smoke",20)
+		"plunge":
+			for i in 6:
+				var a = i*TAU/6+s.age*0.5
+				var at = ground-Vector2(0,10)
+				cut(c,at,at+Vector2(cos(a)*r*1.2,sin(a)*20),8*(1-out),JADE if i%2 else WHITE,fade)
+			arc.call(0,-12,r*1.15,20,0.0,TAU*0.97,16,JADE)
+			if first:
+				slam(ground,34,JADE)
+				marks[-1].c = JADE
+				flare(ground-Vector2(0,12),66,JADE,9)
+				spray(ground,Vector2.UP,20,7,1.2,JADE)
+		"cross":
+			# Two long cuts that meet where the enemy stands.
+			var back_x = -r*1.6
+			line.call(back_x,-64,r+10,4,16,JADE)
+			line.call(back_x,4,r+10,-64,16,WHITE)
+			line.call(back_x,-58,r,-2,5,WHITE)
+			line.call(back_x,-2,r,-58,5,JADE)
+			for i in 4:
+				c.hero.paint(c,o-Vector2((18+i*20)*face,0),face,Color(0.3,2,2,(0.5-i*0.11)*fade))
+			if first:
+				ring(o+Vector2(-r*0.3*face,-30),46,JADE,13)
+				flare(o+Vector2(-r*0.3*face,-30),80,JADE,10)
+			if live: spray(o-Vector2(0,28),Vector2(-face,0),5,7,0.8,JADE)
+		"flow":
+			# Six reverse-grip cuts, each from a new side.
+			var n = clampi(int(s.age*6/maxf(1,s.active)),0,5)
+			for k in range(maxi(0,n-2),n+1):
+				var gone = clampf((s.age-(k+1)*s.active/6.0)/7.0,0,1)
+				var side = 1 if k%2 else -1
+				sweep(c,o+Vector2(8*face,-30),Vector2((r-4+k*2)*face,40-k%3*11),-2.2*side,4.1*side,1,gone,(14+k)*(1-gone),[JADE,WHITE][k%2],1-gone,(k-2.5)*0.22)
+			if live and s.age%4==0:
+				var at = o+Vector2(r*0.7*face,-30)
+				spray(at,Vector2(face,-0.2+0.4*(n%2)),8,7,0.7,JADE)
+				ring(at,14+n*4,WHITE if n==5 else JADE,9)
 		"flurry":
 			var body = c.f.b-Vector2(0,c.f.boss.cfg.height*0.55)
 			for i in 5:
@@ -445,8 +568,19 @@ func paint(c,s):
 				c.hero.paint(c,o+Vector2((38+i*15)*face,0),face,Color(0.3,2,2,(0.45-i*0.12)*fade))
 			if first: flare(o+Vector2(10*face,-30),60,JADE,9)
 		# Bow: a snap of air at the string.
-		"shot1","shot2","pierce","sky","retreat","rain":
-			var big = s.id in ["pierce","sky","rain"]
+		"shot1","shot2","pierce","sky","retreat","rain","snap","scatter","strafe","boom":
+			var big = s.id in ["pierce","sky","rain","snap","scatter","boom"]
+			if s.id=="scatter":
+				for i in 5:
+					var v = Vector2(face,0).rotated(deg_to_rad(-22+i*11))
+					cut(c,o-Vector2(0,33)+v*18,o-Vector2(0,33)+v*(70+(2-absi(i-2))*16),7*(1-out),LIME if i%2 else WHITE,fade)
+			elif s.id=="boom":
+				arc.call(14,-32,24,34,-1.4,2.8,12,FIRE)
+				if first:
+					flare(o+Vector2(24*face,-32),76,FIRE,10)
+					spray(o+Vector2(24*face,-32),Vector2(face,0),16,8,0.5,FIRE,"ember",24)
+			elif s.id=="snap" and first:
+				spray(ground,Vector2(-face,-0.4),8,5,0.4,DUST,"smoke",18)
 			if first:
 				var at = c.hero.world(s.p,face,c.hero.tip)
 				var dir = Vector2.UP if s.id=="rain" else Vector2(face,0)

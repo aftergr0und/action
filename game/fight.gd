@@ -40,6 +40,8 @@ var guard := -1
 var rolls := []
 var roll_at := -1000
 var roll_face := 1
+var perfect_at := -1000
+var focus_until := 0
 var inv_end := 0.0
 var aim := Vector2.ZERO
 var events := []
@@ -105,7 +107,13 @@ func dodge():
 	inv_end = cfg.inv_end
 	if rolls.size() >= cfg.fatigue_at:
 		inv_end = cfg.inv_start + (inv_end - cfg.inv_start) * cfg.fatigue_scale
-	weapon.cancel()
+	weapon.roll(self)
+
+# The sheathed pause makes the next attack stronger, once.
+func sharpen():
+	if time>=focus_until: return 1.0
+	focus_until = 0
+	return weapon.config.focus
 
 func miss(duration):
 	guard = -1
@@ -216,6 +224,7 @@ func receive(data):
 				vow_until = time + 180
 				ward = true
 			parries += 1
+			perfect_at = time
 			events.append("perfect")
 			if data.color == "red":
 				boss.reel = int(cfg.reel)
@@ -353,6 +362,7 @@ func step(keys := {}):
 			drink_until = time + int(cfg.drink)
 		else:
 			weapon.input(self, keys)
+			if keys.has("jump") and not keys.has("down") and weapon.leap(self): jump = false
 	if weapon.move != before or (weapon.move and weapon.age == 0):
 		buffered = ""
 	motion(axis, jump, keys.has("down"))

@@ -40,7 +40,7 @@ func start(f, id: String, extended := false):
 	connected = false
 	charging = false
 	queued = false
-	chain_until = f.time + int(config.combo)
+	chain_until = f.time + int(config.combo) + (int(config.still_window) if id=="j3" else 0)
 	if config.calls.has(id) and (id != "flash" or extended):
 		f.announce(config.calls[id])
 	if not id.begins_with("j"):
@@ -57,6 +57,7 @@ func start(f, id: String, extended := false):
 		if extended:
 			stats.travel *= config.extension
 		energy = 0
+	stats.damage *= f.sharpen() if id!="still" else 1.0
 	facing = f.face
 
 func input(f, keys: Dictionary):
@@ -82,14 +83,24 @@ func input(f, keys: Dictionary):
 		if not keys.has("held"):
 			start(f, "charged" if f.time - charge_at >= config.charge else "draw")
 	elif keys.has("heavy"):
-		if chain == 2:
+		if f.time < counter_until:
+			counter_until = 0
+			start(f, "scale")
+		elif chain == 3:
+			start(f, "still")
+		elif chain == 2:
 			start(f, "upper")
+		elif not f.grounded:
+			start(f, "fall")
+			f.vy = config.fall_speed
 		else:
 			charging = true
 			charge_at = f.time
 	elif keys.has("light"):
 		if f.time < counter_until:
 			start(f, "counter")
+		elif after_roll(f):
+			start(f, "step")
 		else:
 			chain = chain % 3 + 1
 			start(f, "j" + str(chain))
@@ -101,8 +112,15 @@ func tick(f):
 		decay_at = f.time + int(config.decay)
 	if move == "":
 		return
+	if move=="fall" and not f.grounded:
+		hit_kind = move
+		box = Rect2(f.p.x-22,f.p.y-f.cfg.height,44,f.cfg.height+8)
+		f.strike_box(box,stats.air,0,contacts)
+		return
+	if move=="fall" and age==0: contacts.clear()
+	if move=="still" and age==stats.wind: f.focus_until = f.time+int(config.focus_time)
 	var stop = stats.wind + stats.active
-	if age >= stats.wind and age < stop:
+	if age >= stats.wind and age < stop and stats.damage:
 		var old = f.p.x
 		var distance = stats.travel / stats.active
 		if stats.get("instant",false):
@@ -110,6 +128,7 @@ func tick(f):
 		f.p.x = f.bound(old + facing * distance, f.cfg.width)
 		var tip = f.p.x + facing * stats.reach
 		box = Rect2(minf(old, tip), f.p.y - f.cfg.height, absf(tip - old), f.cfg.height)
+		if stats.get("both",false): box = Rect2(f.p.x-stats.reach,box.position.y,stats.reach*2,f.cfg.height)
 		hit_kind = move
 		if f.strike_box(box,stats.damage,stats.breaks,contacts):
 			connected = true
@@ -120,4 +139,18 @@ func tick(f):
 		move = ""
 
 func sheathed():
-	return charging or (move in ["draw","charged","flash"] and age<=stats.wind)
+	return charging or (move=="still" and age>=stats.wind) or (move in ["draw","charged","flash"] and age<=stats.wind)
+
+func paint_extra(c,f):
+	if move=="fall" and not f.grounded:
+		var tip = f.p+Vector2(6*f.face,6)
+		for i in 5:
+			c.fx.cut(c,tip-Vector2((i-2)*9,110-absi(i-2)*26),tip-Vector2((i-2)*3,0),10-absi(i-2)*3,tint)
+		c.halo(tip,tint,16)
+	if f.time<f.focus_until:
+		var at = c.hero.world(f.p,f.face,c.hero.grip)
+		for i in 4:
+			var k = fposmod(f.time*0.035+i*0.25,1)
+			var ray = Vector2.RIGHT.rotated(i*TAU/4+f.time*0.05)*(22*(1-k))
+			c.draw_line(at+ray,at+ray*0.6,Color(1,1,1,k),1)
+		c.halo(at,tint,9+3*sin(f.time*0.2))

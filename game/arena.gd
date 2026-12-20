@@ -164,9 +164,9 @@ func advance_frame(held := {}):
 		ghosts.clear()
 	if f.weapon.move and f.weapon.age==f.weapon.stats.wind+1:
 		fx.swing("hero",f.weapon.move,f.p,f.face,f.weapon.stats.active,f.weapon.stats.get("reach",40),{"level":f.weapon.get("level") if f.weapon.get("level")!=null else 0})
-		if f.weapon.move in ["quake","smash3","collapse","drop"]:
+		if f.weapon.move in ["quake","smash3","collapse","drop","crush","bulwark","fall","scale"]:
 			shockwave(f.p+Vector2(f.face*36,0))
-	if f.weapon.move and f.weapon.config.get("id")=="hammer" and f.weapon.age==f.weapon.stats.wind+1 and f.weapon.move not in ["h1","h2"]:
+	if f.weapon.move and f.weapon.config.get("id")=="hammer" and f.weapon.age==f.weapon.stats.wind+1 and f.weapon.move not in ["h1","h2","uplift"]:
 		jolt("medium" if f.weapon.level<3 else "strong",Vector2.DOWN)
 	if f.time == f.roll_at or f.time == f.landing:
 		burst("dust",old_p)
@@ -306,7 +306,7 @@ func connect_hit(impact):
 	if finisher:
 		jolt("weak",dir)
 	elif not light:
-		jolt("strong" if id in ["smash3","collapse"] else "medium",dir)
+		jolt("strong" if id in ["smash3","collapse","scale","bulwark","boom"] else "medium",dir)
 	if skill:
 		punch = int(feel.zoom_ticks)
 	var contact = impact[1].intersection(f.body(f.b,f.boss.cfg))
@@ -320,7 +320,12 @@ func connect_hit(impact):
 		fx.ring(at,44,w.tint,14)
 		fx.flare(at,56,w.tint,8)
 		fx.spray(at,(dir+Vector2(0,-0.6)).normalized(),8,6,0.8,RUST,"chip",30)
-	if id in ["smash3","collapse","shadow","charged"]:
+	if id=="boom":
+		shockwave(at)
+		fx.ring(at,70,preload("res://equipment.gd").FIRE,18,1.0,6)
+		fx.mark(Vector2(at.x,f.cfg.floor),40,"scorch")
+		fx.spray(at,Vector2.UP,26,8,PI,preload("res://equipment.gd").FIRE,"ember",34)
+	if id in ["smash3","collapse","shadow","charged","scale","bulwark","boom"]:
 		invert = 2
 	effects.append({"kind":"impact","at":at,"life":18,"duration":18,"dir":dir,"strong":not light,"color":w.tint,"seed":f.time})
 	var cue = "hit_light"
@@ -769,17 +774,29 @@ func chip(x,key,picture,color,ready_at,able):
 func results():
 	label(50,79,result,24,GOLD)
 
+# Basic moves on the left, the four chains on the right.
+func combos(_o,x,y,gap):
+	const L = preload("res://loadout.gd")
+	var all = L.controls(L.slot)
+	var basic = all.size()-4
+	label(x,y,"기본 공격",12,SKY)
+	label(x+gap,y,"연계",12,Color("ff9a6b"))
+	for i in all.size():
+		var at = Vector2(x+(gap if i>=basic else 0),y+15+(i-(basic if i>=basic else 0))*15)
+		label(at.x,at.y,all[i][0],12,GOLD)
+		label(at.x+7+TEXT.get_string_size(all[i][0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,at.y,all[i][1],12)
+
 func pause_panel():
 	const L = preload("res://loadout.gd")
-	overlay.draw_rect(Rect2(34,50,412,190),INK)
-	overlay.draw_rect(Rect2(36,52,408,186),SHADE)
-	label(48,78,"일시정지",24,GOLD)
-	label(200,76,L.NAMES[L.slot],12,GOLD)
+	overlay.draw_rect(Rect2(34,46,412,194),Color("5f5c7d"))
+	overlay.draw_rect(Rect2(35,47,410,192),Color("2e2c42"))
+	overlay.draw_rect(Rect2(35,47,410,38),Color("22213a"))
+	overlay.draw_rect(Rect2(35,85,410,1),Color(GOLD,0.5))
+	label(48,75,"일시정지",24,GOLD)
+	label(150,73,L.NAMES[L.slot],12,GOLD)
 	label(48,102,Hints.text(L.COMMON),12)
-	var lines = L.controls(L.slot)
-	for i in lines.size():
-		label(48,124+i*18,lines[i],12)
-	label(48,228,Hints.text("Esc 계속        {interact} 포기하고 허브로"),12,GOLD)
+	combos(overlay,48,122,196)
+	label(48,229,Hints.text("Esc 계속        {interact} 포기하고 허브로"),12,GOLD)
 
 func diagnostics():
 	var g = f.boss

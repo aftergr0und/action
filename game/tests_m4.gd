@@ -255,7 +255,7 @@ func settings():
 	S.rebind("light",KEY_F)
 	check(S.keys.light==KEY_F and S.keys.parry==KEY_Z,"a used key swaps")
 	check(not S.rebind("light",KEY_ESCAPE),"Esc is reserved")
-	check("F" in L.controls(0)[0],"control list follows")
+	check("F" in L.controls(0)[0][0],"control list follows")
 	S.keys = S.defaults.duplicate()
 	S.apply_keys()
 	S.restore()

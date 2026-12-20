@@ -152,7 +152,12 @@ func dual():
 		finish(f)
 	check(not f.grounded and f.weapon.config.extra_gravity<f.weapon.config.gravity,"double jump float")
 	f.step({"heavy":true})
-	check(f.vy<0,"spin lift")
+	check(f.weapon.move=="plunge" and f.vy>0,"air chain ends in a dive")
+	f = fresh(2)
+	f.step({"jump":true})
+	ticks(f,8)
+	f.step({"heavy":true})
+	check(f.weapon.move=="spin" and f.vy<0,"spin lift")
 	for extended in [false,true]:
 		f = fresh(2)
 		for i in (3 if extended else 0):

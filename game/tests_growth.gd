@@ -148,6 +148,168 @@ func elements():
 			f.step()
 			check(f.hp==0,"but only once")
 
+# Every chain, pressed the way a player presses it.
+func arena(slot,dist=40):
+	var f = Fight.new(L.TYPES[slot].new())
+	f.boss.intro = 0
+	f.boss.gap = 9999
+	f.cfg.combo_bonus = [0,0,0]
+	f.b.x = f.p.x+dist
+	return f
+
+func wait(f,n,keys={}):
+	for i in n: f.step(keys)
+
+func idle(f):
+	for i in 200:
+		if not f.weapon.move and f.grounded: return
+		f.step()
+
+func rolled(f,n=1):
+	for i in n:
+		f.step({"dodge":true})
+		wait(f,f.cfg.roll-1)
+		if i<n-1: wait(f,f.cfg.recovery+2)
+
+func parried(f,late=3):
+	f.step({"parry":true})
+	wait(f,late)
+	f.receive(f.boss.cfg.beats.cut)
+	check(f.parries==1,"perfect parry")
+
+func lands(f,id,least,before):
+	check(f.weapon.move==id,"%s starts, got '%s'" % [id,f.weapon.move])
+	idle(f)
+	wait(f,30)
+	check(before-f.boss.hp>=least,"%s hits for %.0f" % [id,before-f.boss.hp])
+
+func chains():
+	# Katana.
+	var f = arena(0)
+	rolled(f)
+	f.step({"light":true})
+	lands(f,"step",16,f.boss.hp)
+	f = arena(0,60)
+	var x = f.p.x
+	f.step({"dodge":true})
+	wait(f,f.cfg.roll-3)
+	f.step({"light":true})
+	wait(f,3)
+	check(f.weapon.move=="step","pressed late in the roll it still comes out")
+	f = arena(0)
+	f.step({"jump":true})
+	wait(f,14)
+	f.step({"heavy":true})
+	check(f.vy>0 and not f.grounded,"falls fast")
+	lands(f,"fall",20,f.boss.hp)
+	f = arena(0)
+	for i in 3:
+		f.step({"light":true})
+		idle(f)
+	f.step({"heavy":true})
+	check(f.weapon.move=="still","sheathes")
+	idle(f)
+	var hp = f.boss.hp
+	f.step({"light":true})
+	idle(f)
+	check(is_equal_approx(hp-f.boss.hp,8*1.3),"next attack is stronger")
+	hp = f.boss.hp
+	f.step({"light":true})
+	idle(f)
+	check(is_equal_approx(hp-f.boss.hp,8),"only the next one")
+	f = arena(0)
+	parried(f)
+	hp = f.boss.meter
+	f.step({"heavy":true})
+	lands(f,"scale",26,f.boss.hp)
+	# Hammer.
+	f = arena(1)
+	rolled(f)
+	f.step({"light":true})
+	lands(f,"uplift",22,f.boss.hp)
+	f = arena(1)
+	f.step({"light":true})
+	idle(f)
+	f.step({"heavy":true})
+	wait(f,2)
+	check(f.weapon.move=="tap","first slam")
+	wait(f,f.weapon.stats.wind+f.weapon.stats.active+f.weapon.stats.end-3)
+	f.step({"heavy":true})
+	wait(f,4)
+	lands(f,"crush",48,f.boss.hp)
+	f = arena(1,200)
+	f.step({"heavy":true,"held":true})
+	wait(f,30,{"held":true})
+	var began = f.weapon.charge_at
+	x = f.p.x
+	f.step({"dodge":true,"held":true})
+	wait(f,f.cfg.roll,{"held":true})
+	check(f.weapon.charging and f.weapon.charge_at==began and f.p.x>x+60,"the charge rolls along")
+	wait(f,90-30-f.cfg.roll,{"held":true})
+	f.step()
+	check(f.weapon.move=="smash3","and is released in full")
+	f = arena(1)
+	parried(f)
+	hp = f.boss.meter
+	f.step({"light":true})
+	check(f.weapon.move=="bulwark","bulwark starts")
+	wait(f,9)
+	check(f.boss.meter>hp+30 or f.boss.stun,"bulwark shakes")
+	# Dual blades.
+	f = arena(2)
+	f.step({"light":true})
+	f.step({"jump":true})
+	wait(f,6)
+	check(f.weapon.move=="soar" and not f.grounded,"leaps out of the ground chain")
+	for i in 12:
+		if f.weapon.move=="soar": f.step()
+	f.step({"light":true})
+	check(f.weapon.move=="a2","and goes on in the air")
+	wait(f,10)
+	f.step({"heavy":true})
+	lands(f,"plunge",11,f.boss.hp)
+	f = arena(2,90)
+	rolled(f,2)
+	f.b.x = f.p.x+40
+	f.step({"light":true})
+	lands(f,"cross",26,f.boss.hp)
+	f = arena(2)
+	rolled(f)
+	f.step({"light":true})
+	check(f.weapon.move=="d1","one dodge is not enough")
+	f = arena(2)
+	parried(f)
+	f.step({"light":true})
+	lands(f,"flow",36,f.boss.hp)
+	# Bow.
+	f = arena(3,200)
+	f.weapon.energy = 0
+	rolled(f)
+	f.step({"heavy":true})
+	lands(f,"snap",18,f.boss.hp)
+	f = arena(3,100)
+	f.weapon.energy = 0
+	for i in 3:
+		f.step({"light":true})
+		for k in 30:
+			if f.weapon.move: f.step()
+	f.step({"heavy":true})
+	lands(f,"scatter",12,f.boss.hp)
+	f = arena(3,90)
+	f.step({"jump":true})
+	wait(f,14)
+	f.step({"light":true})
+	lands(f,"strafe",10,f.boss.hp)
+	f = arena(3,60)
+	f.build = L.trained()
+	f.build.elements = ["",""]
+	parried(f)
+	x = f.b.x
+	f.step({"light":true})
+	lands(f,"boom",20,f.boss.hp)
+	check(f.b.x>x+30,"the blast pushes the boss")
+	for slot in 4: check(L.controls(slot).size()>=9,"the lists name them")
+
 func click(at,button=MOUSE_BUTTON_LEFT):
 	var e = InputEventMouseButton.new()
 	e.position = at
@@ -229,6 +391,7 @@ func run():
 	granting()
 	saves()
 	elements()
+	chains()
 	await screens()
 	print("Growth checks = %d failures = %d" % [checks,failures])
 	quit(failures)

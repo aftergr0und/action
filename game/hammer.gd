@@ -1,6 +1,8 @@
 extends "res://action_weapon.gd"
 
 var queued_charge := false
+var paired := false
+var crush_until := 0
 
 func _init():
 	super("hammer")
@@ -20,6 +22,11 @@ func hurt():
 	if not charging:
 		cancel()
 
+# The charge survives a dodge.
+func roll(f):
+	if charging: f.announce("차지 구르기")
+	else: cancel()
+
 func input(f,keys):
 	if move:
 		return
@@ -32,6 +39,8 @@ func input(f,keys):
 				level += 1
 		if not keys.has("held"):
 			start(f,["tap","smash1","smash2","smash3"][level])
+			if paired: crush_until = f.time+int(stats.wind+stats.active+stats.end+config.crush_window)
+			paired = false
 	elif keys.has("skill") and f.time>=ready_at:
 		chain = 0
 		level = 2
@@ -42,12 +51,17 @@ func input(f,keys):
 			energy = 0
 			level = 3
 			start(f,"collapse")
+		elif f.time<crush_until and f.grounded:
+			crush_until = 0
+			level = 2
+			start(f,"crush")
 		elif not f.grounded:
 			level = 1
 			start(f,"drop")
 			f.vy = config.fall_speed
 		else:
 			charging = true
+			paired = chain==1
 			if f.time<boost_until:
 				f.announce("회피 차지")
 			elif chain==2:
@@ -57,9 +71,17 @@ func input(f,keys):
 		boost_until = 0
 		chain = 0
 	elif keys.has("light"):
-		level = 0
-		chain = chain%2+1
-		start(f,"h"+str(chain))
+		level = 2
+		if after_parry(f):
+			chain = 0
+			start(f,"bulwark")
+		elif after_roll(f):
+			chain = 0
+			start(f,"uplift")
+		else:
+			level = 0
+			chain = chain%2+1
+			start(f,"h"+str(chain))
 
 func tick(f):
 	if move=="drop" and not f.grounded:

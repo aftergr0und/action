@@ -64,7 +64,8 @@ func attack(f):
 	var r = stats.reach
 	var both = stats.get("both",false)
 	var x = f.p.x-r if both or facing<0 else f.p.x
-	box = Rect2(x,f.p.y-f.cfg.height,r*2 if both else r,f.cfg.height)
+	var high = f.cfg.height*stats.get("tall",1)
+	box = Rect2(x,f.p.y-high,r*2 if both else r,high)
 	hit_kind = move
 	if not f.strike_box(box,stats.damage,stats.breaks,[],stats.get("ground",false)):
 		return false

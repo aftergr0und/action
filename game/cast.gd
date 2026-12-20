@@ -16,6 +16,7 @@ var started = -100
 var landed = -100
 var source = Vector2.ZERO
 var impact = Vector2.ZERO
+var edge = 1.0
 
 func show(f,index):
 	visual = index
@@ -58,6 +59,7 @@ func start(f):
 	f.announce(K.names[f.build.slot][f.build.active])
 	f.locked = f.time+int(K.travel)
 	show(f,id)
+	edge = f.sharpen()
 	since = f.time
 	at = f.p-Vector2(0,20)
 	dir = f.face
@@ -79,7 +81,7 @@ func start(f):
 func hit(f,damage,power):
 	f.weapon.hit_kind = "art"
 	f.weapon.box = f.body(f.b,f.boss.cfg)
-	f.strike(damage,power)
+	f.strike(damage*edge,power)
 
 func tick(f,keys):
 	elements(f,keys)

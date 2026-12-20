@@ -1,5 +1,5 @@
 {
- "calls":{"retreat":"후퇴 사격"},
+ "calls":{"retreat":"후퇴 사격","snap":"즉발 사격","scatter":"확산 사격","strafe":"하향 연사","boom":"폭발 화살"},
  "bonus": 0,
  "capacity": 3,
  "charge": 48,
@@ -12,6 +12,7 @@
  "walk": 0.7,
  "cooldown": 720,
  "cancel": 5,
+ "after_roll": 18, "volley": 3, "volley_window": 18, "fan": [-22,-11,0,11,22], "hover": 0.45, "knockback": 14,
  "stop": 0,
  "speed": 14,
  "spread": 14,
@@ -27,6 +28,10 @@
   "pierce":{"wind":0,"active":5,"end":5,"reach":0,"damage":29,"breaks":4},
   "sky":{"wind":0,"active":5,"end":5,"reach":0,"damage":29,"breaks":4},
   "retreat":{"wind":0,"active":5,"end":9,"reach":0,"damage":3,"breaks":0},
+  "snap":{"wind":0,"active":4,"end":8,"reach":0,"damage":18,"breaks":3},
+  "scatter":{"wind":2,"active":4,"end":11,"reach":0,"damage":6,"breaks":1},
+  "strafe":{"wind":2,"active":12,"end":6,"reach":0,"damage":4,"breaks":0.5,"hits":3},
+  "boom":{"wind":3,"active":4,"end":12,"reach":0,"damage":26,"breaks":12},
   "rain":{"wind":7,"active":5,"end":13,"reach":0,"damage":3,"breaks":0.6}
  }
 }

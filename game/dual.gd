@@ -1,6 +1,7 @@
 extends "res://action_weapon.gd"
 
 var air_chain := false
+var rising := false
 
 func _init():
 	super("dual")
@@ -12,6 +13,8 @@ func movement():
 	return super.movement()*(config.run if energy==config.capacity else 1.0)
 
 func gravity(f):
+	if move=="plunge":
+		return 1.0
 	if not f.grounded and move and f.vy>=0:
 		return config.extra_gravity if f.time-f.flip_at<config.stall else config.gravity
 	return 1.0
@@ -26,6 +29,26 @@ func hurt():
 func evaded(f):
 	boost_until = f.time+int(config.boost)
 	energy = mini(config.capacity,energy+int(config.evade))
+
+# Space in the middle of a ground chain carries it into the air.
+func leap(f):
+	var chained = move in ["d1","d2","d3","d4","d5"] or (not move and chain and f.time<chain_until and not air_chain)
+	if not f.grounded or not chained: return false
+	rising = true
+	if not move: soar(f)
+	return true
+
+func soar(f):
+	rising = false
+	start(f,"soar",rate())
+	f.grounded = false
+	f.vy = -sqrt(2*f.cfg.gravity*config.soar_height)
+	air_chain = true
+	chain = 1
+
+func cancel():
+	super.cancel()
+	rising = false
 
 func roll_input(f,keys):
 	if not keys.has("light"):
@@ -43,6 +66,10 @@ func input(f,keys):
 			energy -= int(config.cost)
 			stats.hits = config.enhanced_hits
 		chain = 0
+	elif keys.has("heavy") and air_chain and chain and not f.grounded:
+		start(f,"plunge")
+		f.vy = config.fall_speed
+		chain = 0
 	elif keys.has("heavy"):
 		start(f,"spin",rate())
 		if chain==3 and f.grounded:
@@ -53,7 +80,14 @@ func input(f,keys):
 			f.vy = -minf(config.launch,sqrt(2*f.cfg.gravity*config.gravity*maxf(0,f.p.y-config.ceiling)))
 		chain = 0
 	elif keys.has("light"):
-		if f.time<boost_until:
+		if after_parry(f):
+			start(f,"flow",rate())
+			chain = 0
+		elif f.rolls.size()>1 and after_roll(f):
+			start(f,"cross",rate())
+			boost_until = 0
+			chain = 0
+		elif f.time<boost_until:
 			start(f,"shadow",rate())
 			boost_until = 0
 			chain = 0
@@ -63,6 +97,15 @@ func input(f,keys):
 			start(f,("a" if air_chain else "d")+str(chain),rate())
 
 func tick(f):
+	if move=="plunge" and not f.grounded:
+		if f.time%int(config.air_every)==0:
+			var r = stats.reach*0.7
+			box = Rect2(f.p.x-r,f.p.y-f.cfg.height,r*2,f.cfg.height+6)
+			hit_kind = move
+			if f.strike_box(box,stats.air,0.5): energy = mini(config.capacity,energy+int(config.heat))
+		return
+	if move=="cross" and age>=stats.wind and age<stats.wind+stats.active:
+		f.p.x = f.bound(f.p.x+facing*config.moves.cross.travel/float(stats.active),f.cfg.width)
 	if move and age==stats.wind:
 		if move=="shadow":
 			f.p.x = f.bound(f.b.x-f.boss.face*config.behind,f.cfg.width)
@@ -75,9 +118,19 @@ func tick(f):
 			var travel = minf(config.blink,distance+config.behind) if distance>=0 else config.blink
 			f.p.x = f.bound(f.p.x+facing*travel,f.cfg.width)
 	super.tick(f)
+	if rising and (not move or age>=stats.wind+stats.active): soar(f)
 
-func spin_angle(_f):
+func spin_angle(f):
+	if move=="plunge" and not f.grounded:
+		return TAU*(f.time%9)/9.0
 	if move in ["a1","a2","a3","a4"]:
 		var t = clampf(float(age)/(stats.wind+stats.active+1),0,1)
 		return TAU*t*(1 if move in ["a1","a3"] else -1)
 	return 0.0
+
+func paint_extra(c,f):
+	if move=="plunge" and not f.grounded:
+		var at = f.p-Vector2(0,20)
+		for i in 3:
+			c.fx.sweep(c,at,Vector2(34-i*5,34-i*5),f.time*0.9+i*TAU/3,2.4,1,0,9,tint if i else Color.WHITE)
+		for i in 3: c.fx.cut(c,at+Vector2((i-1)*16,-96),at+Vector2((i-1)*12,-10),3,tint)

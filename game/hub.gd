@@ -370,16 +370,14 @@ func hud():
 	if tip:
 		plate(8,50,tip,GOLD)
 	elif f.p.x<ZONE:
-		overlay.draw_rect(Rect2(3,38,474,100),Color(INK,0.72))
+		overlay.draw_rect(Rect2(3,38,474,110),Color(INK,0.72))
 		plate(8,52,"훈련 구역",GOLD)
 		plate(8,68,"DPS %.1f    10초 %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],SILVER)
 		plate(8,83,S.text("{potion} 초기화"),SKY)
 		for i in 2:
 			var id = P.data.worn[i]
 			if id: plate(8,99+i*15,S.name_of("element"+str(i+1))+" "+P.E.kinds[id].active,Color(P.E.kinds[id].color))
-		var lines = L.controls(L.slot)
-		for i in lines.size():
-			plate(150,52+i*15,lines[i],SILVER)
+		combos(overlay,140,52,172)
 	elif near():
 		var place = near()
 		var bob = roundf(1.5*sin(f.time*0.1))

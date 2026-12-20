@@ -114,6 +114,6 @@ func results():
 
 func foreground():
 	super()
-	if paused or not f.build:
+	if not f.build:
 		return
 	skill_line(f.potions)

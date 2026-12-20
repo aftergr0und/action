@@ -32,6 +32,31 @@ func guarded(_fight, _perfect: bool, _automatic: bool):
 func evaded(_fight):
 	pass
 
+# True once for each dodge, shortly after it ends. Dodges often pass the boss, so the follow-up turns back to it.
+var used_roll := -1
+func after_roll(f):
+	if f.time-f.roll_at>=f.cfg.roll+config.after_roll or used_roll==f.roll_at:
+		return false
+	used_roll = f.roll_at
+	f.face = 1 if f.b.x>=f.p.x else -1
+	return true
+
+# True once for each perfect parry.
+func after_parry(f):
+	if f.time-f.perfect_at>=config.after_parry:
+		return false
+	f.perfect_at = -1000
+	f.face = 1 if f.b.x>=f.p.x else -1
+	return true
+
+# A dodge drops whatever the weapon was doing.
+func roll(_f):
+	cancel()
+
+# Lets a weapon turn a jump into its own move.
+func leap(_f):
+	return false
+
 func sheathed():
 	return false
 
