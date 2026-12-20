@@ -81,6 +81,42 @@ func _init():
 	knight.call([13,9,13,7,11,7,13,12,0,-14,0])
 	knight.call(Pose.fall(Pose.KNIGHT,8))
 	save(folder+"/garon.png",cells,5)
+	for kind in 2:
+		cells.clear()
+		var g = [preload("res://iella.gd"),preload("res://volkar.gd")][kind].new("hard")
+		g.intro = 0
+		use.rig = g.create_rig()
+		var snap = func(moving,death):
+			use.rig.bake(g.pose(f,moving,death),0,0,false,false)
+			cells.append(cell(use.rig,Vector2i(170,120) if kind else Vector2i(110,110)))
+		for t in [0,30]:
+			f.time = t
+			snap.call(false,0)
+		for t in 4:
+			f.time = t*5
+			snap.call(true,0)
+		for id in g.cfg.beats:
+			if id in ["spark","oath"]:
+				continue
+			g.id = id
+			g.beat = g.cfg.beats[id]
+			g.duration = 30
+			for w in [12,0]:
+				g.warn = w
+				snap.call(false,0)
+		g.id = ""
+		g.stun = 9
+		snap.call(false,0)
+		g.stun = 0
+		g.roar = 9
+		snap.call(false,0)
+		g.roar = 0
+		if kind:
+			g.panting = true
+			snap.call(false,0)
+		for d in [4,8]:
+			snap.call(false,d)
+		save(folder+["/iella.png","/volkar.png"][kind],cells,6 if kind else 7)
 	for id in Motion.READY:
 		cells.clear()
 		use.rig = preload("res://equipment.gd").new(id)

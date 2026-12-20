@@ -1,0 +1,192 @@
+extends RefCounted
+# A skilled player for simulations: reads warnings, shots and hazards, then attacks in the openings.
+
+var rng := RandomNumberGenerator.new()
+var slip := 0.05
+var spread := 2
+var seen := {}
+var next := 0
+var hold_until := 0
+
+func _init(sample,error=0.05):
+	rng.seed = 4000+sample
+	slip = error
+
+func threats(f):
+	var g = f.boss
+	var body = f.body(f.p,f.cfg)
+	var out = []
+	if g.warn and g.area.has_area():
+		var eta = g.warn
+		if g.id in ["dash","rush"]:
+			eta += maxf(0,absf(f.b.x-f.p.x)-g.cfg.width/2)/g.beat.speed
+		if g.area.grow_individual(6,0,6,0).intersects(body):
+			out.append({"key":"beat%d" % (f.time+g.warn),"eta":eta,"color":g.beat.color,"id":g.id})
+	elif g.id=="dash" and not g.warn:
+		out.append({"key":"dash%d" % (f.time-g.active),"eta":maxf(0,absf(f.b.x-f.p.x)-50)/g.beat.speed,"color":"purple","id":"dash"})
+	if g.id=="slam" and g.warn and not g.area.intersects(body):
+		out.append({"key":"wave%d" % (f.time+g.warn),"eta":g.warn,"color":"jump","id":"slam"})
+	if g.id=="storm":
+		var dist = (f.p-Vector2(0,18)).distance_to(f.b-Vector2(0,30))-11
+		var eta = g.warn+(dist-(g.ring if not g.warn else 0.0))/g.beat.speed
+		if eta>=0:
+			out.append({"key":"storm%d" % roundi((f.time+eta)/12),"eta":eta,"color":"purple","id":"storm"})
+	for shot in g.shots:
+		if shot.get("mine",false):
+			continue
+		for n in range(1,13):
+			if Rect2(shot.rect.position+shot.velocity*n,shot.rect.size).intersects(body):
+				out.append({"key":"shot%d" % shot.get_or_add("tag",rng.randi()),"eta":n,"color":shot.data.color,"id":"shot"})
+				break
+	for item in g.zones:
+		if item.data.color!="green" and not item.has("drop") and item.rect.grow_individual(3,0,3,0).intersects(body) and item.warn<=6:
+			out.append({"key":"zone%d" % item.get_or_add("tag",rng.randi()),"eta":item.warn,"color":"blue","id":"zone"})
+	out.sort_custom(func(x,y): return x.eta<y.eta)
+	return out
+
+# Nearest x that no ground hazard covers; also pulls out of the vortex.
+func refuge(f):
+	var g = f.boss
+	if g.id=="drain":
+		return f.p.x+(120 if f.p.x>=f.b.x else -120)
+	var bad = []
+	for item in g.zones:
+		if item.data.color=="green" or item.has("drop") or item.warn:
+			bad.append(Vector2(item.rect.position.x-13,item.rect.end.x+13))
+	var ok = func(x): return not bad.any(func(r): return x>r.x and x<r.y)
+	if ok.call(f.p.x):
+		return null
+	for d in range(4,240,4):
+		for side in [1,-1]:
+			var x = f.p.x+d*side
+			if x>12 and x<f.cfg.arena-12 and ok.call(x):
+				return x
+	return null
+
+# Ticks until a bullet lands if the player walks left, stays, or walks right.
+func walk_time(f,dir):
+	var body = f.body(f.p,f.cfg).grow(2)
+	for n in range(1,26):
+		var here = Rect2(Vector2(clampf(body.position.x+dir*2.25*n,0,f.cfg.arena-body.size.x),body.position.y),body.size)
+		for shot in f.boss.shots:
+			if not shot.get("mine",false) and Rect2(shot.rect.position+shot.velocity*n,shot.rect.size).intersects(here):
+				return n
+	return 26
+
+func drive(a,slot):
+	var f = a.f
+	var w = f.weapon
+	var g = f.boss
+	var held = {}
+	f.aim = f.b
+	var room = g.cfg.width/2-22.5
+	var distance = absf(f.b.x-f.p.x)-room
+	var toward = "right" if f.b.x>=f.p.x else "left"
+	var away = "left" if toward=="right" else "right"
+	var target = 65 if slot==3 else 36
+	var danger = threats(f)
+	var busy = false
+	for d in danger:
+		if not seen.has(d.key):
+			seen[d.key] = {"lead":(3 if slot==1 else 5)+rng.randi_range(-spread,spread),"miss":rng.randf()<slip}
+		var plan = seen[d.key]
+		if plan.has("done"):
+			continue
+		if d.eta<=plan.lead+12:
+			busy = true
+		if plan.miss or d.eta>plan.lead:
+			continue
+		plan.done = true
+		if d.color=="jump":
+			a.pending.jump = true
+		elif d.color=="purple" or (slot==2 and d.id not in ["shot","zone"]) or f.time-f.roll_at<f.cfg.roll:
+			if d.id=="rush" and distance>80:
+				a.pending.jump = true
+			else:
+				a.pending.dodge = true
+				held[toward] = true
+		else:
+			a.pending.parry = true
+		break
+	var safe = refuge(f)
+	if safe!=null:
+		held.clear()
+		held["right" if safe>f.p.x else "left"] = true
+		if g.id=="drain" and g.warn==0 and distance<40 and f.time>=hold_until:
+			hold_until = f.time+26
+			a.pending.dodge = true
+	elif distance>target+3 or f.face*(f.b.x-f.p.x)<0:
+		held[toward] = true
+	elif slot==3 and distance<42 and not g.stun and g.gap<8:
+		held[away] = true
+	if safe==null and f.boss.shots and not w.move and not g.stun and not a.pending.has("dodge"):
+		var best = walk_time(f,0)
+		if best<22:
+			var go = 0
+			for dir in [-1,1]:
+				var time = walk_time(f,dir)
+				if time>best+2:
+					best = time
+					go = dir
+			if go:
+				held.erase("left")
+				held.erase("right")
+				held["right" if go>0 else "left"] = true
+	if slot==2 and f.time<w.boost_until:
+		a.pending.light = true
+	if slot==3 and f.time-f.roll_at==1:
+		a.pending.light = true
+	if w.charging and (slot==3 or (slot==1 and f.time-w.charge_at<w.config.charge[2] and not busy and not (g.warn and g.warn<14) and not g.stun)):
+		held.held = true
+	var body_top = f.b.y-g.cfg.height
+	var above = f.b.y<f.p.y-f.cfg.height+4
+	if above and slot!=3 and distance<60 and not busy and safe==null and not w.charging and not w.move:
+		if f.grounded or (f.extra and f.vy>-60):
+			a.pending.jump = true
+	if g.intro or g.roar or f.time<next or a.freeze or w.charging or w.move:
+		return held
+	next = f.time+rng.randi_range(3,7)
+	if f.hp<=f.max_hp-35 and f.potions and not busy and (g.gap>20 or g.stun):
+		a.pending.potion = true
+		return held
+	var windup = [8,14,5,5][slot]
+	if not danger.is_empty() and danger[0].eta<=windup+7:
+		return held
+	var level = not above and f.p.y>body_top
+	match slot:
+		0:
+			if w.energy==3 and distance<110 and level:
+				a.pending.skill = true
+			elif level and w.chain==2 and distance<55 and (g.stun or g.gap>24):
+				a.pending.heavy = true
+			elif level and (distance<65 or f.time<w.counter_until):
+				a.pending.light = true
+		1:
+			if f.time>=w.ready_at and distance<150 and f.b.y>=f.cfg.floor and f.grounded:
+				a.pending.skill = true
+			elif distance<78 and level:
+				if f.grounded and (w.energy==w.config.capacity or (w.chain==2 and (g.stun or g.gap>30)) or f.time<w.boost_until or g.gap>70):
+					a.pending.heavy = true
+					held.held = true
+				else:
+					a.pending.light = true
+		2:
+			if f.time<w.boost_until:
+				a.pending.light = true
+			elif distance<145 and level and f.time>=w.ready_at and w.energy==100:
+				a.pending.skill = true
+			elif distance<58 and level:
+				a.pending["heavy" if w.chain==3 and (g.stun or g.gap>48) else "light"] = true
+		3:
+			if f.time>=w.ready_at and (not g.warn or g.warn>30):
+				a.pending.skill = true
+			elif (w.energy or f.time<w.boost_until or not busy) and level and distance>=38:
+				a.pending.heavy = true
+				held.held = true
+			elif level:
+				a.pending.light = true
+			elif f.grounded and not busy:
+				a.pending.jump = true
+	if slot==3 and not a.pending.has("heavy") and level and not busy:
+		held.repeat_light = true
+	return held

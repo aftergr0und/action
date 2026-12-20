@@ -1,0 +1,49 @@
+extends SceneTree
+# Every weapon against every boss and difficulty: -- <runs> [boss] [level]
+
+const Loadout = preload("res://loadout.gd")
+const Arena = preload("res://arena.gd")
+const Pilot = preload("res://pilot.gd")
+
+var wounds := {}
+var runs_ := 1
+
+func trial(slot,boss,level,sample,error):
+	seed(8000+sample)
+	Loadout.slot = slot
+	Loadout.boss = boss
+	Loadout.level = level
+	var a = Arena.new()
+	a.f = a.Fight.new(Loadout.equipped(),Loadout.enemy())
+	a.f.outfit(Loadout.recommended(level))
+	var pilot = Pilot.new(sample,error)
+	while not a.result and a.elapsed<21600:
+		var held = pilot.drive(a,slot)
+		a.advance_frame(held)
+	var row = [int(a.f.boss.hp<=0),a.elapsed/60.0,a.f.hits,a.f.parries,a.f.dodges,a.f.best_combo,a.f.boss.hp/a.f.boss.cfg.hp]
+	for key in a.f.taken:
+		wounds[key] = wounds.get(key,0)+a.f.taken[key]/runs_
+	a.free()
+	return row
+
+func _init():
+	var args = OS.get_cmdline_user_args()
+	var runs = int(args[0]) if args else 6
+	var started = Time.get_ticks_msec()
+	for boss in 3:
+		if args.size()>1 and int(args[1])!=boss:
+			continue
+		for level in 3:
+			if args.size()>2 and int(args[2])!=level:
+				continue
+			for slot in 4:
+				wounds.clear()
+				runs_ = runs
+				var sum = [0,0.0,0.0,0.0,0.0,0.0,0.0]
+				for i in runs:
+					var row = trial(slot,boss,level,i,0.05)
+					for k in row.size():
+						sum[k] += row[k]
+				print("%s | %s | %s | %d/%d | %.0fs | hit %.1f | parry %.1f | dodge %.1f | combo %.0f | left %.0f%%" % [Loadout.BOSS_NAMES[boss],Loadout.LEVEL_NAMES[level],Loadout.NAMES[slot],sum[0],runs,sum[1]/runs,sum[2]/runs,sum[3]/runs,sum[4]/runs,sum[5]/runs,100*sum[6]/runs]," | ",JSON.stringify(wounds.keys().reduce(func(d,k): d[k]=roundi(wounds[k]); return d,{})))
+	print("took %.0fs" % ((Time.get_ticks_msec()-started)/1000.0))
+	quit()

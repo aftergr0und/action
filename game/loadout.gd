@@ -10,7 +10,19 @@ const CONTROLS = [
 	["J 다섯 번   5연격      공중 J   4연격","J J J K   긴 회전 베기      공중 K   떠오르기","L   잔상 난무 (무적)","회피 직후 J   그림자 베기","회피 중 J   회피를 끊고 공격"],
 	["J 누르기   이동 연사","K 길게   관통 화살, 공중은 조준 사격","L   화살비 (마우스 위치)","회피 중 J   후퇴 사격","Q   차며 물러나기, 직후 K 즉시 발사"]
 ]
+const BOSSES = [preload("res://patterns.gd"),preload("res://iella.gd"),preload("res://volkar.gd")]
+const BOSS_NAMES = ["녹슨 기사 가론","등불 마녀 이엘라","천둥 짐승 볼카르"]
+const LEVEL_NAMES = ["쉬움","보통","어려움"]
 static var slot := 0
+static var boss := 0
+static var level := 1
 
 static func equipped():
 	return TYPES[slot].new()
+
+static func enemy():
+	return BOSSES[boss].new(BOSSES[boss].LEVELS[level])
+
+# Totals of the gear each difficulty is balanced around: +0, +3, +6 with runes.
+static func recommended(difficulty):
+	return [{},{"attack":1.18,"defense":1.15,"health":8},{"attack":1.42,"defense":1.34,"health":20}][difficulty]

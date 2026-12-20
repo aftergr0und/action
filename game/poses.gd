@@ -122,6 +122,8 @@ static func stance(f,moving,death,hurt,guarding):
 static func attack(id,index):
 	if id=="cut":
 		return ["cut","reverse","chop"][index]
+	if id.begins_with("oath"):
+		return ["fast","reverse","cut","chop","duel"][index]
 	return "reverse" if id=="fast" and index else id
 
 static func knight(f,moving,death):

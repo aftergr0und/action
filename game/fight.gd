@@ -1,11 +1,14 @@
 extends RefCounted
 
 var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/player.json"))
-var boss = preload("res://patterns.gd").new()
+var boss
+# Equipment totals; gear.gd fills these from the saved loadout.
+var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0}
 var weapon
 var p := Vector2(cfg.spawn, cfg.floor)
-var b := Vector2(boss.cfg.spawn, cfg.floor)
+var b := Vector2.ZERO
 var hp := float(cfg.hp)
+var max_hp := float(cfg.hp)
 var potions := int(cfg.potions)
 var face := 1
 var vy := 0.0
@@ -23,22 +26,37 @@ var rolls := []
 var roll_at := -1000
 var roll_face := 1
 var inv_end := 0.0
-var aim = b
+var aim := Vector2.ZERO
 var events := []
 var hits := 0
 var parries := 0
 var dodges := 0
+var poisoned := -100
+var shove := 0.0
 var combo := 0
 var combo_until := 0
 var best_combo := 0
 var call_name := ""
 var call_at := -1000
 var last_hurt := 0.0
+# Damage taken per attack, for balancing.
+var taken := {}
 var buffered := ""
 var buffered_at := 0
 
-func _init(equipped = preload("res://katana.gd").new()):
+func _init(equipped = preload("res://katana.gd").new(), enemy = preload("res://patterns.gd").new()):
 	weapon = equipped
+	boss = enemy
+	b = Vector2(boss.cfg.spawn, cfg.floor)
+	aim = b
+	if boss.cfg.has("ledges"):
+		cfg.ledges = boss.cfg.ledges
+
+# Adds equipment totals; every bonus reaches the fight through this dictionary.
+func outfit(totals):
+	gear.merge(totals, true)
+	max_hp = cfg.hp + gear.health
+	hp = max_hp
 
 func bound(x: float, width: float):
 	return clampf(x, width / 2, cfg.arena - width / 2)
@@ -97,11 +115,18 @@ func strike(amount, buildup):
 	best_combo = maxi(best_combo, combo)
 	if combo_tier() > tier:
 		events.append("milestone")
+	amount *= gear.attack
 	if combo_tier():
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
 	events.append("strike")
 	boss.buildup(self, buildup)
+
+func poison(amount):
+	if hp > 0:
+		hp = maxf(0, hp - amount)
+		poisoned = time
+		taken["poison"] = taken.get("poison", 0.0) + amount
 
 func receive(data):
 	if time < immune_until or hp <= 0 or weapon.invulnerable():
@@ -114,7 +139,7 @@ func receive(data):
 		return
 	var automatic = weapon.stance_until > time
 	var grade = 2 if automatic and data.color == "red" else parry_grade()
-	var damage = data.damage * boss.cfg.normal.damage
+	var damage = data.damage * boss.mod.damage / gear.defense
 	var direction = 1 if p.x >= b.x else -1
 	if grade and data.parry:
 		guard = -1
@@ -123,10 +148,11 @@ func receive(data):
 		if grade == 2:
 			parries += 1
 			events.append("perfect")
-			boss.reel = int(cfg.reel)
-			boss.buildup(self, (data.fraction * boss.limit if data.has("fraction") else cfg.perfect_break) * weapon.config.get("guard_scale",1))
+			if data.color == "red":
+				boss.reel = int(cfg.reel)
+			boss.buildup(self, (data.fraction * boss.limit if data.has("fraction") else data.get("breaks", cfg.perfect_break)) * weapon.config.get("guard_scale",1))
 			if data.color == "yellow":
-				strike(damage, 0)
+				boss.reflect(self, data)
 		else:
 			events.append("block")
 			boss.buildup(self, cfg.block_break * weapon.config.get("guard_scale",1))
@@ -144,6 +170,9 @@ func receive(data):
 	hits += 1
 	combo = 0
 	last_hurt = damage
+	for key in boss.cfg.beats:
+		if boss.cfg.beats[key] == data:
+			taken[key] = taken.get(key, 0.0) + damage
 	hp = maxf(0, hp - damage)
 	drink_until = 0
 	roll_at = -1000
@@ -169,7 +198,9 @@ func motion(axis, jump, down):
 	if time - roll_at < cfg.roll:
 		p.x += roll_face * cfg.distance / cfg.roll
 	elif weapon.stance_until <= time:
-		p.x += axis * weapon.movement() * cfg.speed / 60.0 * (cfg.drink_speed if drink_until else 1.0)
+		p.x += axis * weapon.movement() * gear.speed * cfg.speed / 60.0 * (cfg.drink_speed if drink_until else 1.0)
+	p.x += shove
+	shove = 0.0
 	p.x = bound(p.x, cfg.width)
 	var floor_y = cfg.floor
 	for ledge in cfg.ledges:
@@ -214,7 +245,7 @@ func step(keys := {}):
 	if weapon.stance_until and time >= weapon.stance_until:
 		miss(weapon.config.failure)
 	if drink_until and time >= drink_until:
-		hp = minf(cfg.hp, hp + cfg.heal)
+		hp = minf(max_hp, hp + cfg.heal)
 		drink_until = 0
 	keys = buffer(keys)
 	if time - roll_at < cfg.roll and (keys.has("light") or keys.has("heavy")):
@@ -236,7 +267,7 @@ func step(keys := {}):
 				guard = time
 		elif keys.has("dodge") and weapon.can_cancel() and time - roll_at >= cfg.roll + recovery:
 			dodge()
-		elif keys.has("potion") and potions and hp < cfg.hp and weapon.move == "" and not weapon.charging:
+		elif keys.has("potion") and potions and hp < max_hp and weapon.move == "" and not weapon.charging:
 			potions -= 1
 			drink_until = time + int(cfg.drink)
 		else:

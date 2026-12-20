@@ -224,7 +224,7 @@ func connect_hit():
 	var finisher = id in feel.finisher
 	var skill = id in feel.skill
 	var stop = int(feel.stops[id])
-	if id=="flurry" and w.hits>=w.stats.hits:
+	if id=="flurry" and w.hits>=w.stats.get("hits",99):
 		stop = int(feel.flurry_end)
 		light = false
 	freeze = maxi(freeze,stop)
@@ -241,7 +241,7 @@ func connect_hit():
 		punch = int(feel.zoom_ticks)
 	var contact = w.box.intersection(f.body(f.b,f.boss.cfg))
 	var at = contact.get_center().round() if contact.has_area() else f.b-Vector2(0,35)
-	if w.config.has("id"):
+	if w.config.has("id") and id in w.config.moves:
 		burst(id,at)
 	else:
 		burst("hit" if light else "heavy",at)
@@ -312,7 +312,7 @@ func _draw():
 	for layer in [overlay,filter]:
 		layer.scale = Vector2.ONE/zoom
 		layer.position = -position/zoom
-	courtyard(f)
+	g.scenery(self,f)
 	var stage = mini(8,1+floori(dead/7.5))
 	var spin = 0.0
 	if not f.grounded and f.time-f.flip_at<18 and not w.move and not w.charging and not ghosts and not hurt and not result:
@@ -327,7 +327,7 @@ func _draw():
 	if w.config.has("id"):
 		hero.white_hot = w.move=="collapse"
 	hero.bake(Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),reach)
-	knight.bake(Pose.knight(f,marching,stage if result=="승리" else 0),f.time-g.intro,0,false,false)
+	knight.bake(g.pose(f,marching,stage if result=="승리" else 0),f.time-g.intro,0,false,false)
 	if not dead and (g.active or f.time==g.finish):
 		g.trail(self,f.b)
 	var jitter = Vector2(nudge+(shake%2 if not freeze else freeze%2)*signf(nudge),0)
@@ -487,12 +487,15 @@ func foreground():
 	var g = f.boss
 	if result=="":
 		var tip = knight.world(f.b,g.face,knight.tip)
-		if g.warn:
+		if g.warn and g.area.has_area():
 			T.paint(overlay,g.beat.color,g.area,g.warn,tip,f.time)
 			if g.id=="slam":
 				T.paint(overlay,g.beat.color,g.wave,g.warn,tip,f.time)
+		g.omen(overlay,f)
+		for item in g.zones:
+			T.zone(overlay,item,f.time)
 		for shot in g.shots:
-			T.paint(overlay,shot.data.color,shot.rect,0,Vector2.ZERO,f.time)
+			T.paint(overlay,"white_shot" if shot.get("mine",false) else shot.data.color,shot.rect,0,Vector2.ZERO,f.time)
 	if debug:
 		diagnostics()
 	hud()
@@ -535,8 +538,8 @@ func hud():
 	var boss = f.boss
 	var w = f.weapon
 	overlay.draw_rect(Rect2(0,0,480,36), Color("3e3546"))
-	bar(6,5,108,8,f.hp/f.cfg.hp,Color("b33831"),drain_hp/f.cfg.hp)
-	label(122,13,"%d/%d" % [ceili(f.hp),f.cfg.hp])
+	bar(6,5,108,8,f.hp/f.max_hp,Color("b33831"),drain_hp/f.max_hp)
+	label(122,13,"%d/%d" % [ceili(f.hp),f.max_hp])
 	if w.config.has("id"):
 		preload("res://weapon_motion.gd").hud(self,w)
 	else:
@@ -557,7 +560,8 @@ func hud():
 	label(279,12,boss.cfg.name,12)
 	label(444,11,str(ceili(boss.hp)))
 	bar(280,15,194,6,boss.hp/boss.cfg.hp,RUST,drain_boss/boss.cfg.hp)
-	overlay.draw_rect(Rect2(280+roundf(194*boss.cfg.phase),15,1,6),INK)
+	for mark in boss.phases:
+		overlay.draw_rect(Rect2(280+roundf(194*mark),15,1,6),INK)
 	bar(280,25,194,5,boss.meter/boss.limit,Color.WHITE if boss.stun and f.time%10 < 5 else GOLD)
 	if not w.config.has("id") and w.ready_at > f.time:
 		label(134,31,"KQ %.1f" % ((w.ready_at-f.time)/60.0))

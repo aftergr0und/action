@@ -9,7 +9,7 @@ func _ready():
 	if get_tree().has_meta("retry"):
 		get_tree().remove_meta("retry")
 		selecting = false
-		f = Fight.new(Loadout.equipped())
+		f = Fight.new(Loadout.equipped(),Loadout.enemy())
 		return
 	for type in Loadout.TYPES:
 		var w = type.new()
@@ -28,7 +28,7 @@ func _unhandled_key_input(event):
 		KEY_T: get_tree().change_scene_to_file("res://training.tscn")
 		KEY_ENTER,KEY_KP_ENTER:
 			selecting = false
-			f = Fight.new(Loadout.equipped())
+			f = Fight.new(Loadout.equipped(),Loadout.enemy())
 			hero = null
 		KEY_ESCAPE: get_tree().quit()
 	queue_redraw()

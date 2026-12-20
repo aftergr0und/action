@@ -2,6 +2,7 @@ extends "res://arena.gd"
 
 class Dummy extends "res://patterns.gd":
 	func _init():
+		super()
 		intro = 0
 		cfg.name = "훈련 허수아비"
 
