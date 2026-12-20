@@ -16,13 +16,14 @@ const TINT = {0:Color("a9dcff"),1:Color("cfe4ff"),2:Color("ffe9b0"),3:Color("7f9
 	4:Color("ff8a3c"),5:Color("ffb25a"),6:Color("ff6a3a"),7:Color("ffd257"),
 	8:Color("65efd9"),9:Color("a6ffe9"),10:Color("c58cf0"),11:Color("d6fff0"),
 	12:Color("c8f07a"),13:Color("ff944e"),14:Color("8fd0ff"),15:Color("e2ff9a"),
-	16:Color("ffd36b"),17:Color("ffe3a0"),18:Color("ffd36b"),19:Color("fff0c0")}
+	16:Color("ffd36b"),17:Color("ffe3a0"),18:Color("ffd36b"),19:Color("fff0c0"),
+	20:Color("f59ac1"),21:Color("ffb3d3"),22:Color("e78cc0"),23:Color("ffd0e4")}
 # Newer weapons draw their own climax.
-const ARMS = {4:preload("res://great_fx.gd")}
+const ARMS = {4:preload("res://great_fx.gd"),5:preload("res://sickle_fx.gd")}
 # Share of the light left while the boss winds up: its warning must read through any effect.
 const HUSH = 0.35
 # Ticks each blow stays visible.
-const STAY = {2:34,4:34,6:40,10:34,13:38,14:40,16:40,17:38,18:42,19:46,116:44,118:40,120:30,122:54,125:44,126:38,127:44}
+const STAY = {2:34,4:34,6:40,10:34,13:38,14:40,16:40,17:38,18:42,19:46,20:38,21:40,22:46,23:40,116:44,118:40,120:30,122:54,125:44,126:38,127:44}
 var shows := []
 var blows := []
 var veil := 0.0
@@ -73,7 +74,7 @@ func blow(a,id,at,last):
 	veil_goal = 0.75
 	a.fx.ring(at,120,c,20,1.0,6)
 	a.fx.ring(at,84,WHITE,14,1.0,3)
-	if id in [2,4,5,6,13,16,18,19,116,120,125]:
+	if id in [2,4,5,6,13,16,18,19,21,22,116,120,125]:
 		a.fx.slam(floor_at,54,c)
 		a.fx.mark(floor_at,56,"scorch" if id in [6,13,116,120] else "crack")
 		a.fx.marks[-1].c = c

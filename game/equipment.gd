@@ -4,6 +4,7 @@ var id: String
 var white_hot := false
 const JADE = Color("65efd9")
 const LIME = Color("b5df75")
+const ROSE = Color("f59ac1")
 const FIRE = Color("f48b39")
 
 func _init(kind):
@@ -43,6 +44,35 @@ func dagger(hand,axis):
 
 func sword(edge):
 	match id:
+		"sickle":
+			# Handle, hooked blade, and the chain looped over the other hand.
+			var n = Vector2(-edge.y,edge.x)
+			tip = (grip+edge*17).round()
+			bone(grip-edge*7,tip,1,Color("8a5a52"))
+			var at = tip
+			for i in range(1,10):
+				var t = i/9.0
+				var next = tip+n*20*t+edge*(10*sin(t*PI*0.75)-19*t*t)
+				tube(at,next,[3.7*(1-t)+0.4,3.4*(1-t)+0.2],INK,1)
+				at = next
+			at = tip
+			for i in range(1,10):
+				var t = i/9.0
+				var next = tip+n*20*t+edge*(10*sin(t*PI*0.75)-19*t*t)
+				tube(at,next,[3.7*(1-t)+0.4,3.4*(1-t)+0.4],STEEL)
+				stroke(at+edge,next+edge,0,Color.WHITE)
+				at = next
+			stroke(tip,tip,2,ROSE)
+			var from = grip-edge*7
+			for i in 15:
+				var t = i/14.0
+				var q = from.lerp(off,t)+Vector2(0,11*sin(PI*t))
+				q.y = minf(q.y,ORIGIN.y-3)
+				stroke(q,q,1,INK)
+				stroke(q,q,0,STEEL if i%2 else Color("8f9bb0"))
+			for i in 9:
+				var q = off+Vector2(cos(i*TAU/9)*4,6+sin(i*TAU/9)*6)
+				stroke(q,q,1 if i%3==0 else 0,Color("8f9bb0") if i%2 else STEEL)
 		"great":
 			# As tall as its owner: a dark spine between two bright edges.
 			var n = edge.orthogonal()

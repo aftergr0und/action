@@ -311,6 +311,7 @@ func chains():
 	lands(f,"boom",20,f.boss.hp)
 	check(f.b.x>x+30,"the blast pushes the boss")
 	great()
+	sickle()
 	for slot in L.TYPES.size(): check(L.controls(slot).size()>=9,"the lists name them")
 
 # Holds K for n ticks, then lets go.
@@ -425,6 +426,123 @@ func great():
 	old.mastery.erase("great")
 	var back = P.checked(JSON.parse_string(JSON.stringify(old)))
 	check(back.items.has("great") and back.mastery.has("great") and back.mastery.katana.level==7,"old saves gain the greatsword")
+
+func hooked(dist=110):
+	var f = arena(5,dist)
+	f.step({"heavy":true})
+	for i in 30:
+		if f.weapon.hook=="boss" and not f.weapon.move: break
+		f.step()
+	check(f.weapon.hook=="boss","the hook catches the boss")
+	return f
+
+func sickle():
+	var f = arena(5,120)
+	for i in 3:
+		var before = f.boss.hp
+		f.step({"light":true})
+		lands(f,"w"+str(i+1),7,before)
+	f = arena(5)
+	for i in 2:
+		var before = f.boss.hp
+		f.step({"light":true})
+		lands(f,"s"+str(i+1),5.5,before)
+	check(f.weapon.energy>0,"hits wind the chain up")
+	f.weapon.energy = 80
+	f.receive(f.boss.cfg.beats.cut)
+	check(f.weapon.energy==40,"a hit halves it")
+	var slow = f.weapon.config.moves.w1.reach
+	f.weapon.energy = 100
+	f.weapon.start(f,"w1")
+	check(f.weapon.stats.reach>slow*1.2 and f.weapon.stats.damage>f.weapon.config.moves.w1.damage*1.29,"spin adds reach and damage")
+	# Fly in, then the spinning cut.
+	f = hooked()
+	var x = f.p.x
+	f.step({"heavy":true})
+	f.step()
+	check(f.weapon.move=="fly" and f.weapon.invulnerable(),"a tap flies, safe at first")
+	var hp = f.boss.hp
+	for i in 20:
+		if f.weapon.move!="fly": break
+		f.step()
+	check(f.weapon.move=="reap" and f.p.x>x+40,"arrives with a slash")
+	idle(f)
+	check(hp-f.boss.hp>=17,"which hits")
+	hp = f.boss.hp
+	f.step({"light":true})
+	lands(f,"wheel",25,hp)
+	# Hold to tie.
+	f = hooked()
+	f.step({"heavy":true,"held":true})
+	wait(f,f.weapon.config.hold+1,{"held":true})
+	check(f.weapon.hook=="bind" and f.boss.slow_until>f.time,"a hold ties the boss and slows it")
+	hp = f.boss.hp
+	f.step({"light":true})
+	check(f.weapon.move=="lash","beats the tied boss")
+	idle(f)
+	var meter = f.boss.meter
+	x = f.b.x
+	wait(f,int(f.weapon.config.bind))
+	check(f.weapon.hook=="" and f.boss.meter>=meter+10 and f.b.x<x-10,"the chain pulls and shakes as it comes loose")
+	check(hp-f.boss.hp>=25+10,"lash and pull hurt")
+	f.p.x = f.b.x-110
+	f.step({"heavy":true})
+	wait(f,24)
+	f.step({"heavy":true,"held":true})
+	wait(f,f.weapon.config.hold+1,{"held":true})
+	check(f.weapon.hook!="bind","not again for eight seconds")
+	f = arena(5)
+	parried(f)
+	check(f.weapon.hook=="bind","a perfect parry ties at once")
+	# Anchors: swing, let go, catch the next one.
+	f = arena(5,320)
+	f.p.x = 90
+	f.b.x = 440
+	f.step({"jump":true})
+	wait(f,16)
+	f.step({"heavy":true})
+	for i in 12:
+		if f.weapon.move=="swing": break
+		f.step()
+	check(f.weapon.move=="swing","hangs from an anchor")
+	x = f.p.x
+	wait(f,28)
+	check(f.weapon.move=="swing" and not f.grounded and f.p.x>x+40,"swings forward, %.0f" % (f.p.x-x))
+	f.step({"jump":true})
+	check(f.weapon.move=="" and f.vy<-200,"a jump lets go upwards")
+	wait(f,14)
+	f.step({"heavy":true})
+	for i in 12:
+		if f.weapon.move=="swing": break
+		f.step()
+	check(f.weapon.move=="swing" and f.weapon.target.x>200,"and the next anchor is in reach")
+	wait(f,200)
+	check(f.grounded and f.weapon.move=="","never stuck in the air")
+	# Air chain into the drop.
+	f = arena(5,60)
+	f.step({"jump":true})
+	wait(f,8)
+	for i in 3:
+		f.step({"light":true})
+		check(f.weapon.move=="a"+str(i+1),"air lash %d" % i)
+		while f.weapon.move: f.step()
+	check(not f.grounded,"air hits keep you up")
+	f.step({"heavy":true})
+	lands(f,"plumb",22,f.boss.hp)
+	f = arena(5,200)
+	rolled(f)
+	x = f.p.x
+	f.step({"light":true})
+	lands(f,"recoil",15,f.boss.hp)
+	check(f.p.x<x-40,"backs off while striking")
+	f = arena(5)
+	f.boss.shoot(f.p-Vector2(20,20),Vector2.ZERO,f.boss.cfg.beats.fan)
+	f.build = preload("res://build.gd").new()
+	f.build.slot = 5
+	f.build.active = 0
+	f.step({"skill":true})
+	wait(f,20)
+	check(f.boss.shots.is_empty(),"the storm sweeps shots away")
 
 func click(at,button=MOUSE_BUTTON_LEFT):
 	var e = InputEventMouseButton.new()

@@ -13,7 +13,7 @@ func capture():
 	for id in range(0,P.G.weapons.size()*4):
 		if only and str(id) not in only.split(","): continue
 		P.data.mastery[P.G.weapons.keys()[id/4]].active = id%4
-		var a = await start(id/4,[120,170,50,60,90,90,80,170,70,60,90,110,170,190,190,170,120,60,130,70][id])
+		var a = await start(id/4,[120,170,50,60,90,90,80,170,70,60,90,110,170,190,190,170,120,60,130,70,60,130,110,100][id])
 		a.f.aim = a.f.b
 		a.f.weapon.energy = 100 if id/4 in [2,4] else 3
 		if id==2:

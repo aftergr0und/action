@@ -425,6 +425,7 @@ func _draw():
 		reach = w.stats.reach+recovery*3
 	if w.config.has("id"):
 		hero.white_hot = w.move=="collapse"
+	hero.bare = w.get("thrown")==true
 	settle()
 	hero.bake(blend("hero",Pose.hero(f,walking,stage if result=="패배" else 0,hurt,guarding),[w.move,w.charging,f.guard>=0,guarding>0,hurt>0,f.grounded,f.time-f.roll_at<f.cfg.roll,f.drink_until>0,f.miss_until>f.time,w.stance_until>f.time,walking],0.3 if hurt else 0.52),f.time,spin,f.drink_until>0,w.stance_until>f.time,w.sheathed(),reach)
 	knight.bare = g.get("unarmed")==true

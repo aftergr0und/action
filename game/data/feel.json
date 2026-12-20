@@ -69,7 +69,23 @@
   "rift": 8,
   "whirl": 4,
   "skyfall": 10,
-  "unleash": 8
+  "unleash": 8,
+  "w1": 3,
+  "w2": 3,
+  "w3": 5,
+  "s1": 2,
+  "s2": 3,
+  "throw": 4,
+  "yank": 8,
+  "reap": 8,
+  "wheel": 3,
+  "lash": 3,
+  "plumb": 8,
+  "recoil": 6,
+  "tempest": 3,
+  "plummet": 10,
+  "cage": 5,
+  "ricochet": 6
  },
  "flurry_end": 10,
  "parry": 10,
@@ -99,13 +115,24 @@
   "plunge",
   "flow",
   "scatter",
-  "strafe"
+  "strafe",
+  "w1",
+  "w2",
+  "s1",
+  "s2",
+  "throw",
+  "wheel",
+  "lash",
+  "tempest"
  ],
  "finisher": [
   "j3",
   "h2",
   "d5",
-  "a4"
+  "a4",
+  "w3",
+  "reap",
+  "yank"
  ],
  "skill": [
   "art",
@@ -122,7 +149,11 @@
   "rift",
   "whirl",
   "skyfall",
-  "unleash"
+  "unleash",
+  "tempest",
+  "plummet",
+  "cage",
+  "ricochet"
  ],
  "climax": 12,
  "shake_scale": 1,
@@ -184,6 +215,8 @@
   "awake",
   "cleave",
   "rift",
-  "skyfall"
+  "skyfall",
+  "plumb",
+  "plummet"
  ]
 }

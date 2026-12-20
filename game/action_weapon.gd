@@ -13,7 +13,7 @@ const Motion = preload("res://weapon_motion.gd")
 
 func _init(id):
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/"+id+".json"))
-	tint = {"hammer":Motion.FIRE,"dual":Motion.JADE,"bow":Motion.LIME,"great":Color("ffd36b")}[id]
+	tint = {"hammer":Motion.FIRE,"dual":Motion.JADE,"bow":Motion.LIME,"great":Color("ffd36b"),"sickle":Color("f59ac1")}[id]
 
 func create_rig():
 	return preload("res://equipment.gd").new(config.id)
@@ -78,7 +78,7 @@ func attack(f):
 	var both = stats.get("both",false)
 	var x = f.p.x-r if both or facing<0 else f.p.x
 	var high = f.cfg.height*stats.get("tall",1)
-	box = Rect2(x,f.p.y-high,r*2 if both else r,high)
+	box = Rect2(x,f.p.y-high,r*2 if both else r,high+stats.get("low",0))
 	hit_kind = move
 	if not f.strike_box(box,stats.damage,stats.breaks,[],stats.get("ground",false)):
 		return false

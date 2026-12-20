@@ -98,7 +98,7 @@ func drive(a,slot):
 	var distance = absf(f.b.x-f.p.x)-room
 	var toward = "right" if f.b.x>=f.p.x else "left"
 	var away = "left" if toward=="right" else "right"
-	var target = 65 if slot==3 else 50 if slot==4 else 36
+	var target = 65 if slot==3 else 50 if slot==4 else 78 if slot==5 else 36
 	var danger = threats(f)
 	var busy = false
 	for d in danger:
@@ -157,6 +157,7 @@ func drive(a,slot):
 	if w.charging and (slot==3 or (slot==1 and f.time-w.charge_at<w.config.charge[2] and not busy and not (g.warn and g.warn<14) and not g.stun)):
 		held.held = true
 	if slot==4: held.merge(greatsword(a,distance,busy))
+	if slot==5 and w.hook=="boss": held.merge({"held":f.time>=w.bind_ready} if w.press_at else {})
 	var body_top = f.b.y-g.cfg.height
 	var above = f.b.y<f.p.y-f.cfg.height+4
 	if above and slot!=3 and distance<60 and not busy and safe==null and not w.charging and not w.move:
@@ -170,7 +171,7 @@ func drive(a,slot):
 	if f.hp<=f.max_hp-35 and f.potions and not busy and (g.gap>20 or g.stun):
 		a.pending.potion = true
 		return held
-	var windup = [8,14,5,5,8][slot]
+	var windup = [8,14,5,5,8,7][slot]
 	if not danger.is_empty() and danger[0].eta<=windup+7:
 		return held
 	if f.build and distance<110:
@@ -218,6 +219,11 @@ func drive(a,slot):
 		elif distance<95:
 			a.pending.heavy = true
 			held.held = true
+	if slot==5 and level:
+		if w.hook=="boss": a.pending.heavy = true
+		elif unlocked and f.time>=w.ready_at and distance<110: a.pending.skill = true
+		elif w.hook=="" and f.time>=w.land_until and distance<140 and (distance>95 or f.time>=w.bind_ready or g.stun): a.pending.heavy = true
+		elif distance<105: a.pending.light = true
 	if slot==3 and not a.pending.has("heavy") and level and not busy:
 		held.repeat_light = true
 	return held

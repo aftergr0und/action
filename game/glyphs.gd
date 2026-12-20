@@ -8,6 +8,7 @@ const MAP = {
 "bow":["...###+.","..##..+.",".##...+.","########",".##...+.","..##..+.","...###+.","........"],
 "great":["....+###","...+####","..+####.",".+####..","#+###...",".##+....","+##.....","##.#...."],
 "rift":["...##...","...##...","...##...","########",".+#..#..","..+#..#.","+..#+..#","..+..#.."],
+"sickle":[".####...","#++.##..","#....##.",".....##.","....##..","...#+...","+#+#....","#+......"],
 "helm":["..####..",".######.","########","##....##","#+####+#","##+##+##",".##..##.",".++..++."],
 "armor":["##....##","###++###","########","+######+",".######.",".##++##.",".######.",".++..++."],
 "charm":[".++++++.",".+....+.","..+..+..","...##...","..####..",".##++##.","..####..","...##..."],
@@ -41,12 +42,12 @@ const MAP = {
 "lock":["..####..",".#....#.",".#....#.","########","###++###","###++###","########","########"],
 "empty":["........","........","........","...++...","...++...","........","........","........"]
 }
-const WEAPON = {"katana":"sword","hammer":"hammer","dual":"dual","bow":"bow","great":"great"}
+const WEAPON = {"katana":"sword","hammer":"hammer","dual":"dual","bow":"bow","great":"great","sickle":"sickle"}
 const RUNE = {"counter":"counter","wall":"shield","ember":"flame","mana":"drop","gale":"gale","thunder":"bolt","power":"sword","life":"heart"}
 const ELEMENT = {"fire":"flame","water":"drop","poison":"venom","wind":"gale","bolt":"bolt","ice":"frost","holy":"sun"}
-const SKILL = [["dash","crescent","fall","slashes"],["quake","whirl","smash","throw"],["slashes","storm","mark","dash"],["rain","burst","bind","triple"],["rift","whirl","fall","burst"]]
+const SKILL = [["dash","crescent","fall","slashes"],["quake","whirl","smash","throw"],["slashes","storm","mark","dash"],["rain","burst","bind","triple"],["rift","whirl","fall","burst"],["storm","fall","lock","throw"]]
 const NODE = ["sword","reach","haste"]
-const STYLE = ["shield","burst","flame","focus","haste"]
+const STYLE = ["shield","burst","flame","focus","haste","whirl"]
 
 static func paint(o,name,at,color,k=1):
 	var rows = MAP[name]

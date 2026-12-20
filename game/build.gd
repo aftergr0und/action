@@ -31,6 +31,7 @@ func apply(f):
 		1: f.gear.breaks *= 1+style
 		2: w.heat += style
 		3: w.boost += style
+		5: w.stronger += style
 		4: w.charge = w.charge.map(func(x): return roundi(x*(1-style)))
 	if has("wind"):
 		f.gear.speed += E.speed*power("wind")

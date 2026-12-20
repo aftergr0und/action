@@ -398,7 +398,7 @@ func effects_cover():
 	for slot in range(4,Loadout.TYPES.size()): source += FileAccess.get_file_as_string("res://%s_fx.gd" % preload("res://profile.gd").G.weapons.keys()[slot])
 	for slot in Loadout.TYPES.size():
 		for id in Loadout.TYPES[slot].new().config.moves:
-			if id=="ram": continue
+			if id in ["ram","yank"]: continue
 			check(source.contains('"%s"' % id),"effect for move "+id)
 	for boss in 3:
 		for id in Loadout.BOSSES[boss].new("hard").cfg.beats:

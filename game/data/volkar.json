@@ -1,6 +1,6 @@
 {
  "name":"천둥 짐승 볼카르","hp":6050,"spawn":350,"width":92,"height":62,
- "speed":165,"engage":84,"min_gap":36,"salute":72,"phase":0.5,"roar":60,
+ "speed":165,"engage":84,"min_gap":36,"salute":72,"anchors":[[110,100],[240,88],[370,100]],"phase":0.5,"roar":60,
  "limit":120,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
  "pant":120,"long_pant":180,"tired":3,
  "ledges":[],

@@ -66,7 +66,8 @@ func anatomy():
 		var all = type.get_script_constant_map()
 		var rig = type.new().create_rig()
 		var poses = all.get("LIFT",[])+[all.READY]
-		if all.has("RAM"): poses.append(all.RAM)
+		for key in ["RAM","HANG","FLY"]:
+			if all.has(key): poses.append(all[key])
 		for pair in all.PAIRS.values(): poses += pair
 		for t in 8: poses.append(Pose.walk(t*4,true,all.READY))
 		for p in poses: body(rig,p,type.resource_path+str(p),false)

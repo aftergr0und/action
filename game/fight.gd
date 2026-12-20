@@ -70,6 +70,7 @@ func _init(equipped = preload("res://katana.gd").new(), enemy = preload("res://p
 	aim = b
 	if boss.cfg.has("ledges"):
 		cfg.ledges = boss.cfg.ledges
+	cfg.anchors = boss.cfg.get("anchors",[])
 
 # Adds equipment totals; every bonus reaches the fight through this dictionary.
 func outfit(totals):
