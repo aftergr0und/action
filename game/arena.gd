@@ -32,6 +32,8 @@ var effects := []
 var ghosts := []
 var log_hits := []
 var training := false
+# Left edge of the view; only the training ground is wider than the screen.
+var cam := 0.0
 var fx = preload("res://fx.gd").new()
 var art = preload("res://skill_fx.gd").new()
 var boss_at := Vector2.ZERO
@@ -469,7 +471,7 @@ func _draw():
 		knight = g.create_rig()
 	var zoom = (1+0.13*sin(PI*g.roar/g.cfg.roar))*(1+feel.zoom*sin(PI*punch/feel.zoom_ticks))
 	scale = Vector2.ONE*zoom
-	position = (-f.b*(zoom-1)).round()+ shake_offset()
+	position = (-f.b*(zoom-1)).round()+shake_offset()-Vector2(cam,0)
 	var center = wave_at*zoom+position
 	filter.material.set_shader_parameter("wave",Vector4(center.x,center.y,8+(15-wave)*10,6.0*wave/15 if not result else 0.0))
 	for layer in [overlay,filter]:
@@ -653,7 +655,7 @@ func number(at,amount,age,special):
 	var word = str(roundi(amount))+("!" if special else "")
 	var rise = 13*(1-pow(1-minf(1,age/9.0),2))
 	var width = font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
-	var pt = Vector2(clampf(at.x-width/2,2,478-width),maxf(52,at.y-rise)).round()
+	var pt = Vector2(clampf(at.x-width/2,cam+2,cam+478-width),maxf(52,at.y-rise)).round()
 	var fade = minf(1,(34-age)/8.0)
 	draw_string_outline(font,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,4,Color(Color("181d30"),fade))
 	draw_string(font,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(GOLD if special else Color.WHITE,fade))
@@ -683,7 +685,7 @@ func impact(fx,age):
 func caption(at,word,c,size=12):
 	var font = TEXT
 	var width = font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
-	var pt = Vector2(clampf(at.x-width/2,2,478-width),maxf(48,at.y)).round()
+	var pt = Vector2(clampf(at.x-width/2,cam+2,cam+478-width),maxf(48,at.y)).round()
 	draw_string_outline(font,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,3,Color("181d30"))
 	draw_string(font,pt,word,HORIZONTAL_ALIGNMENT_LEFT,-1,size,c)
 
@@ -691,7 +693,7 @@ func feedback():
 	if dead<60 and hero: art.front(self,f)
 	if slow or hurt:
 		for i in 16:
-			draw_rect(Rect2(i,i,480-2*i,270-2*i),Color(Color("ae2334") if hurt else INK,(16-i)*0.049),false,1)
+			draw_rect(Rect2(cam+i,i,480-2*i,270-2*i),Color(Color("ae2334") if hurt else INK,(16-i)*0.049),false,1)
 	if pulse and not dead:
 		T.star(self,f.p-Vector2(5,26),SILVER,3)
 	if f.boss.stun and not dead:
@@ -743,7 +745,7 @@ func feedback():
 				var perfect = fx.kind=="perfect"
 				var c = GOLD if perfect else SILVER
 				if perfect and age<6:
-					tile(0,0,480,270,Color(SILVER,0.22))
+					tile(cam,0,480,270,Color(SILVER,0.22))
 				if age<16:
 					particles(at,age,16 if perfect else 5,c,"spark")
 					var r = (16+age*3) if perfect else (5+age)
@@ -772,14 +774,21 @@ func foreground():
 				T.paint(overlay,g.beat.color,g.wave,g.warn,tip,f.time)
 		g.omen(overlay,f)
 		for item in g.zones:
-			T.zone(overlay,item,f.time)
+			T.zone(overlay,seen(item),f.time)
 		for shot in g.shots:
-			T.shot(overlay,shot,f.time)
+			T.shot(overlay,seen(shot),f.time)
 	if debug:
 		diagnostics()
 	if f.boss.roar and result=="": act_card()
 	hud()
 	combo_hud()
+
+# The warning layer does not scroll, so its things are moved into view.
+func seen(item):
+	if not cam: return item
+	var out = item.duplicate()
+	out.rect = Rect2(item.rect.position-Vector2(cam,0),item.rect.size)
+	return out
 
 # A new phase is announced like a new act: the frame narrows and the act gets its name.
 func act_card():
@@ -897,29 +906,31 @@ func chip(x,key,picture,color,ready_at,able):
 func results():
 	label(50,79,result,24,GOLD)
 
-# Basic moves on the left, the four chains on the right.
-func combos(_o,x,y,gap):
+# Every move of the weapon in hand: basics, then links, over two columns.
+func move_table():
 	const L = preload("res://loadout.gd")
-	var all = L.controls(L.slot)
-	var basic = all.size()-4
-	label(x,y,"기본 공격",12,SKY)
-	label(x+gap,y,"연계",12,Color("ff9a6b"))
-	for i in all.size():
-		var at = Vector2(x+(gap if i>=basic else 0),y+15+(i-(basic if i>=basic else 0))*15)
-		label(at.x,at.y,all[i][0],12,GOLD)
-		label(at.x+7+TEXT.get_string_size(all[i][0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,at.y,all[i][1],12)
+	overlay.draw_rect(Rect2(24,8,432,254),Color("5f5c7d"))
+	overlay.draw_rect(Rect2(25,9,430,252),Color("2e2c42"))
+	overlay.draw_rect(Rect2(25,9,430,31),Color("22213a"))
+	overlay.draw_rect(Rect2(25,40,430,1),Color(GOLD,0.5))
+	label(136,33,L.NAMES[L.slot],12,GOLD)
+	label(36,54,Hints.text(L.COMMON),12)
+	label(36,68,Hints.text(L.COMMON_MORE),12)
+	var rows = [["기본",""]]+L.named(L.CONTROLS[L.slot][0])+[["연계",""]]+L.links(L.slot)
+	var half = maxi(11,ceili(rows.size()/2.0))
+	for i in rows.size():
+		var at = Vector2(36+i/half*212,86+i%half*13)
+		if not rows[i][1]:
+			label(at.x,at.y,rows[i][0],12,SKY if i==0 else Color("ff9a6b"))
+			continue
+		label(at.x,at.y,rows[i][0],12,GOLD)
+		label(at.x+6+TEXT.get_string_size(rows[i][0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,at.y,rows[i][1],12)
+	label(36,238,L.GAUGE[L.slot],12,JADE)
 
 func pause_panel():
-	const L = preload("res://loadout.gd")
-	overlay.draw_rect(Rect2(34,46,412,194),Color("5f5c7d"))
-	overlay.draw_rect(Rect2(35,47,410,192),Color("2e2c42"))
-	overlay.draw_rect(Rect2(35,47,410,38),Color("22213a"))
-	overlay.draw_rect(Rect2(35,85,410,1),Color(GOLD,0.5))
-	label(48,75,"일시정지",24,GOLD)
-	label(150,73,L.NAMES[L.slot],12,GOLD)
-	label(48,102,Hints.text(L.COMMON),12)
-	combos(overlay,48,122,196)
-	label(48,229,Hints.text("Esc 계속        {interact} 포기하고 허브로"),12,GOLD)
+	move_table()
+	label(36,34,"일시정지",24,GOLD)
+	label(36,255,Hints.text("Esc 계속        {interact} 포기하고 허브로"),12,GOLD)
 
 func diagnostics():
 	var g = f.boss

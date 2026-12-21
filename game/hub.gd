@@ -5,14 +5,16 @@ const L = preload("res://loadout.gd")
 const P = preload("res://profile.gd")
 const S = preload("res://settings.gd")
 const Menus = preload("res://menus.gd")
-const PLACES = [[150,"수련장","dojo"],[190,"룬 제단","altar"],[234,"대장간","forge"],[300,"떠돌이 마법사","mage"],[338,"강화 모루","anvil"],[380,"장비 거치대","rack"],[440,"보스의 문","door"]]
-const ZONE = 128
+const PLACES = [[122,"훈련장","ground"],[150,"수련장","dojo"],[190,"룬 제단","altar"],[234,"대장간","forge"],[300,"떠돌이 마법사","mage"],[338,"강화 모루","anvil"],[380,"장비 거치대","rack"],[440,"보스의 문","door"]]
+const ZONE = 106
 const NIGHT = [Color("1d2136"),Color("2a3049"),Color("3a4159"),Color("525a6e")]
 var menu = null
 var music
 # The key that closed a menu must not also act on the camp.
 var quiet := 0
 var portraits := []
+# Room to fight everywhere, so the combo counter shows.
+var roomy := false
 static var spot := 264.0
 
 class Straw extends "res://training.gd".Dummy:
@@ -71,7 +73,12 @@ func leave(scene):
 	spot = f.p.x
 	get_tree().change_scene_to_file("res://"+scene+".tscn")
 
+# Where the whole fight is allowed.
+func loose():
+	return f.p.x<ZONE
+
 func near():
+	if loose(): return []
 	var best = []
 	for place in PLACES:
 		var away = absf(f.p.x-place[0])
@@ -111,7 +118,7 @@ func _physics_process(_delta):
 		quiet -= 1
 		return
 	if Input.is_action_just_pressed("pause"):
-		menu = Menus.new(self,"pause")
+		menu = Menus.new(self,"ground" if roomy else "pause")
 		return
 	var held := {}
 	for action in ["left","right","down"]:
@@ -124,21 +131,27 @@ func _physics_process(_delta):
 		held.repeat_light = true
 	if Input.is_action_pressed("heavy"):
 		held.held = true
-	if f.p.x<ZONE:
+	if near() and Input.is_action_just_pressed("interact"):
+		use(near())
+		return
+	if loose():
 		for action in ["element1","element2"]:
 			if Input.is_action_just_pressed(action): pending[action] = true
 		if Input.is_action_just_pressed("potion"):
 			reset()
-	elif near() and Input.is_action_just_pressed("interact"):
-		menu = Menus.new(self,near()[2])
-		sound_requested.emit("menu_ok")
-		return
-	f.aim = get_viewport().get_mouse_position()
+	f.aim = get_viewport().get_mouse_position()+Vector2(cam,0)
 	walk(held)
+
+func use(place):
+	if place[2]=="ground":
+		leave("ground")
+		return
+	menu = Menus.new(self,place[2])
+	sound_requested.emit("menu_ok")
 
 # Outside the dummy's corner only walking gets through.
 func walk(held):
-	if f.p.x>=ZONE:
+	if not loose():
 		pending.clear()
 		for action in held.keys():
 			if not action in ["left","right"]:
@@ -172,8 +185,9 @@ func camp(_f):
 	for i in 40:
 		tile(i*13-5,231+(i%2),12,3,Color("5a5260"))
 		tile((i*31)%480,240+(i*7)%28,4+i%5,2,Color("38323f"))
-	for i in 5:
-		tile(4+i*26,229,19,3,Color("75604e"))
+	for i in 4:
+		tile(4+i*25,229,19,3,Color("75604e"))
+	arch(Vector2(122,231),"")
 	dojo(Vector2(150,231),t)
 	fire(Vector2(268,231),t)
 	altar(Vector2(190,231),t)
@@ -301,6 +315,22 @@ func anvil(at):
 	draw_line(at+Vector2(2,-23),at+Vector2(13,-29),Color("8c6450"),2)
 	tile(at.x-3,at.y-26,7,5,Color("a7b4bd"))
 
+# A timber gateway; the word hangs from its beam.
+func arch(at,word):
+	for x in [-14,11]:
+		tile(at.x+x,at.y-46,4,46,INK)
+		tile(at.x+x+1,at.y-46,2,46,Color("8c6450"))
+	tile(at.x-19,at.y-50,39,6,INK)
+	tile(at.x-18,at.y-49,37,4,Color("94604e"))
+	if word:
+		tile(at.x-14,at.y-40,28,15,Color(NIGHT[0],0.9))
+		draw_string(TEXT,at+Vector2(-12,-28),word,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("c9b48a"))
+		return
+	# Crossed practice swords for the training ground.
+	for s in [-1,1]:
+		draw_line(at+Vector2(-7*s,-14),at+Vector2(7*s,-38),INK,4)
+		draw_line(at+Vector2(-7*s,-14),at+Vector2(7*s,-38),Color("a58a6c"),2)
+
 func rack(at):
 	for x in [-17,15]:
 		tile(at.x+x,at.y-36,3,36,Color("6b4a3a"))
@@ -370,14 +400,14 @@ func hud():
 	if tip:
 		plate(8,50,tip,GOLD)
 	elif f.p.x<ZONE:
-		overlay.draw_rect(Rect2(3,38,474,110),Color(INK,0.72))
+		overlay.draw_rect(Rect2(3,38,190,96),Color(INK,0.72))
 		plate(8,52,"훈련 구역",GOLD)
 		plate(8,68,"DPS %.1f    10초 %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],SILVER)
 		plate(8,83,S.text("{potion} 초기화"),SKY)
 		for i in 2:
 			var id = P.data.worn[i]
 			if id: plate(8,99+i*15,S.name_of("element"+str(i+1))+" "+P.E.kinds[id].active,Color(P.E.kinds[id].color))
-		combos(overlay,140,52,172)
+		plate(8,129,"기술표는 Esc 메뉴에서",SKY)
 	elif near():
 		var place = near()
 		var bob = roundf(1.5*sin(f.time*0.1))
@@ -395,4 +425,4 @@ func sign_over(at,word):
 	label(x,at.y,word,12,GOLD)
 
 func combo_hud():
-	pass
+	if roomy: super()

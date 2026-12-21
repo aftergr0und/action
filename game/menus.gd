@@ -18,7 +18,7 @@ const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b
 const GOLD = Color("fbb954")
 const UP = Color("8fd68a")
 const DOWN = Color("ef7a6d")
-const TITLES = {"door":"보스의 문","forge":"대장간","anvil":"강화 모루","altar":"룬 제단","rack":"장비 거치대","dojo":"수련장","mage":"떠돌이 마법사","settings":"설정","pause":"잠시 쉬기"}
+const TITLES = {"door":"보스의 문","forge":"대장간","anvil":"강화 모루","altar":"룬 제단","rack":"장비 거치대","dojo":"수련장","mage":"떠돌이 마법사","settings":"설정","pause":"잠시 쉬기","ground":"훈련장","weapons":"무기 거치대","moves":"기술표"}
 const TABS = {"forge":["무기","투구","갑옷","장신구"],"anvil":["강화","룬 장착"],"altar":["하급","중급","상급"],"rack":["무기","투구","갑옷","장신구","룬"],"dojo":["카타나","망치","쌍검","장궁","대검","사슬낫","너클","곤봉","건틀릿"],"mage":["부여","장착"]}
 const STATS = [["attack","공격력",1.0],["defense","방어력",1.0],["health","체력",0.0],["breaks","그로기",1.0],["cooldown","스킬 대기",1.0],["speed","이동",1.0],["crit","치명타",0.0]]
 const SORTS = {"rack":["전투력순","강화순","보스순"],"forge":["보스순","제작 가능순","전투력순"]}
@@ -96,7 +96,10 @@ func rows():
 	if item or (kind=="rack" and tab==4): return runes_for()
 	match kind:
 		"title": return ["이어하기","새 게임","설정","종료"]
-		"pause": return ["계속","설정","타이틀로"]
+		"pause": return ["계속","기술표","설정","타이틀로"]
+		"ground": return ["계속"]+c.D.options.map(func(x): return x[1]+("   켬" if c.opts[x[0]] else "   끔"))+["기록 초기화","기술표","설정","캠프로"]
+		"weapons": return L.NAMES
+		"moves": return [""]
 		"door": return P.G.levels
 		"forge": return arranged(P.catalogue().filter(func(id): return id.contains("_") and P.info(id).slot==SLOTS[tab]))
 		"altar": return P.G.runes.keys().map(func(id): return id+str(tab+1))
@@ -288,13 +291,30 @@ func confirm():
 					open("settings")
 					back_to = "title"
 				3: return "quit"
+		"moves": return key(KEY_ESCAPE)
 		"pause":
 			match row:
 				0: return "close"
-				1:
-					open("settings")
+				1,2:
+					open("moves" if row==1 else "settings")
 					back_to = "pause"
-				2: return "title"
+				3: return "title"
+		"ground":
+			var n = c.D.options.size()
+			if row==0: return "close"
+			if row<=n:
+				c.toggle(c.D.options[row-1][0])
+				c.sound_requested.emit("menu_ok")
+			elif row==n+1:
+				c.reset()
+				return "close"
+			elif row<n+4:
+				open("moves" if row==n+2 else "settings")
+				back_to = "ground"
+			else: return "hub"
+		"weapons":
+			c.wield(row)
+			return "close"
 		"door":
 			if P.open(P.G.bosses[tab],id):
 				L.boss = tab
@@ -577,11 +597,17 @@ func draw():
 	if kind=="title":
 		title(o)
 		return
-	if kind=="pause":
+	if kind=="moves":
+		c.move_table()
+		c.label(36,34,TITLES[kind],24,GOLD)
+		c.label(36,255,"Esc 뒤로",12,GOLD)
+		return
+	if kind in ["pause","ground","weapons"]:
+		var top = 110-rows().size()*10
 		o.draw_rect(Rect2(0,0,480,270),Color(INK,0.6))
-		box(o,Rect2(156,70,168,110),PANEL,ROW)
-		middle(240,94,TITLES[kind],GOLD)
-		options(o,182,112)
+		box(o,Rect2(156,top,168,50+rows().size()*20),PANEL,ROW)
+		middle(240,top+24,TITLES[kind],GOLD)
+		options(o,182,top+42)
 		return
 	o.draw_rect(Rect2(0,0,480,270),Color(INK,0.82))
 	box(o,Rect2(6,4,468,262),PANEL,Color("5f5c7d"))
@@ -809,7 +835,7 @@ func gear_detail(o,id):
 		for i in 4:
 			var at = Vector2(218+(i%2*124 if small else 0),y+(2+i/2*14 if small else 7+i*14))
 			if not small: text(at.x,at.y,chains[i][0],GOLD)
-			text(at.x if small else at.x+92,at.y,chains[i][1],PALE if not small else Color("ffb48f"))
+			text(at.x if small else at.x+maxf(92,wide(chains[i][0])+6),at.y,chains[i][1],PALE if not small else Color("ffb48f"))
 	if kind=="forge" and not P.owned(id):
 		price(o,P.craft_cost(id))
 

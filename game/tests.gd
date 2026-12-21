@@ -215,7 +215,7 @@ func patterns():
 
 func fonts():
 	var boss = Fight.new().boss
-	var glyphs = "일섬약승리패배일시정지피격패링회피계속다시도전종료×0123456789" + boss.cfg.name + "".join(preload("res://loadout.gd").CONTROLS.map(func(x): return "".join(x.map(func(y): return "".join(y))))) + preload("res://loadout.gd").COMMON + "완벽회피그로기방어최대콤보피해무기선택으로메뉴초기화올려베기반격발도낙하강타대지붕괴그림자공중난무후퇴사격회피차지연계확장회전차기속사!+%"
+	var glyphs = "일섬약승리패배일시정지피격패링회피계속다시도전종료×0123456789" + boss.cfg.name + "".join(range(9).map(func(i): return "".join(preload("res://loadout.gd").controls(i).map(func(y): return "".join(y)))+preload("res://loadout.gd").GAUGE[i]+preload("res://loadout.gd").INFO[i])) + preload("res://loadout.gd").COMMON + "완벽회피그로기방어최대콤보피해무기선택으로메뉴초기화올려베기반격발도낙하강타대지붕괴그림자공중난무후퇴사격회피차지연계확장회전차기속사!+%"
 	for pattern in boss.cfg.patterns:
 		glyphs += pattern.name
 	for font in [preload("res://arena.gd").TEXT, preload("res://arena.gd").SMALL]:

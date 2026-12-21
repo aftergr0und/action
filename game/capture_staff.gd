@@ -89,8 +89,4 @@ func capture():
 	final.paused = false
 	final.f.weapon.energy = 100
 	await shot("flow")
-	press(final,{"skill":true})
-	sheet(1,9)
-	await sample(final,0,[6,10,17,46,50,57,86,90,97])
-	save_strip("dance")
 	quit()

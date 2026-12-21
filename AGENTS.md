@@ -15,7 +15,7 @@
 ```powershell
 $g = "$env:USERPROFILE\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe"
 & $g --headless --path . --import
-foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth") { & $g --headless --path . --script "$t.gd" }  # 검사 6종, 실패 시 종료 코드 1
+foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth","tests_g1","tests_t1") { & $g --headless --path . --script "$t.gd" }  # 검사 8종, 실패 시 종료 코드 1
 & $g --headless --path . --script sweep.gd -- 20     # 무기×보스×난이도 밸런스 (전 무기·실수 모델: -- 10 -1 -1 0.3 -1)
 & $g --headless --path . --script growth.gd          # 성장 속도
 & $g --path . --script capture_v3.gd                 # 캡처 (환경변수 BOSS=0~6, BRANCH=1) / capture_boss.gd (BOSS=3~6: 문·페이즈·쓰러짐)
@@ -27,7 +27,7 @@ foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth
 
 | 영역 | 파일 |
 |---|---|
-| 장면 흐름 | `title.gd` / `hub.gd`(캠프) / `menus.gd`(시설 메뉴)·`glyphs.gd`(아이콘) / `entry.gd`(전투 시작·보상) / `arena.gd`(전투 장면·HUD) / `training.gd` |
+| 장면 흐름 | `title.gd` / `hub.gd`(캠프) / `menus.gd`(시설 메뉴)·`glyphs.gd`(아이콘) / `entry.gd`(전투 시작·보상) / `arena.gd`(전투 장면·HUD) / `training.gd`(허수아비)·`ground.gd`(훈련장) |
 | 전투 핵심 | `fight.gd`(한 틱: 이동·회피·패링·피격·장비 효과), `telegraph.gd`(경고) |
 | 무기 | `weapon.gd` → `action_weapon.gd` → `katana/hammer/dual/bow/great/sickle/knuckle/staff/charge.gd`, `weapon_motion.gd`, `loadout.gd` |
 | 스킬·속성 | `build.gd`(트리·장착 상태), `cast.gd`(발동), `skill_fx.gd`(스킬 그림), `data/skills.json`·`elements.json` |
@@ -48,7 +48,7 @@ foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth
 
 ## 완료 시
 
-1. 검사 6종 + 새 검사 통과, 밸런스에 영향이 있으면 `sweep.gd`.
+1. 검사 8종 + 새 검사 통과, 밸런스에 영향이 있으면 `sweep.gd`.
 2. `docs/reports/_TEMPLATE.md` 형식으로 `docs/reports/<작업>.md` (40줄 이내), 캡처는 `docs/reports/media/<작업>/`.
 3. `docs/CONTEXT.md`의 "현재 구현"·"미확인"을 갱신.
 4. 커밋·푸시 (작업 브랜치에만, `main` 금지).

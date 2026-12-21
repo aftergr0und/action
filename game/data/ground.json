@@ -1,0 +1,24 @@
+{
+ "width":1440,
+ "ledges":[[650,740,181],[850,940,181],[745,845,134]],
+ "anchors":[[600,98],[795,72],[985,98]],
+ "targets":[
+  {"name":"작은 허수아비","x":240,"width":26,"height":40},
+  {"name":"보통 허수아비","x":340,"width":45,"height":72},
+  {"name":"거대 허수아비","x":490,"width":116,"height":146},
+  {"name":"걷는 허수아비","x":690,"to":920,"pace":0.9,"width":34,"height":56},
+  {"name":"공중 표적","x":895,"up":112,"sway":7,"width":34,"height":34},
+  {"name":"경고 연습 인형","x":1270,"width":40,"height":66}
+ ],
+ "reach":180,
+ "tempo":[{"name":"쉬움","warn":64,"period":200},{"name":"보통","warn":44,"period":150},{"name":"어려움","warn":28,"period":108}],
+ "beats":[
+  {"name":"끔"},
+  {"name":"빨강 · 패링","color":"red","width":112,"height":60,"damage":10,"parry":true,"resist":1,"life":4},
+  {"name":"보라 · 회피","color":"purple","width":150,"height":58,"damage":14,"parry":false,"resist":1,"life":4},
+  {"name":"노랑 · 반사","color":"yellow","size":13,"speed":3.4,"damage":9,"parry":true,"breaks":8,"resist":1,"life":150,"reflect":60,"reflect_break":8},
+  {"name":"파랑 · 탄","color":"blue","size":11,"speed":4.6,"damage":8,"parry":true,"breaks":4,"resist":1,"life":110},
+  {"name":"초록 · 바닥","color":"green","width":150,"height":12,"damage":6,"parry":false,"resist":1,"life":50}
+ ],
+ "options":[["health","무한 체력"],["cooldown","대기 시간 없음"],["energy","자원 가득"],["boxes","판정 범위 보기"]]
+}

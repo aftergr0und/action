@@ -233,7 +233,7 @@ func hud(c):
 	if level==4:
 		c.label(51,30,"방출!" if perfect() else "임계",10,FX.HOT)
 		if armed!="overdrive": c.bar(51,31,28,2,maxf(0,1.0-hot/config.overheat),FX.HOT)
-	elif short() and now%20<12: c.label(51,30,"칸 부족",10,FX.VOLT)
+	elif short() and now%20<12: c.label(49,30,"칸 부족",10,FX.VOLT)
 	elif charging or level: c.label(54,30,str(level)+"단",10,FX.HOT)
 	else: c.label(54,30,"압력",10,FX.VOLT)
 	if armed or surging(): c.label(179,13,config.calls[armed if armed else "surge"],10,FX.HOT)
