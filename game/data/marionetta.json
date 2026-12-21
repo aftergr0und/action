@@ -1,7 +1,7 @@
 {
  "gimmick":{"hint":"조명 안은 피해 +15% · 숲은 나무 뒤로 · 폭풍은 활과 사슬낫에 유리","curtain":60,"stairs":[[0,84,194],[84,155,158],[325,396,158],[396,480,194]],"trees":[125,355],"cover":20,"wind":0.55,"period":115,"spots":[190,330,110,260],"light":300,"radius":34,"bonus":1.15,"range_bonus":1.16,"marks":[[350,250,425],[235,84,388],[380,210,65]]},
  "name":"실의 인형사 마리오네타","hp":6300,"spawn":350,"width":32,"height":62,"near":45,
- "engage":66,"min_gap":32,"salute":96,"phase":0.5,"roar":72,
+ "engage":66,"min_gap":32,"salute":96,"phase":0.667,"tire":0.333,"roar":72,
  "anchors":[[96,100],[240,150],[384,100]],
  "limit":95,"growth":0.06,"cap":1.6,"stun":190,"vulnerable":1.25,"stun_word":"실을 끊어라!",
  "kinds":["knight","clown","dancer"],"speeds":[95,120,170],"stand":[350,250,425],"enter":[110,240,370],
@@ -9,8 +9,7 @@
  "ledges":[],
  "easy":{"damage":0.9},
  "hard":{"warning":0.92,"gap":0.88,"damage":0.95},
- "normal":{"warning":1,"damage":0.997,"gap":1},
- "acts":["제2막","커튼콜"],
+ "normal":{"warning":1,"damage":0.75,"gap":1},
  "patterns":[
   {"name":"기사의 큰 베기","phase":1,"weight":5,"gap":50,"favor":{"parry":1.5},"beats":["cleave"],"variants":[["cleave","cleave2"],["cleave","hand"]]},
   {"name":"기사의 내려찍기","phase":1,"weight":4,"gap":56,"beats":["crush"],"variants":[["crush","cleave2"]]},

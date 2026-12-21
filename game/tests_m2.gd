@@ -81,7 +81,7 @@ func hammer():
 	f = fresh(1)
 	f.step({"heavy":true})
 	f.receive(f.boss.cfg.beats.duel)
-	check(f.weapon.charging and is_equal_approx(f.hp,100-25*f.boss.cfg.normal.damage*0.7*f.weapon.config.frail),"super armor")
+	check(f.weapon.charging and is_equal_approx(f.hp,100-25*f.boss.mod.damage*0.7*f.weapon.config.frail),"super armor")
 	f.weapon.energy = 100
 	f.weapon.cancel()
 	f.step({"heavy":true})

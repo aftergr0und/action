@@ -1,7 +1,10 @@
 extends RefCounted
-# Shared boss flow: choose a pattern, warn, strike, rest. Bosses override the small hooks.
+# Shared boss flow: an assault of patterns with barely a breath between them, then one long opening.
+# How long both last depends on the stage of the fight. Bosses override the small hooks.
 
 const LEVELS = ["easy","normal","hard"]
+static var FLOW = JSON.parse_string(FileAccess.get_file_as_string("res://data/flow.json"))
+enum {OPENING,FRENZY,TIRED,AWAKENED}
 var awards := []
 var notice := ""
 var until := 0
@@ -27,7 +30,14 @@ var gap := 0
 var pattern := {}
 var previous := ""
 var repeats := 0
-var linked := 0
+# Stage the numbers in mod were last set for, and the numbers before any stage.
+var pace := -1
+var calm: Dictionary
+# The assault is over: wait for the last shots, then stand open.
+var spent := false
+var lull := 0
+var assaults := 0
+var burnt := false
 # Tricks of the current attack: the beat it turns into, ticks it still holds its breath, ticks held so far.
 var into := ""
 var hold := 0
@@ -36,9 +46,9 @@ var held := 0
 var serial := 0
 # A new phase opens with one of its own attacks.
 var fresh := false
-# Attacks thrown since the last opening.
+# Blows thrown in this assault.
 var run := 0
-# Catching her breath after a long string: stands still, wide open.
+# Out of breath after an assault: stands still, wide open.
 var winded := false
 var index := 0
 var id := ""
@@ -74,11 +84,8 @@ func _init(difficulty := "normal"):
 	mod = cfg.normal.duplicate()
 	for key in ["warning","damage","gap"]:
 		mod[key] *= scale[key]*(cfg.get(level,{}).get(key,1.0) if level!="normal" else 1.0)
-	mod.link = scale.link
-	mod.chain = scale.chain
-	for key in ["least_warning","rest","breather"]:
-		mod[key] = roundi(scale[key]*60)
-	mod.hits = int(scale.hits)
+	for key in ["bout","open","link"]: mod[key] = scale[key]
+	mod.least_warning = roundi(scale.least_warning*60)
 	mod.trick = scale.trick
 	mod.hold = scale.hold
 	cfg.hp = roundf(cfg.hp*scale.hp)
@@ -88,7 +95,43 @@ func _init(difficulty := "normal"):
 	hp = cfg.hp
 	limit = cfg.limit
 	intro = int(cfg.salute)
-	phases = scale.phases if level=="hard" else [cfg.phase]
+	phases = [cfg.phase]+([cfg.awaken.at] if cfg.has("awaken") else scale.phases)
+	calm = mod.duplicate()
+	settle_pace()
+
+func stage():
+	if burnt: return TIRED
+	if phase==3 and cfg.has("awaken"): return AWAKENED
+	if hp<=cfg.hp*cfg.tire: return TIRED
+	return OPENING if phase==1 else FRENZY
+
+func settle_pace():
+	if pace==stage(): return
+	pace = stage()
+	var now = FLOW.stages[pace]
+	mod.warning = calm.warning*now.warning
+	mod.damage = calm.damage*now.damage
+	mod.bout = ceili(calm.bout*now.bout)
+	mod.open = roundi(calm.open*now.open*60)
+	mod.link = roundi(calm.link*now.link*60)
+
+# The assault ends here and the long opening begins.
+func open_up(ticks):
+	collect()
+	spent = true
+	gap = int(ticks)
+	if pace==AWAKENED:
+		assaults += 1
+		if assaults>=cfg.awaken.bouts:
+			burnt = true
+			gap = roundi(calm.open*FLOW.collapse*60)
+
+# Back on its feet, with a fresh assault ahead.
+func collect():
+	run = 0
+	lull = 0
+	spent = false
+	winded = false
 
 # Tricks are written into the beat's name: "a+" holds before it falls, "a>b" turns into b
 # halfway, "a|b" is a for someone close and b for someone far. Leaves plain names behind.
@@ -107,11 +150,11 @@ static func read(beats):
 	return out
 
 func allowed(item):
-	return item.phase<=phase and not (level=="easy" and item.get("easy",true)==false) and item.name not in recent
+	return item.phase<=phase and (pace!=TIRED or item.beats.size()<=FLOW.short) and not (level=="easy" and item.get("easy",true)==false) and item.name not in recent
 
 # Distance, position and the player's habits make some attacks likelier.
 func weight(item,f):
-	var out = float(item.weight)
+	var out = float(item.weight)*(FLOW.favor if pace==AWAKENED and item.phase==3 else 1.0)
 	if f==null or not item.has("favor"):
 		return out
 	var gap_ = absf(f.p.x-f.b.x)-cfg.width/2
@@ -207,8 +250,7 @@ func buildup(f,amount):
 	meter += amount*f.gear.breaks/beat.get("resist",1)
 	if meter>=limit:
 		meter = limit
-		run = 0
-		winded = false
+		collect()
 		stun = int(cfg.stun)
 		reel = 0
 		gap = 0
@@ -251,7 +293,7 @@ func always(_f): pass
 # True when a hit bounces off.
 func deflect(_f,_buildup): return false
 func mirrored(_f): pass
-func exposed(_f): return stun>0
+func exposed(_f): return stun>0 or winded
 # Whether a blow reaches the boss, and where its mark belongs.
 func meets(f,box): return box.intersects(f.body(f.b,cfg))
 func spot(f): return f.b
@@ -262,6 +304,11 @@ func worth(_f): return [1.0,1.0]
 func lure(_f): return null
 # Extra dangers the simulated player should know about.
 func omens(_f): return []
+
+# Braced in the middle of an assault, soft once it is spent; a perfect parry gets through the guard.
+func give():
+	if winded: return FLOW.bare
+	return FLOW.guard if (run or id) and not reel else 1.0
 
 func in_circle(f,center,radius):
 	var body = f.body(f.p,f.cfg)
@@ -393,6 +440,7 @@ func tick(f):
 	hitbox = Rect2()
 	parrying = parrying*0.995+float(f.guard==f.time)
 	dodging = dodging*0.995+float(f.roll_at==f.time)
+	settle_pace()
 	always(f)
 	if intro:
 		intro -= 1
@@ -405,17 +453,16 @@ func tick(f):
 			meter = 0
 			limit = minf(limit+cfg.limit*cfg.growth,cfg.limit*cfg.cap)
 		return
-	if phase<=phases.size() and hp<=cfg.hp*phases[phase-1]:
+	# Never cuts an opening short; the awakening comes as it gets up from one.
+	if phase<=phases.size() and hp<=cfg.hp*phases[phase-1] and not spent and not winded and (phase==1 or not cfg.has("awaken") or not run and not gap and pattern.is_empty()):
 		phase += 1
 		fresh = true
 		roar = int(cfg.roar)
 		shots.clear()
 		zones.clear()
 		reset_attack(f)
-		gap = mod.rest
-		run = 0
-		linked = 0
-		winded = false
+		collect()
+		gap = mod.link
 		reel = 0
 		f.events.append("roar")
 	if roar:
@@ -430,12 +477,26 @@ func tick(f):
 		if not warn:
 			return
 	if gap:
+		if spent:
+			if lull<FLOW.lull*60 and (shots.any(func(x): return not x.get("mine",false)) or zones.any(func(x): return x.data.color!="green")):
+				lull += 1
+				rest(f)
+				return
+			spent = false
+			winded = true
+			f.events.append("slump")
+			shots = shots.filter(func(x): return x.get("mine",false))
+			zones.clear()
 		gap -= 1
 		var stood = f.b.x
+		var look = face
 		rest(f)
 		if winded:
-			f.b.x = stood
-			winded = gap>0
+			# Rooted until it gets up, and getting up is the sign that the next assault is coming.
+			if gap>FLOW.rise*60:
+				f.b.x = stood
+				face = look
+			else: winded = false
 		return
 	if pattern.is_empty():
 		choose(f)
@@ -484,22 +545,11 @@ func tick(f):
 		wave = Rect2()
 		var size = pattern.beats.size()
 		if index>=size:
-			var big = run>=3 or pattern.get("combo",false) or pattern.phase==3 or pattern.gap>=100
-			gap = maxi(mod.breather if big else mod.rest,roundi(pattern.gap*mod.gap))
-			if not big and linked<mod.chain and randf()<mod.link:
-				gap = int(cfg.min_gap)
-				linked += 1
-			else:
-				linked = 0
-				run = 0
-				winded = big
+			# A heavier last pattern leaves it open a little longer.
+			if run>=mod.bout or beat.has("core") and pace in [OPENING,TIRED]: open_up(mod.open+pattern.gap*mod.gap*0.5)
+			else: gap = mod.link
 			finished(f)
-			if not linked: gap = maxi(gap,mod.breather if winded else mod.rest)
 			pattern = {}
-		elif run>=mod.hits or size>mod.hits and index%ceili(size/ceilf(size/float(mod.hits)))==0:
-			# Too long for one breath: the string pauses and picks up again.
-			gap = mod.rest
-			run = 0
 
 func create_rig():
 	return preload("res://rig.gd").new(true)

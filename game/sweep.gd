@@ -13,6 +13,12 @@ var switches := 0
 var usage := [0,0,0]
 var wounds := {}
 var runs_ := 1
+# Flow: damage dealt to an open boss, hits taken mid-swing, and how long rests last, in thirds of a second.
+var opened := 0.0
+var greedy := 0
+var rests := {}
+# Per stage: ticks, damage taken, damage dealt.
+var stages := []
 
 func trial(slot,boss,level,sample,error):
 	seed(8000+sample)
@@ -25,16 +31,38 @@ func trial(slot,boss,level,sample,error):
 	Loadout.trained().apply(a.f)
 	var hp = a.f.boss.hp
 	var pilot = Human.new(sample) if error<0 else Pilot.new(sample,error)
-	if error<0: pilot.use_gimmicks = OS.get_cmdline_user_args().has("g1")
+	if error<0:
+		pilot.use_gimmicks = OS.get_cmdline_user_args().has("g1")
+		# "masher" never waits for an opening, to see what that costs.
+		pilot.masher = OS.get_cmdline_user_args().has("masher")
 	var travel = 0.0
 	var still = 0
 	var lived = 0
+	var rest = 0
 	while not a.result and a.elapsed<21600:
 		var held = pilot.drive(a,slot)
 		var at = a.f.p
 		var then = a.f.time
 		var stance = a.f.weapon.stance if slot==7 else -1
+		var g = a.f.boss
+		var open = g.stun>0 or g.reel>0 or g.winded
+		var before = g.hp
+		var health = a.f.hp
+		var at_stage = g.stage() if g.has_method("stage") else 0
+		var hurt = a.f.hits
+		var swinging = a.f.weapon.move!="" or a.f.weapon.charging
 		a.advance_frame(held)
+		if open: opened += before-g.hp
+		if then!=a.f.time and not g.roar:
+			stages[at_stage][0] += 1
+			stages[at_stage][1] += maxf(0,health-a.f.hp)
+			stages[at_stage][2] += maxf(0,before-g.hp)
+		if swinging: greedy += a.f.hits-hurt
+		if then!=a.f.time:
+			if g.gap or g.stun: rest += 1
+			elif rest:
+				rests[rest/20] = rests.get(rest/20,0)+1
+				rest = 0
 		if slot==7 and then!=a.f.time and not a.f.boss.intro and not a.f.boss.roar:
 			usage[a.f.weapon.stance] += 1
 			if stance!=a.f.weapon.stance: switches += 1
@@ -67,6 +95,10 @@ func _init():
 				switches = 0
 				usage.fill(0)
 				wounds.clear()
+				opened = 0.0
+				greedy = 0
+				rests.clear()
+				stages = range(4).map(func(_i): return [0,0.0,0.0])
 				runs_ = runs
 				var sum = [0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]
 				for i in runs:
@@ -74,6 +106,10 @@ func _init():
 					for k in row.size():
 						sum[k] += row[k]
 				print("%s | %s | %s | %d/%d | %.0fs | hit %.1f | parry %.1f | dodge %.1f | combo %.0f | left %.0f%% | %.0f px/s | still %.0f%%" % [Loadout.BOSS_NAMES[boss],Loadout.LEVEL_NAMES[level],Loadout.NAMES[slot],sum[0],runs,sum[1]/runs,sum[2]/runs,sum[3]/runs,sum[4]/runs,sum[5]/runs,100*sum[6]/runs,sum[7]/runs,100*sum[8]/runs]," | ",JSON.stringify(wounds.keys().reduce(func(d,k): d[k]=roundi(wounds[k]); return d,{})))
+				var keys = rests.keys()
+				keys.sort()
+				print("flow | open damage %.0f%% | hit mid-swing %.0f%% | rests per third of a second " % [100*opened/dealt,100*greedy/maxf(1,sum[2])],keys.map(func(k): return "%d:%d" % [k,rests[k]]))
+				print("stage | "," | ".join(stages.map(func(x): return "%d %d %d" % x)))
 				if slot==8: print("W2 ",charged," / ",dealt)
 				if slot==7: print("W1 ",switches," ",usage)
 	print("took %.0fs" % ((Time.get_ticks_msec()-started)/1000.0))

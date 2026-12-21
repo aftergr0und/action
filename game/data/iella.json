@@ -1,14 +1,13 @@
 {
  "gimmick":{"hint":"점프 공격으로 영혼 등불을 끄세요 · 2막에는 노란 탄 반사도 가능","x":[102,240,378],"y":133,"r":14,"relight":1200,"stun":240,"shield":0.015},
  "name":"등불 마녀 이엘라","hp":3940,"spawn":350,"width":36,"height":60,
- "speed":70,"min_gap":36,"salute":72,"anchors":[[112,98],[368,98]],"phase":0.5,"roar":60,
+ "speed":70,"min_gap":36,"salute":72,"anchors":[[112,98],[368,98]],"phase":0.7,"tire":0.35,"roar":60,
  "limit":60,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
  "high":74,"low":16,
  "ledges":[[54,142,176],[338,426,176],[190,290,132]],
  "easy":{"damage":0.85},
- "normal":{"warning":1,"damage":0.795,"gap":1},
- "hard":{"warning":0.9,"gap":0.87,"damage":1.06},
- "acts":["꺼지지 않는 등불","끝없는 밤"],
+ "normal":{"warning":1,"damage":0.802,"gap":1},
+ "hard":{"warning":0.9,"gap":0.87,"damage":0.996},
  "patterns":[
   {"name":"나선 등불","phase":1,"weight":4,"gap":66,"beats":["spiral"],"variants":[["spiral_back"],["spiral","fan"]]},
   {"name":"유도 등불","phase":1,"weight":4,"gap":72,"beats":["homing"]},

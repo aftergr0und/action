@@ -182,11 +182,12 @@ func strike(amount, buildup):
 	if place[0] > 1:
 		events.append("core")
 	amount *= place[0]*boss.armor(self,amount)
-	buildup *= place[1]
+	var give = 1.0 if weapon.hit_kind in OWN and not boss.winded else boss.give()
+	buildup *= place[1]*minf(1,give)
 	if combo_tier():
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	var previous_hp = boss.hp
-	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
+	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else give))
 	if weapon.hit_kind in ["piston","cannon","nova","crater","reactor_blast","pressure_echo"]:
 		charged_damage += previous_hp-boss.hp
 	events.append("strike")
@@ -302,6 +303,8 @@ func receive(data):
 	damage *= brace
 	if time < miss_until:
 		damage *= cfg.penalty
+	# Caught in the middle of a swing while the assault is still on.
+	if weapon.move and not armored and boss.run: damage *= boss.FLOW.caught
 	if ward:
 		damage *= 0.5
 		ward = false

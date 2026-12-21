@@ -131,7 +131,7 @@ func _init():
 		snap.call(false,0)
 		g.roar = 0
 		if kind==1:
-			g.panting = true
+			g.winded = true
 			snap.call(false,0)
 		for d in [4,8]:
 			snap.call(false,d)

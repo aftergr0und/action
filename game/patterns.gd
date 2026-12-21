@@ -145,7 +145,7 @@ func deflect(f,buildup_):
 		id = ""
 		pattern = {}
 		active = 0
-		gap = int(cfg.min_gap)+30
+		open_up(mod.open)
 		buildup(f,beat.reward)
 		return false
 	provoked = true

@@ -158,9 +158,7 @@ func smash(f):
 			# She falls towards the open middle, where all of her can be reached.
 			face = 1 if p.x<CENTRE or p.x==CENTRE and f.p.x>=p.x else -1
 			gap = 0
-			run = 0
-			linked = 0
-			winded = false
+			collect()
 			f.events.append("pillar")
 			f.events.append("stun")
 			return true
@@ -233,12 +231,14 @@ func struggle(f,keys):
 			f.hp = maxf(0,f.hp-f.last_hurt)
 			f.taken.jaws = f.taken.get("jaws",0)+f.last_hurt
 			f.events.append("hurt")
+		var freed = blows>=rule.hits
 		belly = 0
 		f.p = Vector2(f.bound(pos.x+face*cfg.engage,f.cfg.width),f.cfg.floor)
 		f.vy = 0
 		f.immune_until = f.time+int(f.cfg.immune)
 		reset_attack(f)
-		gap = mod.breather
+		gap = mod.link
+		if freed: open_up(mod.open)
 	return true
 
 func decoration(c,f):

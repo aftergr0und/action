@@ -17,11 +17,14 @@ func data_file():
 	return "res://data/orgon.json"
 
 func exposed(f):
-	return stun>0 or f.time<core_until
+	return stun>0 or winded or f.time<core_until
 
 # How far the shutters stand open.
 func opening(f):
 	return 1.0 if exposed(f) else (float(cfg.half) if wrecked else 0.0)
+
+# His plates and his core already make that difference.
+func give(): return 1.0
 
 func core_rect():
 	var size = cfg.core_box
@@ -47,8 +50,6 @@ func always(f):
 	clockwork(f)
 	if phase==3 and not wrecked:
 		wrecked = true
-		mod.link = cfg.hard.link
-		mod.chain = cfg.hard.chain
 	var lift = cfg.lift
 	if not jammed(f):
 		turned += 1
@@ -60,6 +61,10 @@ func always(f):
 		ledge[2] = snappedf(move_toward(old,goal,lift.jam_speed),0.125)
 		if f.grounded and absf(f.p.y-old)<0.01 and f.p.x>=ledge[0] and f.p.x<=ledge[1]:
 			f.p.y = ledge[2]
+
+# The shutters slam shut again when the assault goes on.
+func finished(f):
+	if not spent: core_until = f.time
 
 func slide(f,speed):
 	f.b.x = move_toward(f.b.x,clampf(f.p.x,cfg.rail[0],cfg.rail[1]),speed)
@@ -184,7 +189,7 @@ func omen(canvas,f):
 			if warn:
 				for ledge in f.cfg.ledges: T.crumble(canvas,ledge,ready,f.time)
 	if exposed(f) and hp>0:
-		FX.aim(canvas,heart()+Vector2(0,12),f.time,core_until-f.time if not stun else stun)
+		FX.aim(canvas,heart()+Vector2(0,12),f.time,stun if stun else gap if winded else core_until-f.time)
 
 var turns := 0
 var history := []

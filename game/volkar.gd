@@ -2,8 +2,6 @@ extends "res://boss.gd"
 # Volkar, the Thunder Beast: strings fast attacks together, then has to pant.
 
 const P = preload("res://volkar_rig.gd")
-var effort := 0
-var panting := false
 var enraged := false
 var corner := Vector2.ZERO
 var mark := Vector2.ZERO
@@ -22,12 +20,9 @@ func grounded(_f): pass
 
 func fallen(f):
 	f.b.y = move_toward(f.b.y,f.cfg.floor,9)
-	panting = false
 
 func rest(f):
 	f.b.y = move_toward(f.b.y,f.cfg.floor,9)
-	if not gap:
-		panting = false
 
 func approach(f):
 	f.b.y = f.cfg.floor
@@ -36,18 +31,6 @@ func approach(f):
 		f.b.x = f.bound(move_toward(f.b.x,f.p.x,cfg.speed/60.0),cfg.width)
 		return true
 	return false
-
-func finished(_f):
-	effort += 1
-	if pattern.get("long",false):
-		gap = int(cfg.long_pant)
-	elif effort>=cfg.tired:
-		gap = int(cfg.pant)
-	else:
-		return
-	effort = 0
-	linked = 0
-	panting = true
 
 func prepare(f):
 	var ground = f.cfg.floor

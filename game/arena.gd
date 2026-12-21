@@ -30,6 +30,8 @@ var pulse := 0
 var dead := 0
 var effects := []
 var ghosts := []
+# Where the boss has just been, for the trail of its frenzy.
+var wake := []
 var log_hits := []
 var training := false
 # Left edge of the view; only the training ground is wider than the screen.
@@ -161,7 +163,7 @@ func advance_frame(held := {}):
 					damage += fx.amount
 					effects.erase(fx)
 		var side = log_hits.size()%3*9-9
-		effects.append({"at":f.boss.spot(f)-Vector2(35*f.boss.face if f.weapon.move=="counter" else 6-side,minf(96,f.boss.cfg.height)+18),"life":34,"duration":34,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter" or f.boss.stun>0 or "core" in f.events})
+		effects.append({"at":f.boss.spot(f)-Vector2(35*f.boss.face if f.weapon.move=="counter" else 6-side,minf(96,f.boss.cfg.height)+18),"life":34,"duration":34,"kind":"damage","amount":damage,"counter":f.weapon.move=="counter" or f.boss.stun>0 or f.boss.winded or "core" in f.events})
 	if f.time - f.roll_at < f.cfg.roll:
 		ghosts.push_front(old_p)
 		if ghosts.size()>8:
@@ -237,6 +239,11 @@ func advance_frame(held := {}):
 				shockwave(f.b-Vector2(0,40))
 				fx.ring(f.b-Vector2(0,40),150,SILVER,26,1.0,6)
 				fx.spray(Vector2(f.b.x,f.cfg.floor),Vector2.UP,24,5,1.4,SKY,"smoke",30)
+			"slump":
+				# The assault is spent: the body sags and the dust comes up.
+				sound_requested.emit("boss_stagger")
+				jolt("weak",Vector2.DOWN)
+				for side in [-1,1]: fx.spray(Vector2(f.b.x,f.cfg.floor),Vector2(side,-0.3),10,4,0.5,fx.DUST,"smoke",30)
 			"critical": burst("critical",f.b-Vector2(0,f.boss.cfg.height*0.6),20)
 			"thunder":
 				sound_requested.emit("bolt")
@@ -505,7 +512,9 @@ func _draw():
 		g.stun = 1
 		var spent = g.pose(f,false,0)
 		g.stun = 0
-		body = joined(body,shrink(apart(spent,body),0.8+0.14*sin(f.time*0.16)))
+		# The late fight wears it down further.
+		var low = 0.95 if g.stage()==g.TIRED else 0.75
+		body = joined(body,shrink(apart(spent,body),low+0.12*sin(f.time*0.16)))
 	if body is Dictionary:
 		# Loose parts trail behind: robe and hair, or the tail.
 		if body.has("sway"):
@@ -514,7 +523,7 @@ func _draw():
 			body.tail[2] += boss_sway.y*1.6
 		elif body.has("tail"):
 			body.tail += boss_sway.y*1.6
-	knight.bake(blend("boss",body,[g.id,g.index,body is Dictionary and g.warn>0,g.stun>0,g.reel>0,g.roar>0,g.intro>0,g.get("panting"),g.winded and g.gap>8,marching],0.4 if striking else 0.76),f.time-g.intro,0,false,false)
+	knight.bake(blend("boss",body,[g.id,g.index,body is Dictionary and g.warn>0,g.stun>0,g.reel>0,g.roar>0,g.intro>0,g.winded and g.gap>8,marching],0.4 if striking else 0.76),f.time-g.intro,0,false,false)
 	fx.back(self)
 	var jitter = Vector2(nudge+(shake%2 if not freeze else freeze%2)*signf(nudge),0)
 	if training:
@@ -526,14 +535,15 @@ func _draw():
 		var gloom = 1-0.2*hero.rim
 		if w.config.get("id")=="charge" and not w.lift_offset and f.time-w.lifted<w.config.airtime:
 			jitter.y -= roundi(w.config.lift*sin(PI*(f.time-w.lifted)/w.config.airtime))
+		fury(g)
 		knight.paint(self,f.b+jitter,g.face,Color(10,10,10) if blink else lit(f.b)*Color(gloom,gloom,gloom))
 		if not dead: g.decoration(self,f)
 		for spot in g.get("decoys") if g.get("decoys")!=null else []:
 			knight.paint(self,spot,1 if f.p.x>=spot.x else -1,lit(spot))
 		if hero.rim>0:
 			for k in 5: draw_circle((f.p-Vector2(0,21)).round(),31-k*4,Color(0.03,0.04,0.1,0.17*hero.rim))
-	if g.winded and g.gap>8 and not g.stun and not result:
-		# Puffs of breath mark the long openings.
+	if (g.winded and g.gap>8 or g.stage()==g.TIRED and not g.warn and not g.roar) and not g.stun and not result:
+		# Puffs of breath mark the long openings, and all of the late fight.
 		for i in 3:
 			var age = posmod(f.time+i*13,39)/39.0
 			var puff = f.b+Vector2(g.face*(g.cfg.width*0.3+6+age*16),-minf(130,g.cfg.height*0.86)-age*9)
@@ -558,6 +568,22 @@ func _draw():
 		halo(at,SILVER,size*2)
 		T.star(self,at,SILVER,size)
 	feedback()
+
+# In a frenzy the boss drags its own shadow behind and sheds embers; awakened, it burns.
+func fury(g):
+	wake.push_front(f.b)
+	if wake.size()>13: wake.pop_back()
+	if result or g.stun or g.winded or g.roar or g.stage() not in [g.FRENZY,g.AWAKENED]: return
+	var awake = g.stage()==g.AWAKENED
+	var tone = knight.AURA[g.data_file().get_file().get_basename()]
+	if awake: halo(f.b-Vector2(0,g.cfg.height*0.5),tone.darkened(0.55),g.cfg.height*(0.75+0.08*sin(f.time*0.2)))
+	for i in ([12,8,4] if awake else [8,4]):
+		if i<wake.size() and wake[i].distance_to(f.b)>4 and wake[i].distance_to(f.b)<160:
+			knight.paint(self,wake[i],g.face,Color(tone,0.42-i*0.025))
+	for i in (14 if awake else 6):
+		var age = posmod(f.time*(1.6 if awake else 1.0)+i*37,60)/60.0
+		var at = f.b+Vector2((fposmod(i*0.618,1.0)-0.5)*g.cfg.width*1.3+4*sin(f.time*0.1+i),-age*g.cfg.height*1.25)
+		draw_rect(Rect2(at.round(),Vector2.ONE*(2 if age<0.6 else 1)),Color(tone,0.9*(1-age)))
 
 # A change of pose never jumps: the old pose fades out over a few ticks.
 func blend(who,pose,key,rate):
@@ -790,19 +816,12 @@ func seen(item):
 	out.rect = Rect2(item.rect.position-Vector2(cam,0),item.rect.size)
 	return out
 
-# A new phase is announced like a new act: the frame narrows and the act gets its name.
+# A new phase narrows the frame while the boss roars; nothing is written.
 func act_card():
 	var g = f.boss
 	var t = 1-float(g.roar)/g.cfg.roar
 	var k = smoothstep(0,0.18,t)*(1-smoothstep(0.82,1,t))
 	for y in [36,270-roundi(20*k)]: overlay.draw_rect(Rect2(0,y,480,roundi(20*k)),INK)
-	if g.phase-2>=g.cfg.acts.size(): return
-	var word = g.cfg.acts[g.phase-2]
-	var wide = TEXT.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x
-	var at = Vector2(240-wide/2-24*(1-smoothstep(0,0.3,t)),92).round()
-	for side in [-1,1]: art.streak(overlay,Vector2(240+side*(wide/2+70*k),98),Vector2(240+side*8,98),3,SILVER,k)
-	overlay.draw_string_outline(TEXT,at,word,HORIZONTAL_ALIGNMENT_LEFT,-1,24,6,Color(INK,k))
-	overlay.draw_string(TEXT,at,word,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color(SILVER,k))
 
 func combo_hud():
 	if result or paused:

@@ -31,7 +31,7 @@ func defense():
 	f.weapon.config.bonus = 0.02
 	advance(f,5)
 	check(f.parry_grade() == 1, "normal tick 15")
-	var hit = f.boss.cfg.beats.cut.damage * f.boss.cfg.normal.damage
+	var hit = f.boss.cfg.beats.cut.damage * f.boss.mod.damage
 	var start = f.p.x
 	f.receive(f.boss.cfg.beats.cut)
 	check(f.p.x < start and is_equal_approx(f.hp,100-hit*0.3) and f.boss.meter == 4, "block")
@@ -43,9 +43,9 @@ func defense():
 	f = fresh()
 	f.step({"parry":true})
 	f.receive(f.boss.cfg.beats.rush)
-	check(is_equal_approx(f.hp,100-18*f.boss.cfg.normal.damage) and f.locked-f.time == 21, "purple")
+	check(is_equal_approx(f.hp,100-18*f.boss.mod.damage) and f.locked-f.time == 21, "purple")
 	f.receive(f.boss.cfg.beats.cut)
-	check(is_equal_approx(f.hp,100-18*f.boss.cfg.normal.damage), "hurt immunity")
+	check(is_equal_approx(f.hp,100-18*f.boss.mod.damage), "hurt immunity")
 	f = fresh()
 	f.step({"dodge":true})
 	check(not f.dodge_grade(), "startup")
@@ -80,6 +80,10 @@ func combat():
 		check(f.boss.meter == 0 and f.boss.limit == mini(125+25*i,200),"growth")
 	check(f.boss.hp == f.boss.cfg.hp-65,"stun damage")
 	check(f.weapon.energy == 3,"capacity")
+	# Not mid-assault, where the guard would take its share.
+	f.boss.reset_attack(f)
+	f.boss.collect()
+	f.boss.gap = 9999
 	f.b.x = f.p.x + 37.5
 	f.step({"skill":true})
 	advance(f,6)
@@ -98,7 +102,7 @@ func combat():
 	f.step({"potion":true})
 	f.receive(f.boss.cfg.beats.cut)
 	advance(f,60)
-	check(is_equal_approx(f.hp,70-12*f.boss.cfg.normal.damage) and f.potions == 1,"interrupted")
+	check(is_equal_approx(f.hp,70-12*f.boss.mod.damage) and f.potions == 1,"interrupted")
 	f = fresh()
 	f.cfg.speed = 120
 	f.step({"right":true})
@@ -193,17 +197,18 @@ func patterns():
 		boss = f.boss
 		boss.pattern = item
 		boss.mod.trick = 0
+		boss.mod.hold = 0
 		boss.gap = 0
+		# The assault ends with this pattern.
+		boss.mod.bout = item.beats.size()
 		f.b.x = f.p.x + 48
 		f.immune_until = 999
 		f.step()
 		for beat in item.beats:
-			# Long strings pause for breath on the way.
-			while boss.id=="" and boss.gap: f.step()
 			if boss.id=="": f.step()
 			check(boss.id == beat,"beat " + beat)
 			advance(f,boss.warn-9)
-			check(T.flash(boss.warn) and T.flash(boss.warn-1) and not T.flash(boss.warn-2),"flash")
+			check(T.flash(boss.warn) and T.flash(boss.warn-1) and not T.flash(boss.warn-2),"flash %s %s %d %d" % [item.name,beat,boss.warn,boss.duration])
 			advance(f,9)
 			check(beat in f.events,"impact " + beat)
 			boss.provoked = beat=="stance"
@@ -211,7 +216,7 @@ func patterns():
 				if boss.warn or boss.gap:
 					break
 				f.step()
-		check(boss.gap >= 36,"opening")
+		check(boss.spent and boss.gap >= 120,"opening")
 
 func fonts():
 	var boss = Fight.new().boss

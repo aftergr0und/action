@@ -3,6 +3,8 @@ extends SceneTree
 const Loadout = preload("res://loadout.gd")
 const Fight = preload("res://fight.gd")
 const Arena = preload("res://arena.gd")
+const BossBase = preload("res://boss.gd")
+var FLOW = BossBase.FLOW
 var checks := 0
 var failures := 0
 
@@ -39,7 +41,8 @@ func difficulty():
 		check(g[0].mod.damage<g[1].mod.damage and g[1].mod.damage<g[2].mod.damage,"damage rises %d" % boss)
 		check(g[0].mod.warning>g[1].mod.warning and g[1].mod.warning>g[2].mod.warning,"warnings shorten %d" % boss)
 		check(g[0].mod.gap>g[2].mod.gap,"openings shrink %d" % boss)
-		check(g[0].phases.size()==1 and g[2].phases.size()==2,"hard has a third phase %d" % boss)
+		var wakes = g[1].cfg.has("awaken")
+		check(g[1].phases.size()==(2 if wakes else 1) and g[2].phases.size()==2,"hard and the awakened have a third phase %d" % boss)
 		var extra = g[2].cfg.patterns.filter(func(x): return x.phase==3)
 		check(extra.size()>=1,"third phase pattern %d" % boss)
 		g[0].phase = 3
@@ -56,7 +59,8 @@ func difficulty():
 		f.step()
 		check(f.boss.phase==2 and f.boss.roar>0,"phase two roar %d" % boss)
 		f.boss.roar = 0
-		f.boss.hp = f.boss.cfg.hp*0.29
+		f.boss.hp = f.boss.cfg.hp*0.14
+		f.boss.gap = 0
 		f.step()
 		check(f.boss.phase==3,"phase three %d" % boss)
 
@@ -189,16 +193,6 @@ func volkar():
 	check(f.boss.weight(hunt,f)>calm,"hunts airborne players")
 
 	f = fight(2)
-	f.boss.effort = 0
-	f.boss.pattern = f.boss.cfg.patterns[0]
-	for i in 3:
-		f.boss.finished(f)
-	check(f.boss.panting and f.boss.gap==120,"pants after three patterns")
-	f.boss.pattern = f.boss.cfg.patterns[6]
-	f.boss.finished(f)
-	check(f.boss.gap==180,"long pant after the thunder chain")
-
-	f = fight(2)
 	f.p.x = 100
 	f.b.x = 300
 	use(f,"폭풍 포효")
@@ -255,7 +249,7 @@ func orgon():
 	f.boss.phase = 3
 	f.boss.gap = 99
 	f.step()
-	check(f.boss.wrecked and f.boss.opening(f)==0.4 and f.boss.mod.link>0.6,"third phase: one arm, half-open core, faster links")
+	check(f.boss.wrecked and f.boss.opening(f)==0.4,"awakened: one arm, half-open core")
 	check(is_equal_approx(hit.call(f,true),100*lerpf(0.6,2.0,0.4)),"half-open core")
 
 	f = fight(3)
@@ -376,7 +370,7 @@ func marionetta():
 	var here = func(): return Rect2(f.b.x-10,f.b.y-30,20,20)
 	var low = f.cfg.floor
 	check(not f.strike_box(Rect2(230,60,20,40),50,5),"she herself hangs out of reach")
-	f.strike_box(here.call(),10,200)
+	f.strike_box(here.call(),10,500)
 	check(g.stun>180 and g.living().size()==3,"a puppet goes down")
 	for i in 200:
 		f.hp = 100
@@ -392,18 +386,20 @@ func marionetta():
 	f.grounded = true
 	# Any puppet can be chosen, not only the one that acts.
 	var other = (g.lead+1)%3
-	f.strike_box(Rect2(g.puppets[other].x-5,low-30,10,20),10,200)
+	f.strike_box(Rect2(g.puppets[other].x-5,low-30,10,20),10,500)
 	check(g.lead==other and g.stun>180,"the player picks the target")
 	var events = []
 	for n in 3:
 		if not g.stun:
+			g.reset_attack(f)
+			g.collect()
 			g.gap = 9999
 			f.step()
-			f.strike_box(here.call(),10,200)
+			f.strike_box(here.call(),10,500)
 		f.combo = 0
 		f.strike_box(here.call(),g.cord_full()*1.2,0)
 		events += f.events
-		check(g.living().size()==2-n,"its string is cut")
+		check(g.living().size()==2-n,"its string is cut %d stun %d winded %s roar %d" % [n,g.stun,g.winded,g.roar])
 		if n<2:
 			check(g.allowed({"phase":1,"name":"?","beats":["hand"]}) and g.cfg.patterns.any(g.allowed),"something is left to play")
 			for i in 40:
@@ -445,7 +441,7 @@ func marionetta():
 	f.step()
 	check(f.bound_until-f.time==36,"a tied shadow slows for 0.6 seconds")
 
-# What a person needs: time to read every attack, and time to hit back after it.
+# Time to read every attack; assaults without a false opening in them, then an opening worth the wait.
 func pace():
 	for boss in Loadout.BOSSES.size():
 		for level in ["easy","normal","hard"]:
@@ -453,39 +449,83 @@ func pace():
 			var g = f.boss
 			var rule = JSON.parse_string(FileAccess.get_file_as_string("res://data/difficulty.json"))[level]
 			seed(11)
-			var thrown = 0
 			var quiet = 0
 			var was = ""
-			var rested = true
-			var ended = {}
-			for i in 9000:
+			var open = 0
+			var thrown_ = [0,0,0,0]
+			var opened = [0,0,0,0]
+			var count = [0,0,0,0]
+			for i in 12000:
 				f.hp = 100
 				f.immune_until = f.time+9
-				g.hp = g.cfg.hp*(0.9 if i<3000 else 0.45 if i<6000 else 0.2)
+				g.hp = g.cfg.hp*(0.9 if i<3000 else 0.55 if i<6000 else 0.1)
 				g.meter = 0
+				var before = g.run
 				f.step()
-				if g.roar:
-					thrown = 0
+				if g.roar or g.get("curtain"):
 					quiet = 0
-					ended = {"gap":1,"name":"a roar","over":true,"big":false}
-				if g.id=="" and g.gap==0 and g.pattern.is_empty() or g.gap>0: quiet += 1
+				if g.winded: open += 1
+				elif open:
+					if not g.roar:
+						opened[g.pace] += open
+						count[g.pace] += 1
+						check(open>=60,"an opening worth the wait %d %s (%d)" % [boss,level,open])
+					open = 0
+				if g.id=="" and not g.winded and not g.spent and g.gap: quiet += 1
 				if g.id and g.id!=was:
 					check(g.duration>=roundi(rule.least_warning*60),"time to read %s %s" % [g.id,level])
-					if ended.has("gap"):
-						if ended.over: check(quiet>=rule.rest*60,"an opening after %s %s (%d)" % [ended.name,level,quiet])
-						if ended.over and ended.big: check(quiet>=rule.breather*60,"a long opening after %s %s (%d)" % [ended.name,level,quiet])
-						ended = {}
-					if quiet>=rule.rest*60-1: thrown = 0
-					# A wind-up that turns into another blow is still one blow.
-					if not "turn" in f.events: thrown += 1
-					check(thrown<=rule.hits,"no more than %d in a row: %s %s" % [rule.hits,g.id,level])
+					check(quiet<=roundi(FLOW.rise*60)+FLOW.stages[2].link*rule.link*60+1,"no false opening before %s %s (%d)" % [g.id,level,quiet])
 					quiet = 0
-				var before_ = was
+				# The first assault of a stage may have begun in the one before.
+				if g.run>before and count[g.pace] or g.spent and before and count[g.pace]: thrown_[g.pace] += 1
 				was = g.id
-				if before_ and g.id=="":
-					quiet = 0
-					ended = {"gap":g.gap,"name":before_,"over":g.pattern.is_empty() and g.linked==0,"big":g.winded}
+			var length_ = range(3).map(func(i): return float(thrown_[i])/maxi(1,count[i]))
+			check(length_[1]>length_[0] and length_[1]>length_[2],"the frenzy throws the longest assaults %d %s %s" % [boss,level,length_])
+			check(count[2] and opened[2]/count[2]>opened[1]/maxi(1,count[1]),"the tired boss rests longest %d %s" % [boss,level])
+			check((g.assaults>0)==g.cfg.has("awaken"),"only some awaken %d %s" % [boss,level])
 
+# The order of a fight: calm, frenzy, awakening for some, tired; and no opening is ever cut short.
+func stages():
+	for boss in Loadout.BOSSES.size():
+		var f = fight(boss)
+		var g = f.boss
+		var wakes = g.cfg.has("awaken")
+		check(g.stage()==g.OPENING,"starts calm %d" % boss)
+		g.open_up(200)
+		f.step()
+		check(g.winded and g.exposed(f),"an opening %d" % boss)
+		g.hp = g.cfg.hp*0.6
+		var still = f.b.x
+		for i in 120: f.step()
+		check(g.phase==1 and g.winded and f.b.x==still,"the roar waits for the opening to end %d" % boss)
+		check(until(f,func(): return g.roar>0,120) and g.stage()==g.FRENZY,"then the frenzy %d" % boss)
+		if wakes:
+			g.hp = g.cfg.hp*0.1
+			until(f,func(): return not g.roar)
+			g.run = 3
+			g.gap = 30
+			f.step()
+			check(g.phase==2,"never awakens in the middle of an assault %d" % boss)
+			g.open_up(60)
+			check(until(f,func(): return g.stage()==g.AWAKENED and g.roar>0),"rises from an opening, awakened %d" % boss)
+			f.step()
+			while g.roar: f.step()
+			for i in int(g.cfg.awaken.bouts): g.open_up(60)
+			check(g.stage()==g.TIRED and g.gap>=300,"and burns out for good %d" % boss)
+		else:
+			g.hp = g.cfg.hp*0.3
+			check(g.stage()==g.TIRED,"tires %d" % boss)
+	# Blows count for more on a spent boss than on one in full swing.
+	var hurt = func(ready):
+		var f = fight(0)
+		ready.call(f.boss)
+		var hp = f.boss.hp
+		f.strike(10,0)
+		return hp-f.boss.hp
+	var plain = hurt.call(func(_g): pass)
+	check(hurt.call(func(g): g.winded = true)>plain and hurt.call(func(g): g.run = 2)<plain,"openings pay, braced armour does not")
+
+func dodge_buffer():
 	# A dodge pressed mid-swing waits for the swing to let go.
 	var f = fight(0)
 	f.boss.gap = 9999
@@ -861,6 +901,8 @@ func _init():
 	marionetta()
 	serin()
 	pace()
+	stages()
+	dodge_buffer()
 	for id in Loadout.Profile.G.bosses:
 		check(preload("res://music.gd").TUNES.has(id) and Loadout.Profile.G.grading.has(id) and Loadout.Profile.G.families.has(id) and preload("res://rig.gd").AURA.has(id) and preload("res://menus.gd").FAMILY.has(id),"everything a boss needs "+id)
 	variety()

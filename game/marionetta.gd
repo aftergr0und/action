@@ -258,7 +258,7 @@ func snap(f,i):
 		if i==lead: stun = mini(stun,26)
 	elif i==lead or not pattern.is_empty() and not playable(pattern.beats):
 		reset_attack(f)
-		gap = maxi(mod.rest,60)
+		open_up(mod.open)
 
 # No string left to hold on to.
 func collapse(f):
@@ -271,9 +271,7 @@ func collapse(f):
 	pos = f.b
 	stun = int(cfg.fall)
 	gap = 0
-	run = 0
-	linked = 0
-	winded = false
+	collect()
 	reel = 0
 	f.events.append("pillar")
 	f.events.append("stun")
@@ -326,12 +324,12 @@ func tick(f):
 	if phase<=phases.size() and hp<=cfg.hp*phases[phase-1]:
 		super(f)
 		return
-	if not curtain and scene<2 and hp<=cfg.hp*(2-scene)/3.0 and not stun and not roar and not down and not id:
+	if not curtain and scene<2 and hp<=cfg.hp*(2-scene)/3.0 and not stun and not roar and not down and not id and not spent and not winded:
 		curtain = int(rule.curtain)
 		reset_attack(f)
 		shots.clear()
 		zones.clear()
-		gap = mod.rest
+		gap = mod.link
 	if curtain:
 		curtain -= 1
 		if curtain==rule.curtain/2:

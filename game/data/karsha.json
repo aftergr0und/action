@@ -1,15 +1,14 @@
 {
  "gimmick":{"hint":"2막 보라색 아귀에 삼켜지면 3초 안에 약공격 또는 강공격 연타","duration":180,"hits":9,"quick":90,"damage":1600,"weight":5},
  "name":"사구의 포식자 카르샤","hp":6900,"spawn":350,"width":58,"height":92,"near":54,"rooted":true,
- "speed":430,"engage":96,"min_gap":36,"salute":96,"phase":0.5,"roar":72,
+ "speed":430,"engage":96,"min_gap":36,"salute":96,"phase":0.7,"tire":0.35,"roar":72,
  "anchors":[[112,86],[240,78],[368,86]],
  "limit":140,"growth":0.25,"cap":2,"stun":200,"vulnerable":1.3,"stun_word":"무방비!",
  "pillars":[104,240,376],"pillar_hp":3,"daze":180,"bare":2.0,"lock":40,"pit":44,"mire":0.45,"flow":0.42,"pull":1.05,
  "ledges":[],
  "easy":{"damage":0.9},
  "hard":{"warning":0.92,"gap":0.88,"damage":0.969},
- "normal":{"warning":1,"damage":0.857,"gap":1},
- "acts":["모래가 들끓는다","사막의 입"],
+ "normal":{"warning":1,"damage":0.703,"gap":1},
  "patterns":[
   {"name":"솟구쳐 물기","phase":1,"weight":7,"gap":72,"beats":["burst"],"variants":[["burst","bite"]]},
   {"name":"이빨 고리 물기","phase":1,"weight":4,"gap":48,"favor":{"near":1.5},"beats":["bite"],"variants":[["bite","bite2"],["bite","tail"]]},

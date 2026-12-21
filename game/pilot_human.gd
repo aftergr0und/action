@@ -15,6 +15,12 @@ var now := 0
 var preview_at := {}
 # Share of held blows answered at the usual moment, too early.
 const FOOLED := 0.35
+# How often a short breath is taken for an opening.
+const GREED := 0.35
+# Someone who never waits: swings through every warning until the blow is nearly there.
+var masher := false
+var gap_seen := -1
+var tempted := false
 var fooled := {}
 
 func _init(sample,_error=0.0):
@@ -45,13 +51,18 @@ func stuck(f): return f.weapon.move!="" and not f.weapon.nimble()
 
 func may_attack(f,danger):
 	var g = f.boss
+	if masher: return danger.is_empty() or danger[0].eta>14
 	if use_gimmicks and g.warn:
 		# Keep pressing a known weak point until the next warning is understood.
 		if danger.is_empty() and (g.duration-g.warn<REACTION or g.awards) and not g.has_method("spot_x"): return true
 		if danger and danger[0].eta>26: return true
 	# Shots come from outside the reach of most warnings.
 	if f.weapon.config.get("slot")==3: return danger.is_empty() or danger[0].eta>20
-	var open = g.stun>0 or g.reel>0 or g.gap>0 or g.pattern.is_empty() or (not g.warn and danger.is_empty())
+	# The breath between two patterns is too short to swing in; a person falls for it now and then.
+	if g.gap and not g.winded and gap_seen!=g.serial:
+		gap_seen = g.serial
+		tempted = rng.randf()<GREED
+	var open = g.stun>0 or g.reel>0 or g.winded or tempted and (g.gap>0 or g.pattern.is_empty() or not g.warn and danger.is_empty())
 	if not open:
 		open_at = -1
 		# A warning not yet understood does not stop anyone mid-string.
@@ -62,7 +73,7 @@ func may_attack(f,danger):
 
 # Nobody sees the timer, only how long such rests usually last.
 func left(g):
-	return maxi(0,g.mod.get("rest",60)-(now-open_at)) if g.gap and open_at>=0 else 0
+	return maxi(0,g.mod.open-(now-open_at)) if g.winded and open_at>=0 else 0
 
 func drive(a,slot):
 	var f = a.f

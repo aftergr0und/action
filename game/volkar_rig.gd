@@ -30,7 +30,7 @@ static func pose(g,f,moving,death):
 	if g.roar:
 		p.merge({"pitch":-9.0,"head":Vector2(-4,-15),"jaw":1.0,"y":-2.0,"charge":1.0,"tail":16.0},true)
 		return p
-	if g.panting:
+	if g.winded:
 		p.merge({"y":7+2*sin(t*0.28),"head":Vector2(4,15+3*sin(t*0.28)),"jaw":0.55+0.25*sin(t*0.28),"charge":0.0,"tail":-12.0,"feet":[[7,0],[-5,0],[12,0],[1,0]]},true)
 		return p
 	if g.reel:

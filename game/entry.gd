@@ -12,6 +12,7 @@ var prize := {}
 var lesson := {}
 var shown := 0
 var drops := []
+var music
 
 func _ready():
 	super()
@@ -19,9 +20,17 @@ func _ready():
 		L.sync()
 		f = Fight.new(L.equipped(),L.enemy())
 		L.suit_up(f)
-	var music = preload("res://music.gd").new()
+	music = preload("res://music.gd").new()
 	add_child(music)
 	music.tune(L.boss_id())
+
+# The tune runs with the fight: hurried in a frenzy, dragging while the boss gets its breath back.
+func _process(_delta):
+	var g = f.boss
+	var pitch = 1.0
+	if not result and not g.intro:
+		pitch = 0.86 if g.winded or g.stun else [1.0,1.08,0.94,1.16][g.stage()]
+	music.pitch_scale = move_toward(music.pitch_scale,pitch,0.008)
 
 func look():
 	return P.data.equipped if L.go else {}
