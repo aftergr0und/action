@@ -17,7 +17,7 @@ func check(ok,label):
 func rich():
 	P.data = P.fresh()
 	for id in P.G.materials:
-		P.data.materials[id] = 500
+		P.data.materials[id] = 5000
 
 func economy():
 	P.data = P.fresh()
@@ -34,24 +34,27 @@ func economy():
 		var info = P.info(id)
 		check(info.name!="" and info.text!="","described "+id)
 	rich()
-	for level in 10:
+	for level in 20:
 		var need = P.upgrade_cost("katana")
 		check(need.has("garon2")==(level>=3) and need.has("garon3")==(level>=6),"rare from +4, core from +7")
-		check(P.slots("katana")==[0,0,0,1,1,1,2,2,2,3][level],"rune slots at %d" % level)
+		check(need.has("night")==(level>=10) and need.has("abyss")==(level>=15),"crystals from +11, eyes from +16")
+		check(P.slots("katana")==[0,0,0,1,1,1,2,2,2,3,3,3,3,3,3,4,4,4,4,4][level],"rune slots at %d" % level)
 		var steel = P.amount("steel")
 		check(P.upgrade("katana") and P.amount("steel")==steel-need.steel,"upgrade pays")
-	check(not P.upgrade("katana") and P.data.items.katana.level==10 and P.slots("katana")==3,"stops at +10")
+	check(not P.upgrade("katana") and P.data.items.katana.level==20 and P.slots("katana")==4,"stops at +20")
+	check(is_equal_approx(P.totals().attack,minf(1.9,P.ceiling("attack",10))),"+20 is +90%, under a raised ceiling")
+	P.data.items.katana.level = 10
 	check(is_equal_approx(P.totals().attack,1.6),"+10 is +60%")
 
 func runes():
 	rich()
 	for kind in P.G.runes:
-		for n in [1,2,3]:
+		for n in [1,2,3,4,5]:
 			var id = kind+str(n)
 			var need = P.rune_cost(id)
 			check(P.carve(id) and P.data.runes[id]==1 and not need.is_empty(),"carve "+id)
 			if P.G.runes[kind].from!="steel":
-				check(need.has(P.G.runes[kind].from+str(n)),"grade material "+id)
+				check(need.has(P.G.runes[kind].from+str(mini(n,3))),"grade material "+id)
 	check(not P.attach("katana","power3"),"no slot before +3")
 	for i in 6:
 		P.upgrade("katana")
@@ -242,7 +245,7 @@ func saving():
 	file.store_string(JSON.stringify({"items":{"katana":{"level":99,"runes":["nope","power1",4]},"gun":{}},"equipped":{"weapon":"gun","helm":"garon_helm"},"materials":{"steel":-5,"gold":3},"records":{"garon":{"easy":{"time":"x"}}}}))
 	file.close()
 	check(P.restore(),"odd save loads")
-	check(P.data.items.katana.level==10 and P.data.items.katana.runes==["power1"] and P.data.equipped.weapon=="katana" and P.data.equipped.helm=="" and P.amount("steel")==0 and P.data.records.garon.is_empty(),"but only with known values")
+	check(P.data.items.katana.level==20 and P.data.items.katana.runes==["power1"] and P.data.equipped.weapon=="katana" and P.data.equipped.helm=="" and P.amount("steel")==0 and P.data.records.garon.is_empty(),"but only with known values")
 	DirAccess.remove_absolute(P.path)
 	DirAccess.remove_absolute(P.path+".broken")
 

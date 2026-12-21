@@ -14,12 +14,14 @@ const DIM = Color("a3a6bd")
 const SKY = Color("8fc1d8")
 const CARD = Rect2(208,37,260,184)
 const ROWS = 8
-const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e"),"karsha":Color("e8a06a"),"marionetta":Color("e58a9c"),"serin":Color("b9c8ff")}
+const DOORS = 7
+const LEVEL_TONE = [Color("8fd68a"),Color("8fc1d8"),Color("f0a050"),Color("c07ae0"),Color("58d0b0")]
+const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e"),"karsha":Color("e8a06a"),"marionetta":Color("e58a9c"),"serin":Color("b9c8ff"),"nidgran":Color("9fe3f2"),"astra":Color("d9b6ff"),"shade":Color("c9ccd6"),"night":Color("c07ae0"),"abyss":Color("58d0b0"),"seal":Color("f0cf7a")}
 const GOLD = Color("fbb954")
 const UP = Color("8fd68a")
 const DOWN = Color("ef7a6d")
-const TITLES = {"door":"보스의 문","forge":"대장간","anvil":"강화 모루","altar":"룬 제단","rack":"장비 거치대","dojo":"수련장","mage":"떠돌이 마법사","settings":"설정","pause":"잠시 쉬기","ground":"훈련장","weapons":"무기 거치대","moves":"기술표"}
-const TABS = {"forge":["무기","투구","갑옷","장신구"],"anvil":["강화","룬 장착"],"altar":["하급","중급","상급"],"rack":["무기","투구","갑옷","장신구","룬"],"dojo":["카타나","망치","쌍검","장궁","대검","사슬낫","너클","곤봉","건틀릿"],"mage":["부여","장착"]}
+const TITLES = {"door":"보스의 문","forge":"대장간","anvil":"강화 모루","altar":"룬 제단","rack":"장비 거치대","dojo":"수련장","mage":"떠돌이 마법사","settings":"설정","pause":"잠시 쉬기","ground":"훈련장","weapons":"무기 거치대","moves":"기술표","bag":"소지품"}
+const TABS = {"forge":["무기","투구","갑옷","장신구"],"anvil":["강화","룬 장착"],"altar":["하급","중급","상급","특급","전설"],"rack":["무기","투구","갑옷","장신구","룬"],"dojo":["카타나","망치","쌍검","장궁","대검","사슬낫","너클","곤봉","건틀릿"],"mage":["부여","장착"]}
 const STATS = [["attack","공격력",1.0],["defense","방어력",1.0],["health","체력",0.0],["breaks","그로기",1.0],["cooldown","스킬 대기",1.0],["speed","이동",1.0],["crit","치명타",0.0]]
 const SORTS = {"rack":["전투력순","강화순","보스순"],"forge":["보스순","제작 가능순","전투력순"]}
 const SLOTS = ["weapon","helm","armor","charm"]
@@ -96,10 +98,10 @@ func rows():
 	if item or (kind=="rack" and tab==4): return runes_for()
 	match kind:
 		"title": return ["이어하기","새 게임","설정","종료"]
-		"pause": return ["계속","기술표","설정","타이틀로"]
+		"pause": return ["계속","소지품","기술표","설정","타이틀로"]
 		"ground": return ["계속"]+c.D.options.map(func(x): return x[1]+("   켬" if c.opts[x[0]] else "   끔"))+["기록 초기화","기술표","설정","캠프로"]
 		"weapons": return L.NAMES
-		"moves": return [""]
+		"moves","bag": return [""]
 		"door": return P.G.levels
 		"forge": return arranged(P.catalogue().filter(func(id): return id.contains("_") and P.info(id).slot==SLOTS[tab]))
 		"altar": return P.G.runes.keys().map(func(id): return id+str(tab+1))
@@ -140,6 +142,7 @@ func mouse(event):
 
 func press(act,value):
 	capture = ""
+	if kind=="bag" and act=="row": return ""
 	match act:
 		"back": return key(KEY_ESCAPE)
 		"ok": return confirm()
@@ -291,14 +294,14 @@ func confirm():
 					open("settings")
 					back_to = "title"
 				3: return "quit"
-		"moves": return key(KEY_ESCAPE)
+		"moves","bag": return key(KEY_ESCAPE)
 		"pause":
 			match row:
 				0: return "close"
-				1,2:
-					open("moves" if row==1 else "settings")
+				1,2,3:
+					open(["bag","moves","settings"][row-1])
 					back_to = "pause"
-				3: return "title"
+				4: return "title"
 		"ground":
 			var n = c.D.options.size()
 			if row==0: return "close"
@@ -436,7 +439,7 @@ func anvil(id):
 
 # --- Drawing. Every clickable place is registered while it is drawn.
 static func icon(o,id,at,r=5):
-	var base = {"steel":Color("a7b4bd"),"garon":Color("b7714a"),"iella":Color("9a86b8"),"volkar":Color("7fb3bf"),"orgon":Color("c9974a"),"karsha":Color("c07a4e"),"marionetta":Color("a8394f"),"serin":Color("8f9fe0")}[id.rstrip("123")]
+	var base = {"steel":Color("a7b4bd"),"garon":Color("b7714a"),"iella":Color("9a86b8"),"volkar":Color("7fb3bf"),"orgon":Color("c9974a"),"karsha":Color("c07a4e"),"marionetta":Color("a8394f"),"serin":Color("8f9fe0"),"nidgran":Color("6fb8d4"),"astra":Color("9a78d8"),"shade":Color("7d8296"),"night":Color("9a4fc4"),"abyss":Color("2f9a86"),"seal":Color("d8a848")}[id.rstrip("123")]
 	match int(P.G.materials[id].grade):
 		0:
 			o.draw_colored_polygon(PackedVector2Array([at+Vector2(-r,r-1),at+Vector2(-1,-r),at+Vector2(r,-1),at+Vector2(2,r)]),INK)
@@ -453,6 +456,24 @@ static func icon(o,id,at,r=5):
 			o.draw_circle(at,r+1,INK)
 			o.draw_circle(at,r-0.5,base)
 			o.draw_circle(at,r*0.5,base.lightened(0.6))
+		4:
+			if id=="seal":
+				# A round seal with a tower cut into it.
+				o.draw_circle(at,r+1,INK)
+				o.draw_circle(at,r,base)
+				o.draw_rect(Rect2(at-Vector2(1,r-2),Vector2(3,r*2-4)),INK)
+				o.draw_rect(Rect2(at-Vector2(2,r-3),Vector2(5,2)),INK)
+				return
+			# A jagged crystal.
+			o.draw_colored_polygon(PackedVector2Array([at+Vector2(-r,1),at+Vector2(-2,-r-1),at+Vector2(1,-2),at+Vector2(r-1,-r),at+Vector2(r,r-1),at+Vector2(0,r+1)]),INK)
+			o.draw_colored_polygon(PackedVector2Array([at+Vector2(-r+2,1),at+Vector2(-2,-r+2),at+Vector2(1,0),at+Vector2(r-2,-r+3),at+Vector2(r-2,r-2),at+Vector2(0,r-1)]),base)
+			o.draw_line(at+Vector2(-2,-r+3),at+Vector2(-1,r-3),base.lightened(0.55),1)
+		5:
+			# An eye that never closes.
+			o.draw_colored_polygon(PackedVector2Array([at+Vector2(-r-2,0),at+Vector2(0,-r),at+Vector2(r+2,0),at+Vector2(0,r)]),INK)
+			o.draw_colored_polygon(PackedVector2Array([at+Vector2(-r,0),at+Vector2(0,-r+1.5),at+Vector2(r,0),at+Vector2(0,r-1.5)]),base.lightened(0.55))
+			o.draw_circle(at,r*0.55,base)
+			o.draw_rect(Rect2(at-Vector2(0.5,2),Vector2(1,4)),INK)
 
 # Picture and colour of anything that can stand in a list.
 func picture(id):
@@ -620,7 +641,7 @@ func draw():
 	if not item:
 		var all = L.BOSS_NAMES.map(func(n): return n.split(" ")[-1]) if kind=="door" else TABS.get(kind,[])
 		var pad = 10 if kind=="door" else 8 if all.size()>8 else 16
-		for i in all.size():
+		for i in (range(first_door(),first_door()+DOORS) if kind=="door" else range(all.size())):
 			var w = wide(all[i])+pad
 			var rect = Rect2(x,8,w,22)
 			var over = hot(rect,"tab",i)
@@ -652,6 +673,7 @@ func draw():
 		"door": door(o)
 		"dojo": dojo(o)
 		"settings": settings(o)
+		"bag": bag(o)
 		_:
 			listing(o)
 			box(o,CARD,Color("252338"),Color("413e5a"))
@@ -669,7 +691,7 @@ func draw():
 	if kind=="mage" and tab==1:
 		for i in 2:
 			button(o,Rect2(208+i*130,226,128,18),S.name_of("element"+str(i+1)),"키에 장착" if P.data.worn[i]!=current() else "빼기",P.data.elements.has(current()),"wear",i)
-	elif kind!="settings":
+	elif not kind in ["settings","bag"]:
 		var deed = action()
 		button(o,Rect2(312,226,156,18),"E",deed[0],deed[1],"ok")
 		if kind=="rack" and tab<4 and not item and current():
@@ -682,14 +704,14 @@ func draw():
 	var short = P.lacking(bill_)
 	if not note and short:
 		var y = 236 if short.size()<3 else 231
-		for i in range(0,short.size(),2): text(18,y+4+i/2*12,("부족  " if i==0 else "          ")+",  ".join(short.slice(i,i+2)),DOWN)
+		for i in range(0,short.size(),2): if i<4: text(18,y+4+i/2*12,("부족  " if i==0 else "          ")+",  ".join(short.slice(i,i+2)),DOWN)
 	elif not note and kind in ["forge","anvil","altar"] and not item and not (kind=="anvil" and tab==1):
 		o.draw_circle(Vector2(21,236),2.5,UP)
 		text(29,240,"재료가 충분한 항목",DIM)
 	if note:
 		text(18,240,note,UP if good else DOWN)
 	o.draw_rect(Rect2(7,249,466,16),Color("22213a"))
-	var hint = {"door":"A D 보스    W S 난이도    E 입장","settings":"W S 고르기    A D 조절    E 키 바꾸기","dojo":"A D 무기    W S 고르기    E 해금, 장착","mage":"A D 전환    W S 고르기","rack":"A D 분류   W S 고르기   E 장착   R 룬   F 정렬"+("   Q 무기 종류" if tab==0 else ""),"forge":"A D 분류   W S 고르기   E 제작   F 정렬"+("   Q 무기 종류" if tab==0 else "")}.get(kind,"A D 분류    W S 고르기    E 확인")
+	var hint = {"door":"A D 보스    W S 난이도    E 입장","bag":"보스 재료는 그 보스의 장비와 룬에 쓰입니다","settings":"W S 고르기    A D 조절    E 키 바꾸기","dojo":"A D 무기    W S 고르기    E 해금, 장착","mage":"A D 전환    W S 고르기","rack":"A D 분류   W S 고르기   E 장착   R 룬   F 정렬"+("   Q 무기 종류" if tab==0 else ""),"forge":"A D 분류   W S 고르기   E 제작   F 정렬"+("   Q 무기 종류" if tab==0 else "")}.get(kind,"A D 분류    W S 고르기    E 확인")
 	if kind=="rack" and tab==4: hint = "A D 분류    W S 고르기    E 끼우기, 빼기"
 	if item: hint = "W S 고르기    E 끼우기, 빼기"+("    A D 바꿀 칸" if P.slots(item)>1 else "")
 	text(18,261,hint+"    Esc "+("뒤로" if item or back_to else "닫기"),DIM)
@@ -796,7 +818,7 @@ func stat_lines(o,y,pair,most=7):
 func price(o,need):
 	var i = 0
 	for id in need:
-		var rect = Rect2(213+i%2*125,185+i/2*17,123,15)
+		var rect = Rect2(213+i%2*125,(185 if need.size()<5 else 169)+i/2*17,123,15)
 		var enough = P.amount(id)>=need[id]
 		box(o,rect,Color("1d1c2e"),Color("3d4a44") if enough else Color("6b3a40"))
 		icon(o,id,rect.position+Vector2(8,7.5),4)
@@ -834,6 +856,7 @@ func gear_detail(o,id):
 		var small = kind=="forge" and not P.owned(id)
 		for i in 4:
 			var at = Vector2(218+(i%2*124 if small else 0),y+(2+i/2*14 if small else 7+i*14))
+			if small and at.y>181: continue
 			if not small: text(at.x,at.y,chains[i][0],GOLD)
 			text(at.x if small else at.x+maxf(92,wide(chains[i][0])+6),at.y,chains[i][1],PALE if not small else Color("ffb48f"))
 	if kind=="forge" and not P.owned(id):
@@ -856,8 +879,8 @@ func strength(y,now,then):
 
 func sockets(o,at,id):
 	var data = P.data.items[id]
-	for i in 3:
-		var p = at+Vector2(i*23,0)
+	for i in P.G.upgrade.slots.size():
+		var p = at+Vector2(i*20-14,0)
 		if i<data.runes.size():
 			var rune = P.rune_info(data.runes[i])
 			Glyph.tile(o,Glyph.RUNE[rune.kind],p,FAMILY[rune.boss])
@@ -882,7 +905,7 @@ func anvil_detail(o,id):
 			text(218,y+15,P.rune_info(rune).text)
 			y += 34
 		if data.runes.is_empty():
-			para(218,y,"빈 룬 칸을 열어 룬을 끼우세요. 룬은 언제든 뺄 수 있습니다." if P.slots(id) else "+3, +6, +9 강화마다 룬 칸이 하나씩 열립니다.",236,DIM)
+			para(218,y,"빈 룬 칸을 열어 룬을 끼우세요. 룬은 언제든 뺄 수 있습니다." if P.slots(id) else "+3, +6, +9, +15 강화마다 룬 칸이 하나씩 열립니다.",236,DIM)
 		return
 	if top:
 		text(218,100,"최고 단계입니다",GOLD)
@@ -978,8 +1001,8 @@ func dojo(o):
 		Glyph.tile(o,pic[0],at,pic[1],1,rank>0)
 		text(at.x+14,at.y+1,node(i)[0],tone)
 		for k in int(P.K.mastery.rank):
-			var p = Vector2(at.x+19+k*15,at.y+7.5)
-			if k: o.draw_rect(Rect2(p.x-11,p.y-1,7,2),pic[1] if k<rank else line)
+			var p = Vector2(at.x+18+k*13,at.y+7.5)
+			if k: o.draw_rect(Rect2(p.x-9,p.y-1,5,2),pic[1] if k<rank else line)
 			o.draw_colored_polygon(diamond(p,4).slice(0,4),pic[1] if k<rank else Color("14141f"))
 			if k>=rank: o.draw_polyline(diamond(p,4),line,1)
 		if m.active==i:
@@ -1004,7 +1027,7 @@ func dojo(o):
 	text(356,55,node(row)[0],GOLD)
 	text(356,71,"단계 %d / %d" % [m.ranks[row],P.K.mastery.rank],DIM)
 	var y = para(319,95,node(row)[1],146)
-	para(319,y+4,"강화마다 스킬 피해 +15%. 스킬은 하나만 장착합니다." if row<4 else "단계마다 같은 효과가 더해집니다.",146,DIM)
+	para(319,y+4,"단계마다 스킬 피해 +15%. 스킬은 하나만 장착합니다." if row<4 else "단계마다 같은 효과가 더해집니다.",146,DIM)
 	box(o,Rect2(318,200,144,16),Color("1d1c2e"),Color("413e5a"))
 	text(324,213,"남은 점수",DIM)
 	right(456,213,str(P.points(type)),GOLD if P.points(type) else DIM)
@@ -1071,10 +1094,38 @@ func settings(o):
 				var arrow = Rect2([288,396][s],rect.position.y,16,15)
 				text(arrow.position.x+5,rect.position.y+13,["<",">"][s],GOLD if hot(arrow,["less","more"][s],i) else PALE)
 
+# Everything carried: what every boss drops on top, then three materials for each boss.
+func bag(o):
+	var common = P.G.materials.keys().filter(func(id): return not id.right(1).is_valid_int())
+	for i in common.size():
+		pouch(o,common[i],Rect2(14+i*114,37,110,24))
+	for i in P.G.bosses.size():
+		var at = Vector2(14+i%2*229,68+i/2*30)
+		box(o,Rect2(at,Vector2(225,27)),Color("252338"),Color("413e5a"))
+		text(at.x+6,at.y+18,L.BOSS_NAMES[i].split(" ")[-1],FAMILY[P.G.bosses[i]])
+		for k in 3: pouch(o,P.G.bosses[i]+str(k+1),Rect2(at.x+75+k*49,at.y+3,47,21),true)
+	for i in spots.size():
+		if spots[i][1]=="row" and spots[i][0].has_point(pointer):
+			text(18,240,P.G.materials[spots[i][2]].name+"  %d개" % P.amount(spots[i][2]),GOLD)
+
+func pouch(o,id,rect,short=false):
+	var have = P.amount(id)
+	hot(rect,"row",id)
+	box(o,rect,Color("1d1c2e"),ROW if have else Color("35334c"))
+	icon(o,id,Vector2(rect.position.x+11,rect.get_center().y),5)
+	if not short: text(rect.position.x+21,rect.get_center().y+5,P.G.materials[id].name,PALE if have else DIM)
+	right(rect.end.x-5,rect.get_center().y+5,str(have),GOLD if have else DIM)
+
+# Seven doors fit side by side; the row of doors moves along with the chosen one.
+func first_door():
+	return clampi(tab-3,0,L.BOSSES.size()-DOORS)
+
 func door(o):
-	var wide_ = int(262.0/L.BOSSES.size())
-	for i in L.BOSSES.size():
-		var x = 14+i*wide_
+	var wide_ = int(262.0/DOORS)
+	var from = first_door()
+	for n in DOORS:
+		var i = from+n
+		var x = 14+n*wide_
 		var half = (wide_-4)/2
 		var shut = not P.open(P.G.bosses[i])
 		var rect = Rect2(x,37,half*2,112)
@@ -1084,23 +1135,31 @@ func door(o):
 		c.portrait(i,Vector2(x+half,146),shut,half*2-4)
 		if shut:
 			Glyph.paint(o,"lock",Vector2(x+half,88),GOLD,3)
+		# One notch per difficulty beaten.
+		for k in P.G.levels.size():
+			o.draw_rect(Rect2(x+3+k*5.6,40,5,3),INK)
+			if P.record(P.G.bosses[i],P.G.levels[k]): o.draw_rect(Rect2(x+3.5+k*5.6,40.5,4,2),LEVEL_TONE[k])
+	for side_ in [-1,1]:
+		if (side_<0 and from>0) or (side_>0 and from+DOORS<L.BOSSES.size()):
+			var tip = Vector2(11 if side_<0 else 14+DOORS*wide_-1,93)
+			o.draw_colored_polygon(PackedVector2Array([tip+Vector2(side_*4,0),tip+Vector2(0,-5),tip+Vector2(0,5)]),GOLD)
 	var boss = P.G.bosses[tab]
 	var level = P.G.levels[row]
 	var mine = P.power()
-	for i in 3:
+	for i in P.G.levels.size():
 		var id = P.G.levels[i]
-		var rect = Rect2(282,37+i*38,186,36)
+		var rect = Rect2(282,37+i*23,186,21)
 		var over = hot(rect,"row",i)
 		var ready = P.open(boss,id)
 		box(o,rect,ROW if i==row else (Color("3d3a55") if over else Color("35334c")),GOLD if i==row else Color("35334c"))
-		text(290,rect.position.y+14,L.LEVEL_NAMES[i],PALE if ready else DIM)
-		var best = P.record(boss,id)
-		if best: right(461,rect.position.y+14,"최고 %s   %d초" % [best.grade,roundi(best.time)],GOLD)
-		elif ready: right(461,rect.position.y+14,"첫 도전",UP)
-		else: right(461,rect.position.y+14,"잠김",DOWN)
+		o.draw_rect(Rect2(rect.position+Vector2(1,1),Vector2(3,19)),LEVEL_TONE[i] if ready else ROW)
+		text(290,rect.position.y+15,L.LEVEL_NAMES[i],PALE if ready else DIM)
 		var want = P.goal(boss,id)
-		text(290,rect.position.y+30,"권장 전투력 %d" % want,DIM)
-		c.bar(392,rect.position.y+24,68,4,minf(1,float(mine)/want),UP if mine>=want else Color("f0a050"))
+		text(328,rect.position.y+15,"권장 %d" % want,(UP if mine>=want else Color("f0a050")) if ready else DIM)
+		var best = P.record(boss,id)
+		if best: right(463,rect.position.y+15,"%s  %d초" % [best.grade,roundi(best.time)],GOLD)
+		elif ready: right(463,rect.position.y+15,"첫 도전",UP)
+		else: right(463,rect.position.y+15,"잠김",DOWN)
 	# What the hero carries in.
 	box(o,Rect2(14,155,246,66),Color("252338"),Color("413e5a"))
 	var type = P.info(P.data.equipped.weapon).type
@@ -1126,14 +1185,14 @@ func door(o):
 	box(o,Rect2(264,155,204,66),Color("252338"),Color("413e5a"))
 	text(271,169,"전리품",DIM)
 	if not P.open(boss,level):
-		para(271,190,"앞 보스를 먼저 처치하세요" if not P.open(boss) else "보통 난이도를 먼저 처치하세요",170,DOWN)
+		para(271,190,"앞 보스를 먼저 처치하세요" if not P.open(boss) else L.LEVEL_NAMES[row-1]+" 난이도를 먼저 처치하세요",170,DOWN)
 		return
 	if P.record(boss,level).is_empty(): right(461,169,"첫 처치 2배",GOLD)
 	var loot = P.loot(boss,level,"B")
 	var k = 0
 	for id in loot:
 		# The right column ends at the edge, so long names on the left have room.
-		var at = Vector2(466-13-wide(P.G.materials[id].name+str(loot[id])) if k%2 else 270,188+k/2*18)
+		var at = Vector2(466-13-wide(P.G.materials[id].name+str(loot[id])) if k%2 else 270,184+k/2*15)
 		icon(o,id,at+Vector2(5,-4))
 		var short = P.G.materials[id].name
 		text(at.x+11,at.y,short,PALE)

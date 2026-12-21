@@ -86,7 +86,7 @@ func _init():
 	for boss in Loadout.BOSSES.size():
 		if args.size()>1 and int(args[1])>=0 and int(args[1])!=boss:
 			continue
-		for level in 3:
+		for level in Profile.G.levels.size():
 			if args.size()>2 and int(args[2])>=0 and int(args[2])!=level:
 				continue
 			for slot in (range(4) if args.size()<5 else [int(args[4])] if int(args[4])>=0 else range(Loadout.TYPES.size())):

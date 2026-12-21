@@ -384,16 +384,16 @@ func hud():
 	resource(f.weapon)
 	skill_line(0)
 	var x = 10
-	var step_ = mini(34,390/maxi(1,P.G.materials.keys().filter(func(id): return P.amount(id)).size()))
 	var tip = ""
 	var pointer = get_viewport().get_mouse_position()
-	for id in P.G.materials:
+	# Boss materials are in the bag; the ones every boss drops are always in view.
+	for id in ["steel","night","abyss","seal"]:
 		if P.amount(id):
 			Menus.icon(overlay,id,Vector2(x,10),4)
 			label(x+7,14,str(P.amount(id)),10,SILVER)
-			if Rect2(x-7,2,step_-1,16).has_point(pointer):
+			if Rect2(x-7,2,40,16).has_point(pointer):
 				tip = P.G.materials[id].name+"  %d개" % P.amount(id)
-			x += maxi(step_,int(TEXT.get_string_size(str(P.amount(id)),HORIZONTAL_ALIGNMENT_LEFT,-1,10).x)+13)
+			x += 44
 	var weapon = P.info(P.data.equipped.weapon).name+"  +%d   숙련 %d" % [P.data.items[P.data.equipped.weapon].level,P.data.mastery[P.info(P.data.equipped.weapon).type].level]
 	label(472-TEXT.get_string_size(weapon,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,31,weapon,12,SILVER)
 	label(404,15,"전투력 %d" % P.power(),12,GOLD)

@@ -2,7 +2,7 @@ extends RefCounted
 # Shared boss flow: an assault of patterns with barely a breath between them, then one long opening.
 # How long both last depends on the stage of the fight. Bosses override the small hooks.
 
-const LEVELS = ["easy","normal","hard"]
+const LEVELS = ["easy","normal","hard","night","abyss"]
 static var FLOW = JSON.parse_string(FileAccess.get_file_as_string("res://data/flow.json"))
 enum {OPENING,FRENZY,TIRED,AWAKENED}
 var awards := []
@@ -82,8 +82,11 @@ func _init(difficulty := "normal"):
 	rule = cfg.get("gimmick",{})
 	var scale = JSON.parse_string(FileAccess.get_file_as_string("res://data/difficulty.json"))[level]
 	mod = cfg.normal.duplicate()
+	# Beyond hard the bosses keep their own corrections for hard.
+	var own = cfg.get("hard" if level in ["night","abyss"] else level,{})
 	for key in ["warning","damage","gap"]:
-		mod[key] *= scale[key]*(cfg.get(level,{}).get(key,1.0) if level!="normal" else 1.0)
+		mod[key] *= scale[key]*(own.get(key,1.0) if level!="normal" else 1.0)
+	if scale.has("awaken") and not cfg.has("awaken"): cfg.awaken = scale.awaken.duplicate()
 	for key in ["bout","open","link"]: mod[key] = scale[key]
 	mod.least_warning = roundi(scale.least_warning*60)
 	mod.trick = scale.trick

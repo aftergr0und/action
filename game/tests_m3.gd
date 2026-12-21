@@ -5,6 +5,9 @@ const Fight = preload("res://fight.gd")
 const Arena = preload("res://arena.gd")
 const BossBase = preload("res://boss.gd")
 var FLOW = BossBase.FLOW
+const SERIN = 6
+# "-- 3" checks one boss only, so all of them can run side by side.
+static var only = Array(OS.get_cmdline_user_args()).map(func(x): return int(x))
 var checks := 0
 var failures := 0
 
@@ -13,6 +16,9 @@ func check(ok,label):
 	if not ok:
 		failures += 1
 		push_error("FAIL "+label)
+
+static func turn():
+	return only if only else range(Loadout.BOSSES.size())
 
 func fight(boss,level="normal",slot=0):
 	var f = Fight.new(Loadout.TYPES[slot].new(),Loadout.BOSSES[boss].new(level))
@@ -34,7 +40,7 @@ func until(f,ready,limit=400):
 	return ready.call()
 
 func difficulty():
-	for boss in Loadout.BOSSES.size():
+	for boss in turn():
 		var fights = [fight(boss,"easy"),fight(boss,"normal"),fight(boss,"hard")]
 		var g = fights.map(func(x): return x.boss)
 		check(g[0].cfg.hp<g[1].cfg.hp and g[1].cfg.hp<g[2].cfg.hp,"health rises %d" % boss)
@@ -443,7 +449,7 @@ func marionetta():
 
 # Time to read every attack; assaults without a false opening in them, then an opening worth the wait.
 func pace():
-	for boss in Loadout.BOSSES.size():
+	for boss in turn():
 		for level in ["easy","normal","hard"]:
 			var f = fight(boss,level)
 			var g = f.boss
@@ -486,7 +492,7 @@ func pace():
 
 # The order of a fight: calm, frenzy, awakening for some, tired; and no opening is ever cut short.
 func stages():
-	for boss in Loadout.BOSSES.size():
+	for boss in turn():
 		var f = fight(boss)
 		var g = f.boss
 		var wakes = g.cfg.has("awaken")
@@ -537,7 +543,7 @@ func dodge_buffer():
 func serin():
 	# The duel: "good" lists which of the six are parried perfectly.
 	var duel = func(good,resist=1.0,before=0.0):
-		var f = fight(Loadout.BOSSES.size()-1)
+		var f = fight(SERIN)
 		use(f,"검무 결투")
 		f.boss.meter = before
 		f.b.x = f.p.x+55
@@ -567,7 +573,7 @@ func serin():
 	check(late[2] and late[0].boss.steps.size()==6,"on an already strained balance five are enough, but only when the dance ends")
 
 	for i in 20:
-		var f = fight(Loadout.BOSSES.size()-1)
+		var f = fight(SERIN)
 		use(f,"분신 교차")
 		f.boss.pattern = f.boss.pattern.duplicate()
 		f.boss.pattern.beats = ["cross"]
@@ -581,7 +587,7 @@ func serin():
 	var source = FileAccess.get_file_as_string("res://serin.gd")
 	check("T.paint(canvas,\"red\",fake,20" in source,"the false one never turns white")
 
-	var f = fight(Loadout.BOSSES.size()-1)
+	var f = fight(SERIN)
 	use(f,"그림자 베기")
 	f.step()
 	var spot = f.boss.target
@@ -589,7 +595,7 @@ func serin():
 	check(f.b.x==spot and f.boss.warn>9,"she steps out where the shadow lay, before the flash")
 
 	# Moon silk: a perfect parry sharpens the blade and sends a double after it.
-	f = fight(Loadout.BOSSES.size()-1)
+	f = fight(SERIN)
 	f.gear.echo = 18
 	f.gear.moon = 0.1
 	f.b.x = f.p.x+50
@@ -630,7 +636,7 @@ func exposure(boss,beats,bot,slot=0):
 	return float(hits)/count
 
 func fairness():
-	for boss in Loadout.BOSSES.size():
+	for boss in turn():
 		for item in fight(boss).boss.cfg.patterns:
 			for beats in [item.beats]+item.get("variants",[]):
 				var still = exposure(boss,beats,false)
@@ -640,7 +646,7 @@ func fairness():
 					check(still>0,"%s must threaten a standing player %s" % [item.name,beats])
 
 func variety():
-	for boss in Loadout.BOSSES.size():
+	for boss in turn():
 		var f = fight(boss)
 		var g = f.boss
 		var normal = g.cfg.patterns.filter(func(x): return x.phase<3)
@@ -677,7 +683,7 @@ func variety():
 
 # Feints, held blows and choices by distance: the flash still comes 0.15 s before every blow, and only then.
 func tricks():
-	for boss in Loadout.BOSSES.size():
+	for boss in turn():
 		var names = fight(boss).boss.cfg.patterns.filter(func(x): return x.phase<3 and (x.twists or x.twists_of.any(func(y): return y))).map(func(x): return x.name)
 		check(names.size()>=4,"four tricky attacks %d" % boss)
 		check(fight(boss,"easy").boss.mod.trick==0,"easy plays it straight")
@@ -779,7 +785,7 @@ func witch_tricks():
 	check(f.bound_until==0,"a dodge breaks it")
 
 func rigs():
-	for boss in [1,2,Loadout.BOSSES.size()-1]:
+	for boss in turn().filter(func(x): return x in [1,2,SERIN]):
 		var f = fight(boss,"hard")
 		var g = f.boss
 		var rig = g.create_rig()
@@ -815,8 +821,8 @@ func rigs():
 
 # Every combination must load, run and reach both endings without an error.
 func endings():
-	for boss in Loadout.BOSSES.size():
-		for level in 3:
+	for boss in turn():
+		for level in 5:
 			for slot in Loadout.TYPES.size():
 				Loadout.slot = slot
 				Loadout.boss = boss
@@ -857,7 +863,7 @@ func effects_cover():
 		for id in Loadout.TYPES[slot].new().config.moves:
 			if id in ["ram","yank"]: continue
 			check(source.contains('"%s"' % id),"effect for move "+id)
-	for boss in Loadout.BOSSES.size():
+	for boss in turn():
 		for id in Loadout.BOSSES[boss].new("hard").cfg.beats:
 			var key = preload("res://poses.gd").attack(id,0) if boss==0 else ("bite" if id in ["bite2","bite3"] else id)
 			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile","bigbomb"],"effect for beat "+id)
@@ -868,7 +874,7 @@ func effects_cover():
 
 # Each beat of each boss must give a drawable pose, both while it warns and once it fires.
 func poses_cover():
-	for boss in Loadout.BOSSES.size():
+	for boss in turn():
 		Loadout.slot = 0
 		Loadout.boss = boss
 		Loadout.level = 2
@@ -890,25 +896,21 @@ func poses_cover():
 		a.free()
 
 func _init():
-	effects_cover()
-	poses_cover()
 	seed(7)
+	if 0 in turn():
+		effects_cover()
+		dodge_buffer()
+		shield()
+	poses_cover()
 	difficulty()
-	iella()
-	volkar()
-	orgon()
-	karsha()
-	marionetta()
-	serin()
+	for one in [[1,iella],[1,witch_tricks],[2,volkar],[3,orgon],[4,karsha],[5,marionetta],[SERIN,serin]]:
+		if one[0] in turn(): one[1].call()
 	pace()
 	stages()
-	dodge_buffer()
 	for id in Loadout.Profile.G.bosses:
 		check(preload("res://music.gd").TUNES.has(id) and Loadout.Profile.G.grading.has(id) and Loadout.Profile.G.families.has(id) and preload("res://rig.gd").AURA.has(id) and preload("res://menus.gd").FAMILY.has(id),"everything a boss needs "+id)
 	variety()
 	tricks()
-	shield()
-	witch_tricks()
 	fairness()
 	rigs()
 	endings()

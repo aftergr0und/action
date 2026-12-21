@@ -104,11 +104,12 @@ func results():
 			overlay.draw_string(TEXT,at,prize.grade,HORIZONTAL_ALIGNMENT_LEFT,-1,big,RANKS[prize.grade])
 		label(222,96,"전리품"+("   첫 처치 2배" if prize.first else ""),12,GOLD)
 		var row = 0
+		var step_ = minf(18,80.0/prize.loot.size())
 		for id in prize.loot:
 			var age = shown-24-row*12
 			if age>=0:
-				var y = 116+row*18
-				Menus.icon(overlay,id,Vector2(230,y-4))
+				var y = 114+roundf(row*step_)
+				Menus.icon(overlay,id,Vector2(230,y-4),5 if step_>12 else 4)
 				label(242,y,P.G.materials[id].name,12)
 				label(352,y,"x%d" % prize.loot[id],12,GOLD)
 			row += 1
@@ -116,11 +117,11 @@ func results():
 			label(66,194+i*15,prize.news[i],12,JADE)
 	if lesson and shown>=12:
 		var m = P.data.mastery[lesson.type]
-		label(222,184,"%s 숙련도 %d" % [L.NAMES[L.slot],m.level],12,SKY)
-		label(352,184,"+%d" % lesson.gain,12,GOLD)
-		bar(222,190,190,5,float(m.xp)/P.need(m.level) if m.level<P.K.mastery.max else 1.0,JADE)
+		label(222,193,"%s 숙련도 %d" % [L.NAMES[L.slot],m.level],12,SKY)
+		label(352,193,"+%d" % lesson.gain,12,GOLD)
+		bar(222,198,190,5,float(m.xp)/P.need(m.level) if m.level<P.K.mastery.max else 1.0,JADE)
 		if lesson.to>lesson.from:
-			label(222,208,"레벨 업! 수련장에서 쓸 점수 %d" % P.points(lesson.type),12,GOLD if shown%20<14 else SILVER)
+			label(222,216,"레벨 업! 수련장에서 쓸 점수 %d" % P.points(lesson.type),12,GOLD if shown%20<14 else SILVER)
 	label(66,237,S.text("{interact} 허브로          {potion} 다시 도전"),12,GOLD)
 
 func foreground():

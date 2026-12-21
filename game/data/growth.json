@@ -1,8 +1,8 @@
 {
  "bosses":["garon","iella","volkar","orgon","karsha","marionetta","serin"],
- "levels":["easy","normal","hard"],
+ "levels":["easy","normal","hard","night","abyss"],
  "materials":{
-  "steel":{"name":"강철 파편","grade":0},
+  "steel":{"name":"강철 파편","grade":0},"night":{"name":"악몽 결정","grade":4},"abyss":{"name":"심연의 눈","grade":5},"seal":{"name":"탑의 인장","grade":4},
   "garon1":{"name":"녹슨 철판","grade":1},"garon2":{"name":"기사의 문장","grade":2},"garon3":{"name":"맹세의 핵","grade":3},
   "iella1":{"name":"마녀의 재","grade":1},"iella2":{"name":"꺼지지 않는 심지","grade":2},"iella3":{"name":"영혼 등불 핵","grade":3},
   "volkar1":{"name":"폭풍 가죽","grade":1},"volkar2":{"name":"뇌전 송곳니","grade":2},"volkar3":{"name":"폭풍의 핵","grade":3},
@@ -11,7 +11,7 @@
   "marionetta1":{"name":"인형 나무","grade":1},"marionetta2":{"name":"빛나는 실","grade":2},"marionetta3":{"name":"금 간 가면","grade":3},
   "serin1":{"name":"달빛 비단","grade":1},"serin2":{"name":"초승 비녀","grade":2},"serin3":{"name":"만월의 눈물","grade":3}
  },
- "loot":{"easy":[6,4,0,0],"normal":[8,6,2,0],"hard":[10,5,4,2]},
+ "loot":{"easy":[6,4,0,0],"normal":[8,6,2,0],"hard":[10,5,4,2],"night":[14,6,5,3,2],"abyss":[18,8,6,4,3,2]},
  "bonus":{"S":[0,0,1,0],"A":[0,1,0,0],"B":[0,0,0,0],"C":[0,0,0,0]},
  "first":2,
  "grading":{
@@ -89,30 +89,35 @@
    "text":["완벽 회피·패링 후 3초간 공격 +8%","완벽 회피·패링 시 잔상이 뒤따라 벰 (피해 18)"]}
  },
  "craft":{"part":[3,3,0,0],"weapon":[6,4,2,0]},
- "upgrade":{"step":0.06,"max":10,"slots":[3,6,9],"costs":[[1,1,0,0],[1,1,0,0],[2,2,0,0],[2,1,1,0],[2,1,1,0],[3,1,1,0],[3,0,1,1],[3,0,1,1],[4,0,1,1],[5,0,2,2]]},
+ "upgrade":{"step":0.06,"late":0.03,"plain":10,"max":20,"slots":[3,6,9,15],"costs":[[1,1,0,0],[1,1,0,0],[2,2,0,0],[2,1,1,0],[2,1,1,0],[3,1,1,0],[3,0,1,1],[3,0,1,1],[4,0,1,1],[5,0,2,2],
+  [5,2,2,1,1],[5,2,2,1,1],[6,2,2,1,2],[6,3,3,2,2],[7,3,3,2,3],[8,3,3,2,2,1],[8,3,3,2,2,1],[9,4,4,3,3,2],[10,4,4,3,3,2],[12,5,5,4,4,3]]},
  "runes":{
-  "counter":{"name":"반격의 룬","from":"garon","values":[0.1,0.2,0.3],"key":"counter","text":"패링 후 첫 공격 피해 +%d%%"},
-  "wall":{"name":"철벽의 룬","from":"garon","values":[0.8,0.85,0.9],"key":"guard","text":"일반 패링 피해 감소 %d%%"},
-  "ember":{"name":"잔불의 룬","from":"iella","values":[1,2,3],"key":"ember","text":"완벽 회피 시 탄 %d발"},
-  "mana":{"name":"마력의 룬","from":"iella","values":[0.08,0.12,0.18],"key":"cooldown","text":"스킬 대기 -%d%%"},
-  "gale":{"name":"질풍의 룬","from":"volkar","values":[0.1,0.18,0.25],"key":"double","text":"이중점프 후 첫 공격 피해 +%d%%"},
-  "thunder":{"name":"뇌격의 룬","from":"volkar","values":[0.08,0.14,0.2],"key":"breaks","text":"그로기 축적 +%d%%"},
-  "crush":{"name":"분쇄의 룬","from":"orgon","values":[0.08,0.13,0.2],"key":"crush","text":"그로기·약점 노출 중 피해 +%d%%"},
-  "fang":{"name":"모래 이빨의 룬","from":"karsha","values":[5,8,12],"key":"spike","text":"강한 공격 적중 시 모래 가시 피해 %d"},
-  "thread":{"name":"실의 룬","from":"marionetta","values":[6,10,15],"key":"thread","text":"콤보 8번째 적중마다 실 베기 피해 %d"},
-  "moon":{"name":"달빛의 룬","from":"serin","values":[0.06,0.1,0.15],"key":"moon","text":"완벽 회피·패링 후 3초간 공격 +%d%%"},
-  "power":{"name":"힘의 룬","from":"steel","values":[0.03,0.05,0.08],"key":"power","text":"공격력 +%d%%"},
-  "life":{"name":"생명의 룬","from":"steel","values":[5,8,12],"key":"health","text":"최대 체력 +%d"}
+  "counter":{"name":"반격의 룬","from":"garon","values":[0.1,0.2,0.3,0.36,0.42],"key":"counter","text":"패링 후 첫 공격 피해 +%d%%"},
+  "wall":{"name":"철벽의 룬","from":"garon","values":[0.8,0.85,0.9,0.93,0.95],"key":"guard","text":"일반 패링 피해 감소 %d%%"},
+  "ember":{"name":"잔불의 룬","from":"iella","values":[1,2,3,4,5],"key":"ember","text":"완벽 회피 시 탄 %d발"},
+  "mana":{"name":"마력의 룬","from":"iella","values":[0.08,0.12,0.18,0.2,0.23],"key":"cooldown","text":"스킬 대기 -%d%%"},
+  "gale":{"name":"질풍의 룬","from":"volkar","values":[0.1,0.18,0.25,0.32,0.4],"key":"double","text":"이중점프 후 첫 공격 피해 +%d%%"},
+  "thunder":{"name":"뇌격의 룬","from":"volkar","values":[0.08,0.14,0.2,0.25,0.3],"key":"breaks","text":"그로기 축적 +%d%%"},
+  "crush":{"name":"분쇄의 룬","from":"orgon","values":[0.08,0.13,0.2,0.23,0.26],"key":"crush","text":"그로기·약점 노출 중 피해 +%d%%"},
+  "fang":{"name":"모래 이빨의 룬","from":"karsha","values":[5,8,12,17,23],"key":"spike","text":"강한 공격 적중 시 모래 가시 피해 %d"},
+  "thread":{"name":"실의 룬","from":"marionetta","values":[6,10,15,21,28],"key":"thread","text":"콤보 8번째 적중마다 실 베기 피해 %d"},
+  "moon":{"name":"달빛의 룬","from":"serin","values":[0.06,0.1,0.15,0.17,0.2],"key":"moon","text":"완벽 회피·패링 후 3초간 공격 +%d%%"},
+  "power":{"name":"힘의 룬","from":"steel","values":[0.03,0.05,0.08,0.1,0.13],"key":"power","text":"공격력 +%d%%"},
+  "life":{"name":"생명의 룬","from":"steel","values":[5,8,12,14,17],"key":"health","text":"최대 체력 +%d"}
  },
- "rune_costs":{"boss":[[3,4,0,0],[4,0,2,0],[6,0,0,2]],"steel":[[6,0,0,0],[14,0,0,0],[26,0,0,0]]},
+ "rune_grades":["하급","중급","상급","특급","전설"],
+ "rune_costs":{"boss":[[3,4,0,0],[4,0,2,0],[6,0,0,2],[10,4,3,1,2],[14,6,4,2,3,2]],"steel":[[6,0,0,0],[14,0,0,0],[26,0,0,0],[30,0,0,0,3],[40,0,0,0,4,3]]},
  "largest":["guard","ember"],
- "caps":{"attack":1.8,"defense":0.8,"health":60,"cooldown":0.4,"breaks":0.4,"speed":0.2,"crit":0.3,"counter":0.6,"double":0.6,"crush":0.4,"moon":0.3,"guard":0.9,"ember":3},
+ "caps":{"attack":1.8,"defense":0.8,"health":60,"cooldown":0.4,"breaks":0.4,"speed":0.2,"crit":0.3,"counter":0.6,"double":0.6,"crush":0.4,"moon":0.3,"guard":0.95,"ember":5},
+ "beyond":{"attack":0.35,"defense":0.2,"health":15,"cooldown":0.05,"breaks":0.1,"speed":0.05,"crit":0.1,"counter":0.1,"double":0.1,"crush":0.05,"moon":0.05},
  "worth":{"guard_energy":[0,0.04],"skill_lanterns":[0,0.05],"air":[0.25,0],"crush":[0.35,0],"echo":[0.004,0],"heal":[0.01,0],"vow":[0.3,0],"lantern":[0.04,0],
   "reflect":[0.06,0],"cooldown":[0.4,0],"double":[0.2,0],"storm":[0.004,0],"spike":[0.005,0],"thread":[0.005,0],"breaks":[0.3,0],"speed":[0.25,0],"plate":[0.15,0],"moon":[0.4,0],"counter":[0.25,0],"guard":[0.06,0],"ember":[0.025,0]},
  "climb":{"garon":1.0,"iella":1.03,"volkar":1.06,"orgon":1.09,"karsha":1.11,"marionetta":1.13,"serin":1.15},
  "recommended":{
   "easy":{"level":0,"parts":false,"runes":[],"ranks":[1,0,0,0,0,0,0,0],"elements":["",""],"element_level":1},
   "normal":{"level":3,"parts":true,"runes":[],"ranks":[2,0,0,0,3,2,2,2],"elements":["fire","poison"],"element_level":2},
-  "hard":{"level":6,"parts":true,"runes":["power2","life2","counter1","thunder1"],"ranks":[3,1,0,0,3,3,3,3],"elements":["poison","bolt"],"element_level":3}
+  "hard":{"level":6,"parts":true,"runes":["power2","life2","counter1","thunder1"],"ranks":[3,1,0,0,3,3,3,3],"elements":["poison","bolt"],"element_level":3},
+  "night":{"level":8,"parts":true,"set":"orgon","weapon":"orgon","runes":["power3","life3","crush1","thunder1","counter1","life2","power2","power2"],"ranks":[3,2,0,0,4,3,3,3],"elements":["poison","bolt"],"element_level":4},
+  "abyss":{"level":12,"parts":true,"set":"karsha","weapon":"karsha","runes":["power3","life3","crush2","thunder2","counter3","life3","power3","power3"],"ranks":[4,2,0,0,5,4,4,4],"elements":["poison","bolt"],"element_level":5}
  }
 }

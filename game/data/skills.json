@@ -144,7 +144,7 @@
   "기본 공격 적중마다 압력 +1"
  ],
  "mastery": {
-  "max": 20,
+  "max": 40,
   "base": 38,
   "slope": 5,
   "points": 2,
@@ -153,13 +153,17 @@
   "cost": [
    1,
    2,
-   3
+   3,
+   4,
+   5
   ],
-  "rank": 3,
+  "rank": 5,
   "win": {
    "easy": 60,
    "normal": 100,
-   "hard": 150
+   "hard": 150,
+   "night": 210,
+   "abyss": 280
   },
   "grade": {
    "S": 1.3,

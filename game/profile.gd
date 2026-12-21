@@ -49,15 +49,15 @@ static func owned(id):
 static func slots(id):
 	return G.upgrade.slots.filter(func(n): return data.items[id].level>=n).size()
 
-# --- Materials. Costs are [steel, common, rare, core] of one boss.
+# --- Materials. Costs are [steel, common, rare, core] of one boss, then nightmare crystals and eyes of the abyss.
 static func amount(id):
 	return int(data.materials.get(id,0))
 
 static func bill(cost,boss):
 	var need = {}
-	for i in 4:
+	for i in cost.size():
 		if cost[i]:
-			need["steel" if i==0 else boss+str(i)] = int(cost[i])
+			need["steel" if i==0 else boss+str(i) if i<4 else ["night","abyss"][i-4]] = int(cost[i])
 	return need
 
 static func affordable(need):
@@ -111,7 +111,7 @@ static func rune_info(id):
 	var grade = int(id.right(1))
 	var rune = G.runes[kind]
 	var value = rune.values[grade-1]
-	return {"kind":kind,"grade":grade,"key":rune.key,"value":value,"boss":rune.from,"name":["하급","중급","상급"][grade-1]+" "+rune.name,"text":rune.text % roundi(value*100 if value<1 else value)}
+	return {"kind":kind,"grade":grade,"key":rune.key,"value":value,"boss":rune.from,"name":G.rune_grades[grade-1]+" "+rune.name,"text":rune.text % roundi(value*100 if value<1 else value)}
 
 static func rune_cost(id):
 	var rune = rune_info(id)
@@ -283,17 +283,26 @@ static func pieces(equipped):
 			count[kind] = count.get(kind,0)+1
 	return count
 
+static func grown(level):
+	return 1+G.upgrade.step*minf(level,G.upgrade.plain)+G.upgrade.late*maxf(0,level-G.upgrade.plain)
+
+static func ceiling(key,over):
+	return G.caps[key]+G.beyond.get(key,0.0)*over/((G.upgrade.max-G.upgrade.plain)*4.0)
+
 static func totals(equipped=data.equipped,items=data.items):
 	var sum = {}
 	var add = func(key,value):
 		sum[key] = maxf(sum.get(key,0.0),value) if key in G.largest else sum.get(key,0.0)+value
 	var weapon = 1.0
+	# Every level past +10 lifts the ceilings a little; all four pieces at +20 lift them fully.
+	var over = 0
 	for slot in equipped:
 		var id = equipped[slot]
 		if not id:
 			continue
 		var item = info(id)
-		var growth = 1+G.upgrade.step*items[id].level
+		var growth = grown(items[id].level)
+		over += maxi(0,int(items[id].level)-int(G.upgrade.plain))
 		if slot=="weapon":
 			weapon = item.attack*growth
 		for key in item.gear:
@@ -309,8 +318,8 @@ static func totals(equipped=data.equipped,items=data.items):
 					add.call(key,G.sets[kind][bonus[0]][key])
 	for key in sum:
 		if G.caps.has(key):
-			sum[key] = minf(sum[key],G.caps[key])
-	sum.attack = minf(G.caps.attack,weapon*(1+sum.get("power",0.0)))
+			sum[key] = minf(sum[key],ceiling(key,over))
+	sum.attack = minf(ceiling("attack",over),weapon*(1+sum.get("power",0.0)))
 	sum.erase("power")
 	for key in ["defense","breaks","reflect","speed"]:
 		sum[key] = 1+sum.get(key,0.0)
@@ -354,7 +363,7 @@ static func goal(boss,level):
 
 # The next fight worth training for.
 static func next_goal():
-	for level in ["normal","hard"]:
+	for level in G.levels.slice(1):
 		for boss in G.bosses:
 			if record(boss,level).is_empty(): return [boss,level]
 	return []
@@ -362,16 +371,17 @@ static func next_goal():
 # The kit each difficulty is balanced around.
 static func recommended(level,type="katana"):
 	var kit = G.recommended[level]
-	var equipped = {"weapon":type,"helm":"","armor":"","charm":""}
+	var equipped = {"weapon":type+("_"+kit.weapon if kit.has("weapon") else ""),"helm":"","armor":"","charm":""}
 	if kit.parts:
 		for part in G.parts:
-			equipped[part] = "garon_"+part
+			equipped[part] = kit.get("set","garon")+"_"+part
 	var items = {}
 	var order = 0
-	for slot in equipped:
-		if equipped[slot]:
-			items[equipped[slot]] = {"level":int(kit.level),"runes":[kit.runes[order]] if order<kit.runes.size() else []}
-			order += 1
+	var worn = equipped.values().filter(func(x): return x!="")
+	for id in worn:
+		# Runes are dealt out one round at a time.
+		items[id] = {"level":int(kit.level),"runes":range(order,kit.runes.size(),worn.size()).map(func(i): return kit.runes[i])}
+		order += 1
 	return totals(equipped,items)
 
 # --- Progress.
@@ -383,7 +393,9 @@ static func open(boss,level="easy"):
 	if place>G.bosses.find("orgon") and data.veteran: pass
 	elif place>0 and data.records.get(G.bosses[place-1],{}).is_empty():
 		return false
-	return level!="hard" or not record(boss,"normal").is_empty()
+	# Easy and normal are open together; every step past them asks for the one before.
+	var step = G.levels.find(level)
+	return step<2 or not record(boss,G.levels[step-1]).is_empty()
 
 static func grade(boss,seconds,hits,skills,combo):
 	var g = G.grading
@@ -400,15 +412,15 @@ static func grade(boss,seconds,hits,skills,combo):
 static func loot(boss,level,rank):
 	var scale = G.first if record(boss,level).is_empty() else 1
 	var cost = []
-	for i in 4:
-		cost.append(G.loot[level][i]*scale+G.bonus[rank][i])
+	for i in G.loot[level].size():
+		cost.append(G.loot[level][i]*scale+(G.bonus[rank][i] if i<4 else 0))
 	return bill(cost,boss)
 
 static func win(boss,level,seconds,hits,skills,combo,achieved=0):
 	seconds = snappedf(seconds,0.1)
 	var rank = grade(boss,seconds,hits,skills,combo)
 	var before = G.bosses.filter(func(x): return open(x))
-	var hard = open(boss,"hard")
+	var ways = G.levels.filter(func(x): return open(boss,x))
 	var prize = {"grade":rank,"loot":loot(boss,level,rank),"first":record(boss,level).is_empty(),"news":[]}
 	if achieved: prize.loot[boss+"1"] = prize.loot.get(boss+"1",0)+clampi(achieved,0,2)
 	give(prize.loot)
@@ -421,8 +433,9 @@ static func win(boss,level,seconds,hits,skills,combo,achieved=0):
 	for x in G.bosses:
 		if open(x) and not x in before:
 			prize.news.append(load("res://loadout.gd").BOSS_NAMES[G.bosses.find(x)]+" 도전 가능")
-	if open(boss,"hard") and not hard:
-		prize.news.append("어려움 난이도 도전 가능")
+	for x in G.levels.slice(2):
+		if open(boss,x) and not x in ways:
+			prize.news.append(load("res://loadout.gd").LEVEL_NAMES[G.levels.find(x)]+" 난이도 도전 가능")
 	store()
 	return prize
 
@@ -472,7 +485,7 @@ static func checked(raw):
 			out.materials[id] = whole(raw.materials[id])
 	var runes = []
 	for kind in G.runes:
-		for n in [1,2,3]:
+		for n in range(1,G.rune_grades.size()+1):
 			runes.append(kind+str(n))
 	for id in part.call("runes"):
 		if id in runes:
@@ -482,7 +495,7 @@ static func checked(raw):
 			out.items[id] = {"level":mini(whole(raw.items[id].get("level")),int(G.upgrade.max)),"runes":[]}
 			var worn = raw.items[id].get("runes")
 			if worn is Array:
-				out.items[id].runes = worn.filter(func(x): return x in runes).slice(0,3)
+				out.items[id].runes = worn.filter(func(x): return x in runes).slice(0,G.upgrade.slots.size())
 	if raw.get("new") is Array:
 		out.new = raw.new.filter(func(x): return x is String and out.items.has(x))
 	for slot in out.equipped:

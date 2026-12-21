@@ -77,7 +77,7 @@ func granting():
 	while P.grantable():
 		P.grant()
 		draws += 1
-	check(draws==35 and P.data.elements.values().all(func(x): return x==5),"seven elements, five levels, nothing wasted")
+	check(draws==49 and P.data.elements.values().all(func(x): return x==7),"seven elements, seven levels, nothing wasted")
 	check(P.wear("fire",0) and P.wear("ice",1) and P.data.worn==["fire","ice"],"two worn")
 	P.wear("ice",0)
 	check(P.data.worn==["ice","fire"],"the other key swaps")
@@ -101,7 +101,7 @@ func saves():
 	var back = P.checked(old)
 	check(back.materials.steel==7 and back.mastery==P.fresh().mastery and back.worn==["",""],"older saves gain a fresh tree")
 	old = JSON.parse_string(JSON.stringify(P.data))
-	old.mastery.hammer.ranks = [3,3,3,3,3,3,3,3]
+	old.mastery.hammer.ranks = [5,5,5,5,5,5,5,5]
 	old.elements.nothing = 4
 	old.worn = ["bolt","bolt"]
 	back = P.checked(old)
@@ -1184,7 +1184,7 @@ func screens():
 	change_scene_to_file("res://hub.tscn")
 	await scene_changed
 	current_scene.set_physics_process(false)
-	for kind in ["door","forge","anvil","altar","rack","dojo","mage","settings"]:
+	for kind in ["door","forge","anvil","altar","rack","dojo","mage","settings","bag"]:
 		await open(kind)
 		var m = current_scene.menu
 		for tab in maxi(1,m.TABS.get(kind,["",""] if kind!="door" else ["","",""]).size() if kind!="settings" else 1):
