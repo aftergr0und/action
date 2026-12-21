@@ -12,6 +12,7 @@ var first := {}
 var asked := {}
 var open_at := -1
 var now := 0
+var preview_at := {}
 # Share of held blows answered at the usual moment, too early.
 const FOOLED := 0.35
 var fooled := {}
@@ -67,6 +68,7 @@ func drive(a,slot):
 	var f = a.f
 	var g = f.boss
 	if not use_gimmicks or g.intro or g.roar: return super(a,slot)
+	if not g.warn: preview_at.clear()
 	if g.get("belly"):
 		if f.time%8==0: a.pending.light = true
 		return {}
@@ -109,7 +111,10 @@ func drive(a,slot):
 					a.pending.light = true
 					break
 	elif g.has_method("preview") and g.warn and g.warn<=g.rule.lead and g.beat.color=="red" and g.area.intersects(f.body(f.p,f.cfg)):
-		if g.warn==7 and not stuck(f) and rng.randf()>=MISS: a.pending.parry = true
+		# The early reflection helps, but the hand still lands a few frames off.
+		if not preview_at.has(g.duration): preview_at[g.duration] = [clampi(roundi(7+rng.randfn(0,JITTER)),1,int(g.rule.lead)),rng.randf()<MISS_CROWDED]
+		var plan = preview_at[g.duration]
+		if g.warn==plan[0] and not stuck(f) and not plan[1]: a.pending.parry = true
 	if object!=null:
 		goal = object.x
 		if absf(f.p.x-goal)<55 and not f.weapon.move and f.guard<0:
