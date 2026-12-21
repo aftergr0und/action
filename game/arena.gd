@@ -874,10 +874,7 @@ func skill_line(potions):
 	var build = f.build
 	var x = 92 if build.slot else 48
 	overlay.draw_rect(Rect2(x-9,17,188 if build.slot else 232,18),Color("3e3546") if not training else Color("1d2136"))
-	if build.slot==7 and f.weapon.flowing():
-		label(x-6,31,Hints.text("{skill} 삼재 연무"),12,GOLD)
-		x += 76
-	elif build.active<0:
+	if build.active<0:
 		label(x-8,31,Hints.text("{skill} 수련장에서 해금"),12,SKY)
 		x += 132
 	else:

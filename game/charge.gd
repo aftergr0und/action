@@ -40,6 +40,9 @@ func _init():
 	config.moves.reactor_blast.damage = config.moves.nova.damage*config.critical
 
 func cells(): return int(energy/config.cell)
+# The highest stage the pressure can pay for.
+func limit(): return 1+cells()
+func short(): return charging and level==limit() and level<4
 func perfect(): return level==4 and hot<config.limit
 func surging(): return now<surge_until
 
@@ -54,6 +57,7 @@ func absorb(f):
 	armed = ""
 	level = 2
 	progress = config.charge[1]
+	energy = mini(config.capacity,energy+int(config.cell))
 	resume_until = f.time+int(config.resume)
 	f.events.append("coil2")
 	f.announce("역류 흡수")
@@ -124,7 +128,7 @@ func release(f):
 			f.vy = -config.kickback
 			start(f,"rebound")
 		return
-	energy = 0
+	energy -= (stage-1)*config.cell
 	start(f,["piston","cannon","nova" if f.grounded else "crater","reactor_blast"][stage-1])
 	if move=="crater":
 		f.vy = config.fall_speed
@@ -156,8 +160,8 @@ func tick(f):
 	if resume_until>=0 and now>resume_until: reset_charge()
 	if charging and now>=f.locked and not released:
 		if level<4:
-			progress += (config.speedup if surging() else 1.0)/(1.0-cells()*config.saving)
-			if progress>=config.charge[level] or is_equal_approx(progress,config.charge[level]):
+			if level<limit(): progress += config.speedup if surging() else 1.0
+			if progress>=config.charge[level]:
 				level += 1
 				f.events.append("coil"+str(level))
 		else:
@@ -222,13 +226,14 @@ func paint_extra(c,f):
 	FX.state(c,f,self)
 
 func hud(c):
-	for i in 3: c.bar(6+i*15,18,13,5,clampf(energy/config.cell-i,0,1),FX.VOLT)
+	for i in 3: c.bar(6+i*15,18,13,5,clampf(energy/config.cell-i,0,1),FX.WHITE if charging and i<level-1 else FX.VOLT)
 	for i in 4:
 		var lo = config.charge[i-1] if i else 0
 		c.bar(6+i*11,26,10,6,clampf((progress-lo)/(config.charge[i]-lo),0,1),FX.HOT)
 	if level==4:
 		c.label(51,30,"방출!" if perfect() else "임계",10,FX.HOT)
 		if armed!="overdrive": c.bar(51,31,28,2,maxf(0,1.0-hot/config.overheat),FX.HOT)
+	elif short() and now%20<12: c.label(51,30,"칸 부족",10,FX.VOLT)
 	elif charging or level: c.label(54,30,str(level)+"단",10,FX.HOT)
 	else: c.label(54,30,"압력",10,FX.VOLT)
 	if armed or surging(): c.label(179,13,config.calls[armed if armed else "surge"],10,FX.HOT)

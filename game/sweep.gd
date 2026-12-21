@@ -37,7 +37,7 @@ func trial(slot,boss,level,sample,error):
 		a.advance_frame(held)
 		if slot==7 and then!=a.f.time and not a.f.boss.intro and not a.f.boss.roar:
 			usage[a.f.weapon.stance] += 1
-			if stance!=a.f.weapon.stance and not a.f.weapon.dancing: switches += 1
+			if stance!=a.f.weapon.stance: switches += 1
 		travel += at.distance_to(a.f.p)
 		# Hit stops and entrances are nobody's choice.
 		if a.f.time!=then and not a.f.boss.roar:

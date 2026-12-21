@@ -193,10 +193,11 @@ func drive(a,slot):
 	if w.charging and ((slot==1 and f.time-w.charge_at<w.config.charge[2] and not busy and not (g.warn and g.warn<14) and not g.stun)):
 		held.held = true
 	if slot==8 and w.charging:
-		if (not busy or not w.level) and (w.level<3 or w.level==3 and (g.stun or left(g)>30)):
+		# One more hit buys the next stage: jab without letting the charge go.
+		var nearly = w.level<3 and int(w.energy)%int(w.config.cell)>=w.config.cell-w.config.heat and distance<44 and f.grounded
+		if (not busy or not w.level) and (w.level<w.limit() and (w.level<3 or g.stun or left(g)>30) or w.level==w.limit() and nearly):
 			held.held = true
-			if w.level in [1,2] and not w.cells() and distance<44 and f.grounded and not a.freeze:
-				a.pending.light = true
+			if w.level==w.limit() and not a.freeze: a.pending.light = true
 	if slot==4: held.merge(greatsword(a,distance,busy))
 	if slot==5 and w.hook=="boss": held.merge({"held":f.time>=w.bind_ready} if w.press_at else {})
 	if slot==7 and (w.move in w.NEXT or w.linked): a.pending.heavy = true
@@ -278,8 +279,7 @@ func drive(a,slot):
 				held.held = true
 			else: a.pending.light = true
 	if slot==7:
-		if w.flowing() and distance<75: a.pending.skill = true
-		elif f.time-f.perfect_at<w.config.after_parry: a.pending.light = true
+		if f.time-f.perfect_at<w.config.after_parry: a.pending.light = true
 		elif not f.grounded: a.pending.light = true
 		elif distance<65 and w.chain>=2:
 			held.down = true
@@ -296,7 +296,7 @@ func drive(a,slot):
 		elif unlocked and f.time>=w.ready_at and distance<66: a.pending.skill = true
 		elif f.time-f.roll_at<f.cfg.roll+w.config.after_roll and distance<75: a.pending.light = true
 		elif f.grounded and distance<22 and not w.chain and not w.cells(): a.pending.heavy = true
-		elif w.cells()>=2 or g.stun or left(g)>35 or w.surging():
+		elif w.cells()>=2 or w.cells() and (g.stun or left(g)>20 or w.surging()):
 			a.pending.heavy = true
 			held.held = true
 		elif distance<100: a.pending.light = true

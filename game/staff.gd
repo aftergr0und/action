@@ -51,7 +51,8 @@ const LIGHTS = [["t1","t3","t4"],["low1","low2","low3"],["jab1","jab2","jab3","j
 const DEFLECTS = ["ward","gyre","shield","pole_whirl"]
 var stance := 0
 var connected := 0
-var dancing := false
+# Ticks left of the full-flow state.
+var flow := 0
 var queued := false
 var foot := 0.0
 var linked := ""
@@ -60,7 +61,7 @@ var link_until := 0
 func _init():
 	super("staff")
 
-func flowing(): return energy>=config.capacity
+func flowing(): return flow>0
 
 func set_stance(i):
 	stance = i
@@ -79,7 +80,6 @@ func start(f,id,rate=1.0):
 
 func cancel():
 	super.cancel()
-	dancing = false
 	connected = 0
 	queued = false
 
@@ -101,7 +101,6 @@ func gravity(_f):
 	return 0.0 if move in PERCHED else 0.55 if move=="halo" else 1.0
 
 func input(f,keys):
-	if dancing: return
 	if f.time>=chain_until:
 		chain = 0
 		connected = 0
@@ -110,10 +109,12 @@ func input(f,keys):
 	if reverse or keys.has("switch_staff") or keys.has("down") and keys.has("light"):
 		if not move or nimble() or move in LIGHTS[stance] and age>stats.wind:
 			var to = (stance+(2 if reverse else 1))%3
-			start(f,TRANSITIONS[stance][to])
-			if connected>=2: stats.damage *= config.transition_bonus
+			var id = TRANSITIONS[stance][to]
+			# The vault keeps its arc.
+			start(f,id,config.quick if flowing() and id!="vault" else 1.0)
+			if connected>=2: stats.damage *= config.flow_bonus if flowing() else config.transition_bonus
 			set_stance(to)
-			energy = mini(config.capacity,energy+int(config.fresh))
+			gather(config.fresh)
 		return
 	if move=="vault":
 		if age>=stats.wind+stats.active and not f.grounded:
@@ -160,18 +161,10 @@ func drop(f):
 
 func accepts(i): return int(config.skill_stance[i]) in [-1,stance]
 
-func dance(f,i):
-	dancing = true
-	set_stance(i)
-	start(f,"dance"+str(i))
+func gather(n):
+	if not flowing(): energy = mini(config.capacity,energy+int(n))
 
 func skill(f,i):
-	if flowing():
-		cancel()
-		energy = 0
-		dance(f,0)
-		f.announce("삼재 연무")
-		return
 	if f.time<ready_at or not accepts(i): return
 	cancel()
 	start(f,config.skills[i])
@@ -181,6 +174,12 @@ func skill(f,i):
 		f.grounded = false
 
 func tick(f):
+	if flow:
+		flow -= 1
+		energy = ceili(config.capacity*flow/config.flow)
+	elif energy>=config.capacity:
+		flow = int(config.flow)
+		f.announce("흐름 개방")
 	if not move:
 		super.tick(f)
 		return
@@ -204,9 +203,6 @@ func tick(f):
 		next_hit = age
 	if move in DEFLECTS and age>=stats.wind and age<stats.wind+stats.active: deflect(f)
 	super.tick(f)
-	if dancing and not move:
-		if stance<2: dance(f,stance+1)
-		else: dancing = false
 
 # Over the boss and down on the far side, heel first.
 func vaulting(f):
@@ -238,15 +234,15 @@ func deflect(f):
 
 func attack(f):
 	if not super.attack(f): return false
-	if hits==0 and not dancing and move not in ["plant","vault","shield","pole_rise","pole_whirl","slide"]:
+	if hits==0 and move not in ["plant","vault","shield","pole_rise","pole_whirl","slide"]:
 		if move in LIGHTS[stance]: connected += 1
-		energy = mini(config.capacity,energy+int(config.stale))
+		gather(config.stale)
 	return true
 
 # 1: the lower end stands on the floor. 2: the staff stands under the feet.
 func planted():
 	if move in PERCHED: return 2
-	if move in PLANTED or move=="dance1" or move=="plant" and age>=stats.wind or move=="vault" and age<=stats.wind+5: return 1
+	if move in PLANTED or move=="plant" and age>=stats.wind or move=="vault" and age<=stats.wind+5: return 1
 	return 0
 
 func pose(f,guarding,moving):
@@ -266,7 +262,7 @@ func pose(f,guarding,moving):
 				idle[6] += sway
 				if stance==1: idle[4] += 4*sway
 		return idle
-	var keys = PAIRS[{"dance0":"t4","dance1":"v3","dance2":"pole_pierce"}.get(move,move)]
+	var keys = PAIRS[move]
 	var k = age-stats.wind
 	if move=="vault":
 		if k<=0: return Motion.P.beyond(base,keys[0],smoothstep(0,1,age/float(stats.wind)))

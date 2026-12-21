@@ -855,27 +855,49 @@ func staff():
 	check(absf(x-f.p.x-f.cfg.speed/60.0*0.5)<0.01,"walks at half speed")
 	f.step()
 	check(f.weapon.move=="pole_pierce","release thrust")
-	# Full flow replaces even a cooling or unequipped skill.
+	# Full flow empties over ten seconds; switch moves are faster and stronger meanwhile.
 	f = arena(7,40)
 	for i in 5:
 		f.step({"down":true,"light":true})
 		idle(f)
-	check(f.weapon.flowing() and f.weapon.energy==100,"flow caps and waits")
-	f.weapon.ready_at = f.time+300
-	await staff_press(a,f,[KEY_R])
-	a.free()
-	check(f.weapon.energy==0,"dance spends flow")
-	for i in 3:
-		check(f.weapon.dancing and f.weapon.stance==i and f.weapon.move=="dance"+str(i),"dance "+str(i))
-		hp = f.boss.hp
-		wait(f,39 if i==0 else 40)
-		check(f.boss.hp<hp,"finisher hits "+str(i))
-	check(not f.weapon.dancing and not f.weapon.move,"two second dance ends")
+	f.step()
+	check(f.weapon.flow>580,"flow opens by itself")
+	for early in [true,false]:
+		if not early:
+			wait(f,600)
+			check(not f.weapon.flowing() and not f.weapon.energy,"flow runs dry after ten seconds")
+		f.weapon.cancel()
+		f.p.x = f.b.x-40
+		f.weapon.set_stance(0)
+		for i in 2:
+			f.step({"light":true})
+			if i==0: idle(f)
+			else: wait(f,f.weapon.stats.wind)
+		f.step({"down":true,"light":true})
+		var s = f.weapon.stats
+		check(f.weapon.move=="plant" and is_equal_approx(s.damage,m.plant.damage*(1.6 if early else 1.3)),"switch bonus "+str(early))
+		check(s.wind+s.active+s.end==(5 if early else 9),"switch length "+str(early))
+		idle(f)
+	# R is the equipped skill whatever the flow.
+	for full in [false,true]:
+		for i in 4:
+			f = arena(7,40)
+			f.weapon.set_stance([0,0,2,1][i])
+			f.build = preload("res://build.gd").new()
+			f.build.slot = 7
+			f.build.active = i
+			f.build.ranks[i] = 1
+			if full:
+				f.weapon.energy = 100
+				f.step()
+			await staff_press(a,f,[KEY_R])
+			check(f.weapon.move==f.weapon.config.skills[i] and f.weapon.flowing()==full,"R is the skill "+str([full,i]))
+	f = arena(7,40)
 	f.weapon.energy = 100
+	f.step()
 	f.step({"skill":true})
-	hp = f.hp
-	f.receive(f.boss.cfg.beats.cut)
-	check(f.hp<hp and not f.weapon.dancing,"can be hit out of dance")
+	check(f.weapon.move=="gyre","no other move on R")
+	a.free()
 
 func gauntlet_pilots():
 	for pilot in [preload("res://pilot.gd").new(0),preload("res://pilot_human.gd").new(0)]:
@@ -883,6 +905,7 @@ func gauntlet_pilots():
 		a.f = arena(8,40)
 		a.f.weapon.ready_at = 500
 		a.f.boss.stun = 400
+		a.f.weapon.energy = 175
 		var jab = false
 		var resumed = false
 		for i in 360:
@@ -997,6 +1020,7 @@ func gauntlet():
 		if cue.begins_with("coil"): sounds.append(cue))
 	for row in [[23,"tackle"],[24,"piston"],[53,"piston"],[54,"cannon"],[95,"cannon"],[96,"nova"],[143,"nova"],[144,"reactor_blast"],[161,"reactor_blast"],[162,"reactor_blast"],[180,"reactor_blast"]]:
 		f = arena(8)
+		f.weapon.energy = 300
 		sounds.clear()
 		await real_hold(a,f,row[0])
 		check(f.weapon.move==row[1],"real K "+str(row))
@@ -1020,23 +1044,38 @@ func gauntlet():
 	wait(f,7)
 	check(f.weapon.move=="tackle","buffered tap stays short")
 	f = arena(8)
+	f.weapon.energy = 200
 	f.step({"heavy":true,"held":true})
 	wait(f,53,{"held":true})
 	await staff_press(a,f,[KEY_J])
 	await real_hold(a,f,50+int(a.feel.stops.e1))
 	check(f.weapon.move=="nova","real K re-pressed during cancel jab continues to stage 3")
-	for i in range(1,4):
-		for early in 2:
-			f = arena(8)
-			f.weapon.energy = i*100
-			held(f,96-24*i-early)
-			check(f.weapon.move==("cannon" if early else "nova") and not f.weapon.energy,"pressure "+str([i,early]))
+	# The cells decide how far a hold goes, and only the released stage is paid for.
+	for cells in 4:
+		f = arena(8)
+		f.weapon.energy = cells*100+50 if cells<3 else 300
+		await real_hold(a,f,145 if cells==3 else 400)
+		check(f.weapon.move==["piston","cannon","nova","reactor_blast"][cells],"fuel caps the stage at "+str(cells))
+		check(f.weapon.energy==(50 if cells<3 else 0) and f.hp==f.max_hp,"spent on release, no overheating "+str(cells))
+		f = arena(8)
+		f.weapon.energy = 300
+		await real_hold(a,f,[24,54,96,144][cells])
+		check(f.weapon.energy==300-100*cells,"stage costs "+str(cells))
 	f = arena(8)
+	f.step({"heavy":true,"held":true})
+	wait(f,60,{"held":true})
+	check(f.weapon.short() and f.weapon.level==1,"cells short")
+	f.weapon.energy = 100
+	wait(f,30,{"held":true})
+	check(f.weapon.level==2,"goes on once there is fuel")
+	f = arena(8)
+	f.weapon.energy = 300
 	f.hp = 3
 	f.step({"heavy":true,"held":true})
 	wait(f,180,{"held":true})
 	check(f.hp==1 and f.locked-f.time==60 and not f.weapon.charging,"nonlethal heat")
 	f = arena(8)
+	f.weapon.energy = 300
 	var start = f.p.x
 	f.step({"heavy":true,"held":true,"right":true})
 	check(is_equal_approx(f.p.x-start,f.cfg.speed/120.0),"half walk")
@@ -1044,9 +1083,10 @@ func gauntlet():
 	f.receive(f.boss.cfg.beats.cut)
 	check(f.weapon.level==2 and f.locked>f.time,"hit drops stage and staggers")
 	wait(f,f.cfg.hurt)
-	check(f.weapon.move=="cannon","release during stun")
+	check(f.weapon.move=="cannon" and f.weapon.energy==200,"release during stun pays the lower stage")
 	for delta in [30,31]:
 		f = arena(8)
+		f.weapon.energy = 100
 		f.step({"heavy":true,"held":true})
 		wait(f,53,{"held":true})
 		f.step({"light":true})
@@ -1061,6 +1101,7 @@ func gauntlet():
 		f.build.slot = 8
 		f.build.active = i
 		f.build.ranks[i] = 1
+		if i!=2: w.energy = 300
 		await staff_press(a,f,[KEY_R])
 		idle(f)
 		match i:
@@ -1077,9 +1118,9 @@ func gauntlet():
 			2:
 				f.step({"parry":true})
 				f.receive({"color":"yellow","damage":1,"parry":true})
-				check(w.level==2 and w.energy==w.config.parried and not w.armed,"absorb and parry pressure")
+				check(w.level==2 and w.energy==w.config.parried+100 and not w.armed,"absorb and parry pressure")
 				held(f,1)
-				check(w.move=="cannon","absorbed stage usable")
+				check(w.move=="cannon" and w.energy==w.config.parried,"absorbed stage pays for itself")
 			3:
 				held(f,210)
 				check(w.move=="reactor_blast" and is_equal_approx(w.stats.damage,w.config.moves.nova.damage*5.4) and not w.armed,"one safe triple")
@@ -1094,13 +1135,14 @@ func gauntlet():
 	f.step({"parry":true})
 	wait(f,10)
 	f.receive({"color":"yellow","damage":1,"parry":true})
-	check(f.weapon.level==2 and not f.weapon.cells(),"ordinary yellow parry absorbs without perfect pressure")
+	check(f.weapon.level==2 and f.weapon.cells()==1,"ordinary yellow parry absorbs its own cell")
 	a.free()
 	for boss in [0,3]:
 		f = Fight.new(L.TYPES[8].new(),L.BOSSES[boss].new("normal"))
 		f.boss.intro = 0
 		f.boss.gap = 500
 		f.p.x = f.b.x-40
+		f.weapon.energy = 300
 		held(f,162)
 		wait(f,f.weapon.stats.wind)
 		check(f.boss.broken[0]>=0 if boss==0 else f.boss.core_until>f.time,"critical gimmick "+str(boss))
