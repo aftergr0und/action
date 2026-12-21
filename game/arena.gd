@@ -288,6 +288,8 @@ func advance_frame(held := {}):
 				sound_requested.emit("combo_milestone")
 				for k in 3: fx.ring(f.p-Vector2(0,6+k*13),40+k*14,f.weapon.tint,18+k*4,0.35,4)
 				fx.spray(f.p,Vector2.UP,20,7,1.4,f.weapon.tint,"spark",30)
+			"pressure_echo": fx.ring(f.p-Vector2(0,20),f.weapon.stats.reach,f.weapon.tint,10,0.7,4)
+			"coil1","coil2","coil3","coil4": sound_requested.emit(event)
 			"vent": sound_requested.emit("steam")
 			"core":
 				sound_requested.emit("core")
@@ -520,6 +522,8 @@ func _draw():
 		var before = g.cfg.height>100 and absf(f.p.x-f.b.x)<g.cfg.width/2+75
 		hero.rim = move_toward(hero.rim,1.0 if before else 0.0,0.1)
 		var gloom = 1-0.2*hero.rim
+		if w.config.get("id")=="charge" and not w.lift_offset and f.time-w.lifted<w.config.airtime:
+			jitter.y -= roundi(w.config.lift*sin(PI*(f.time-w.lifted)/w.config.airtime))
 		knight.paint(self,f.b+jitter,g.face,Color(10,10,10) if blink else lit(f.b)*Color(gloom,gloom,gloom))
 		if not dead: g.decoration(self,f)
 		for spot in g.get("decoys") if g.get("decoys")!=null else []:
@@ -537,10 +541,11 @@ func _draw():
 		for i in range(n,0,-1):
 			var pos = ghosts[mini(ghosts.size()-1,2*i-1)]
 			hero.paint(self,pos,face,Color(0.25,2.5,2.4,0.68-i*0.12))
-	w.paint_extra(self,f)
+	if w.config.get("id")!="charge": w.paint_extra(self,f)
 	if w.move!="shadow" or w.age>w.stats.wind:
 		var lift = Vector2(roundf(go[0]*f.face),-roundf(go[1]))
 		if not g.get("belly"): hero.paint(self,f.p+lift,face*fx.facing(go[2]),Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else lit(f.p)*Color(1+0.22*hero.rim,1+0.22*hero.rim,1+0.22*hero.rim),f.dodge_grade()>0)
+	if w.config.get("id")=="charge": w.paint_extra(self,f)
 	if dead<60:
 		fx.front(self)
 	if (w.charging or w.stance_until>f.time) and not result and not w.config.has("id"):

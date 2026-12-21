@@ -192,6 +192,11 @@ func drive(a,slot):
 	if slot==3: archer(a,distance,busy,held)
 	if w.charging and ((slot==1 and f.time-w.charge_at<w.config.charge[2] and not busy and not (g.warn and g.warn<14) and not g.stun)):
 		held.held = true
+	if slot==8 and w.charging:
+		if (not busy or not w.level) and (w.level<3 or w.level==3 and (g.stun or left(g)>30)):
+			held.held = true
+			if w.level in [1,2] and not w.cells() and distance<44 and f.grounded and not a.freeze:
+				a.pending.light = true
 	if slot==4: held.merge(greatsword(a,distance,busy))
 	if slot==5 and w.hook=="boss": held.merge({"held":f.time>=w.bind_ready} if w.press_at else {})
 	if slot==7 and (w.move in w.NEXT or w.linked): a.pending.heavy = true
@@ -281,14 +286,20 @@ func drive(a,slot):
 			a.pending.light = true
 		elif level and unlocked and f.time>=w.ready_at and distance<60 and w.accepts(f.build.active if f.build else 0): a.pending.skill = true
 		elif distance<65 or w.stance==2 and distance<80: a.pending.light = true
-	if slot==8 and level:
-		var n = w.cells()
-		# Spends at two cells when there is time for it, at three before the heat gets out of hand.
-		if n and f.time<w.open_until and distance<90: a.pending.heavy = true
-		elif unlocked and f.time>=w.ready_at and distance<56 and (n>=2 or f.build and f.build.active in [0,2]): a.pending.skill = true
-		elif not w.jammed() and n==3 and distance<95 and (g.stun or left(g)>14 or w.hot>120): a.pending.heavy = true
-		elif not w.jammed() and n==1 and w.chain==3 and g.stun and g.stun<60 and distance<50: a.pending.heavy = true
-		elif distance<52: a.pending.light = true
+	if slot==8 and (level or not f.grounded):
+		if not f.grounded and above and not w.bounced and f.vy>=0:
+			a.pending.heavy = true
+		elif not f.grounded and distance<50 and f.vy>0: a.pending.light = true
+		elif f.time<=w.resume_until:
+			a.pending.heavy = true
+			held.held = true
+		elif unlocked and f.time>=w.ready_at and distance<66: a.pending.skill = true
+		elif f.time-f.roll_at<f.cfg.roll+w.config.after_roll and distance<75: a.pending.light = true
+		elif f.grounded and distance<22 and not w.chain and not w.cells(): a.pending.heavy = true
+		elif w.cells()>=2 or g.stun or left(g)>35 or w.surging():
+			a.pending.heavy = true
+			held.held = true
+		elif distance<100: a.pending.light = true
 	if slot==5 and level:
 		if w.hook=="boss": a.pending.heavy = true
 		elif unlocked and f.time>=w.ready_at and distance<110: a.pending.skill = true

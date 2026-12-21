@@ -28,6 +28,7 @@ func core_rect():
 	return Rect2(pos.x-size[0]/2,pos.y-size[1]-12,size[0],size[1])
 
 func worth(f):
+	if f.weapon.hit_kind=="reactor_blast": core_until = maxi(core_until,f.time+int(f.weapon.config.core))
 	if rewind and stun: return [cfg.core,1.0]
 	if f.weapon.hit_kind=="reflect":
 		return [1.0,1.0]

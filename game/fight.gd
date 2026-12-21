@@ -65,6 +65,7 @@ var combo_until := 0
 var best_combo := 0
 var call_name := ""
 var call_at := -1000
+var charged_damage := 0.0
 var last_hurt := 0.0
 # Damage taken per attack, for balancing.
 var taken := {}
@@ -184,7 +185,10 @@ func strike(amount, buildup):
 	buildup *= place[1]
 	if combo_tier():
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
+	var previous_hp = boss.hp
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else 1.0))
+	if weapon.hit_kind in ["piston","cannon","nova","crater","reactor_blast","pressure_echo"]:
+		charged_damage += previous_hp-boss.hp
 	events.append("strike")
 	impacts.append([weapon.hit_kind,weapon.box])
 	if build and build.has("ice") and time<boss.slow_until: buildup *= 1+build.E.breaks
@@ -286,6 +290,7 @@ func receive(data):
 			elif data.color == "yellow" or data.has("returns"):
 				boss.reflect(self, data)
 		else:
+			if data.color=="yellow" and weapon.config.get("id")=="charge": weapon.absorb(self)
 			events.append("block")
 			boss.buildup(self, cfg.block_break * weapon.config.get("guard_scale",1))
 			if data.color == "red":
@@ -368,6 +373,9 @@ func buffer(keys):
 			keys = keys.duplicate()
 			keys.dodge = true
 		escape_at = -1000
+	if weapon.config.get("id")=="charge":
+		if weapon.charging and not keys.has("held"): weapon.released = true
+		if buffered=="heavy" and keys.has("held"): buffered_at = time
 	var busy = weapon.move != "" or time < locked or time - roll_at < cfg.roll or guard >= 0
 	for action in ["light","heavy","skill"]:
 		if keys.has(action):

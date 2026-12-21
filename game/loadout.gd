@@ -2,7 +2,7 @@ extends RefCounted
 
 const TYPES = [preload("res://katana.gd"),preload("res://hammer.gd"),preload("res://dual.gd"),preload("res://bow.gd"),preload("res://great.gd"),preload("res://sickle.gd"),preload("res://knuckle.gd"),preload("res://staff.gd"),preload("res://charge.gd")]
 const NAMES = ["카타나","대형 망치","쌍검","장궁","대검","사슬낫","너클","곤봉","차지 건틀릿"]
-const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","뛰고 돌며 쏘는 바람 사수, 맞으면 아프다","차지를 이어 갈수록 강해지는 한 방","사슬로 날아다니고 묶어 두는 기동전","맞붙어 받아치는 가장 센 주먹","천·지·인을 전환해 흐름을 모으는 봉술","약한 주먹으로 모아 한 번에 터뜨리는 폭딜"]
+const INFO = ["완벽 패링으로 기를 모아 일섬","차지 중 피해 감소와 강한 그로기","회피와 공중 연격으로 열기 축적","뛰고 돌며 쏘는 바람 사수, 맞으면 아프다","차지를 이어 갈수록 강해지는 한 방","사슬로 날아다니고 묶어 두는 기동전","맞붙어 받아치는 가장 센 주먹","천·지·인을 전환해 흐름을 모으는 봉술","압력으로 K 충전을 단축해 임계에 방출"]
 const COMMON = "{left} {right} 이동    {jump} 점프 (두 번)    {dodge} 회피    {parry} 패링    {potion} 물약"
 # Keys and name; the last four of each weapon are its chains.
 const CONTROLS = [
@@ -22,8 +22,8 @@ const CONTROLS = [
 		["카운터 후 {light}","위빙 러시"],["{light} 네 번 {heavy}","마무리 철권"],["공중 {heavy}","내려찍기"],["승천 후 {light}","공중 연타"]],
 	[["{down}+{light}","천 → 지 → 인 → 천"],["{down}+{heavy}","역순 전환"],["천 {light} / {heavy}","내려치기 / 도약 찍기"],["지 {light} / {heavy}","쓸기 / 지탱 3연각"],["인 {light} / {heavy}","5연찌르기 / 회전 방어"],["흐름 가득 {skill}","삼재 연무"],
 		["2타 뒤 전환","전환기 피해 1.3배"],["지 → 천","장대 도약"],["발차기 중 {jump}","봉 끝 서기"],["인 {heavy} 놓기","회전 찌르기"]],
-	[["{light} 네 번","빠른 잽, 게이지 충전"],["공중 {light}","공중 연타"],["{heavy} 1칸","피스톤 펀치"],["{heavy} 2칸","충격포"],["{heavy} 3칸","과부하 폭발"],["3칸을 오래 쥐면","과열, 1칸 잃음"],
-		["{light} 세 번 {heavy}","즉발 피스톤 (1칸)"],["완벽 회피 후 {heavy}","1칸으로 충격포"],["공중 {heavy} (3칸)","과부하 낙하"],["과열 직전 {heavy}","한계 방출 +20%"]]
+	[["{light} 네 번","잽→스트레이트→훅→어퍼"],["{left}/{right} + {light}","피스톤 대시"],["공중 {light}","해머 내려찍기"],["공중 {heavy} 탭","반동 점프 1회"],["회피 후 {light}","슬라이딩 바디블로"],["{heavy} 탭","숄더 태클"],
+		["{heavy} 길게","1·2·3단 → 임계"],["{light} 명중·완벽 방어","압력당 −25%"],["충전 중 {light} → {heavy}","0.5초 내 충전 재개"],["임계 0.3초","+20% / 0.6초 후 과열"]]
 ]
 const BOSSES = [preload("res://patterns.gd"),preload("res://iella.gd"),preload("res://volkar.gd"),preload("res://orgon.gd"),preload("res://karsha.gd"),preload("res://marionetta.gd"),preload("res://serin.gd")]
 const BOSS_NAMES = ["녹슨 기사 가론","등불 마녀 이엘라","천둥 짐승 볼카르","태엽 거신 오르곤","사구의 포식자 카르샤","실의 인형사 마리오네타","달그림자 검무희 세린"]

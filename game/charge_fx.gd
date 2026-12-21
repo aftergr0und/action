@@ -88,6 +88,22 @@ static func paint(x,c,s,arc,line,first,live,ground,r,face,o,fade,out):
 		"cuff":
 			arc.call(0,-28,r,17,-2.4,2.9,13,DEEP)
 			arc.call(0,-28,r*0.8,13,-2.2,2.6,5,PALE)
+		"jet","bodyblow","tackle":
+			var at = o+Vector2(24*face,-16 if s.id=="bodyblow" else -25)
+			for i in 3: x.cut(c,at+Vector2(-face*(44+i*7),i*6-6),at+Vector2(10*face,i*6-6),4*(1-out),VOLT,fade)
+			tap(x,c,s,at,go,out,fade,first)
+		"hammerfall","rebound":
+			var at = c.f.p+Vector2(12*face,-8)
+			burst(x,c,s,at,Vector2.DOWN,28,1,out,fade,first)
+		"reactor_blast":
+			var center = o+Vector2(26*face,-24)
+			for i in 3:
+				var radius = r*(0.44+i*0.18+0.22*out)
+				x.sweep(c,ground,Vector2(radius,radius*0.76),PI,PI,1,0,(9-i*2)*(1-out),HOT,fade)
+			burst(x,c,s,center,go,r-20,4,out,fade*0.7,first)
+			if first:
+				x.slam(ground,78,HOT)
+				for i in 2: x.ring(ground,r+i*40,HOT,18+i*4,0.3,5-i)
 		"piston","jolt":
 			burst(x,c,s,o+Vector2(26*face,-25),go,r-18,1,out,fade,first)
 		"cannon":
@@ -128,40 +144,45 @@ static func paint(x,c,s,arc,line,first,live,ground,r,face,o,fade,out):
 		_: return false
 	return true
 
-# The battery on the back of the hand, and what too much of it does.
 static func state(c,f,w):
 	var hero = c.hero
 	var near = hero.world(f.p,f.face,hero.grip)
 	var far = hero.world(f.p,f.face,hero.off)
-	var elbow = hero.world(f.p,f.face,hero.joints[-1].j)
-	var d = (near-elbow).normalized() if near.distance_to(elbow)>1 else Vector2(f.face,0)
-	var up = d.orthogonal()
-	if up.y>0: up = -up
-	var n = w.cells()
-	for i in 3:
-		var at = near-d*(9-i*5)+up*5
-		c.draw_line(at-d*2.6,at+d*2.6,INK,5)
-		var part = clampf(w.energy/w.config.cell-i,0,1)
-		var tone = EMBER if w.jammed() else HOT if w.brink() and f.time%8<4 else WHITE if part==1 and n==3 else VOLT
-		if part>0: c.draw_line(at-d*1.6,at-d*1.6+d*3.2*part,tone,3)
-	if n and not w.jammed():
-		for at in [near,far]: c.halo(at,HOT if w.brink() else VOLT,6+n*4+sin(f.time*0.3)*2)
-	if n>=2 and f.time%5<3: bolt(c,near,near+Vector2.RIGHT.rotated(f.time*1.7)*(8+n*4),3,1.2,VOLT,0.9,f.time)
-	if w.hot>w.config.overheat*0.4 and f.time%4==0: c.fx.spray(near,Vector2.UP,1+int(w.brink()),2.5,0.5,HOT if w.brink() else PALE,"smoke",18)
-	if w.brink():
-		c.draw_arc(near,11+3*sin(f.time*0.7),0,TAU,20,HOT,2)
-		if w.hot==w.config.overheat-w.config.limit: c.sound_requested.emit("combo_milestone")
-	if w.jammed():
-		if f.time%3==0:
-			for at in [near,far]: c.fx.spray(at,Vector2.UP,1,3,0.6,PALE,"smoke",22)
+	var mid = f.p-Vector2(0,24)
+	var n = w.level
+	var age = f.time-w.vent_at
+	if age<20:
+		if age==0:
+			c.fx.ring(mid,44,HOT,12,1.0,5)
+			c.fx.spray(mid,Vector2.UP,18,8,0.8,HOT,"spark",18)
+		if age%3==0: c.fx.spray(near,Vector2.UP,2,3,0.5,STONE,"smoke",22)
 	if w.surging():
 		var left = minf(1,(w.surge_until-f.time)/40.0)
-		var mid = f.p-Vector2(0,24)
 		c.halo(mid,VOLT,30+4*sin(f.time*0.35))
 		for i in 3:
 			var a = f.time*0.16+i*TAU/3
 			bolt(c,mid+Vector2(cos(a)*20,sin(a)*24),mid+Vector2(cos(a+1.4)*20,sin(a+1.4)*24),4,1.5,VOLT,0.9*left,f.time+i)
-	if f.time<w.open_until and n and not w.move: c.halo(near,Color("fbb954"),14+3*sin(f.time*0.6))
+	if not w.charging and not n: return
+	var pulse = sin(f.time*0.35)
+	c.halo(mid,HOT*(0.25+0.16*n),10+6*n+pulse)
+	for hand in [near,far]:
+		c.halo(hand,HOT*0.72,6+n*4+pulse)
+		if n>=2:
+			var ray = Vector2.RIGHT.rotated(f.time*0.26+hand.x)
+			bolt(c,hand,hand+ray*(6+n*3),3,1.2,HOT,0.8,f.time)
+		if w.perfect():
+			var radius = 11+8*(1.0-w.hot/w.config.limit)
+			c.draw_arc(hand,radius,0,TAU,24,HOT,2)
+	for i in 4:
+		var pos = near+Vector2((i*4-8)*f.face,-6)
+		c.draw_rect(Rect2(pos-Vector2.ONE,Vector2(5,8)),INK)
+		c.draw_rect(Rect2(pos,Vector2(3,6)),Color("ff793b") if i<n else INK)
+	if w.perfect():
+		for side in [-1,1]:
+			var tip = mid+Vector2(side*25,0)
+			c.draw_polyline(PackedVector2Array([tip+Vector2(side*6,-6),tip,tip+Vector2(side*6,6)]),HOT,3)
+	elif n==4 and w.armed!="overdrive" and f.time%4==0:
+		c.fx.spray(near,Vector2.UP,2,2.5,0.5,HOT,"smoke",18)
 
 static func impact(a,c,at,dir,k,alpha):
 	a.cloud(c,at,Vector2.ONE*40*k,VOLT,alpha*0.75)

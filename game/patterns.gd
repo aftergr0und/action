@@ -26,7 +26,7 @@ func part(f):
 func armor(f,amount):
 	var i = part(f)
 	if broken[i]>=0: return rule.weak
-	plates[i] += amount
+	plates[i] += rule.durability if f.weapon.hit_kind=="reactor_blast" else amount
 	if plates[i]>=rule.durability:
 		broken[i] = f.time
 		reward(f,"armor",["가슴","앞 어깨","뒤 어깨","투구"][i]+" 파괴  ·  피해 ×1.5")

@@ -318,7 +318,9 @@ func chains():
 	sickle()
 	knuckle()
 	await staff()
-	gauntlet()
+	await gauntlet()
+	gauntlet_pilots()
+	single_hits()
 	for slot in L.TYPES.size(): check(L.controls(slot).size()>=9,"the lists name them")
 
 # Holds K for n ticks, then lets go.
@@ -875,135 +877,233 @@ func staff():
 	f.receive(f.boss.cfg.beats.cut)
 	check(f.hp<hp and not f.weapon.dancing,"can be hit out of dance")
 
+func gauntlet_pilots():
+	for pilot in [preload("res://pilot.gd").new(0),preload("res://pilot_human.gd").new(0)]:
+		var a = preload("res://arena.gd").new()
+		a.f = arena(8,40)
+		a.f.weapon.ready_at = 500
+		a.f.boss.stun = 400
+		var jab = false
+		var resumed = false
+		for i in 360:
+			var w = a.f.weapon
+			var saved = w.resume_until>=a.f.time and w.level>0
+			a.advance_frame(pilot.drive(a,8))
+			if w.move=="e1" and w.level: jab = true
+			if saved and w.charging and w.level: resumed = true
+			if a.f.charged_damage: break
+		check(jab and resumed and a.f.charged_damage>0,"pilot saves charge with a jab and releases")
+		a.free()
+
+# First damage event on fresh normal Garon, full weapon resource, no previous hits or gear.
+func single_hits():
+	var best = 0.0
+	for slot in L.TYPES.size():
+		var peak = 0.0
+		var source = ""
+		var levels = {}
+		for id in L.TYPES[slot].new().config.moves:
+			var f = Fight.new(L.TYPES[slot].new())
+			f.boss.intro = 0
+			var w = f.weapon
+			w.energy = w.config.capacity
+			if slot==0: f.focus_until = 1
+			if slot==4 and id in w.config.skills:
+				w.charge(f,3)
+				w.skill(f,w.config.skills.find(id))
+			elif slot==6 and id=="release": w.skill(f,3)
+			else: w.start(f,id)
+			var damage = w.stats.damage
+			if slot==3 and id in ["pierce","boom"]: damage *= w.config.point_blank*w.config.gale_power
+			var hp = f.boss.hp
+			w.hit_kind = id
+			f.strike(damage,w.stats.breaks)
+			levels[id] = hp-f.boss.hp
+			if levels[id]>peak:
+				peak = levels[id]
+				source = id
+		if slot<3:
+			var f = Fight.new(L.TYPES[slot].new())
+			f.boss.intro = 0
+			var hp = f.boss.hp
+			var k = f.cast.K
+			var art = k.damage.slice(slot*4,slot*4+4).max()
+			f.cast.edge = f.weapon.config.focus if slot==0 else 1.0
+			f.cast.hit(f,art,0)
+			if hp-f.boss.hp>peak:
+				peak = hp-f.boss.hp
+				source = "art"
+		print("W2 hit ",L.NAMES[slot]," ",source," ",peak)
+		if slot==8:
+			print("W2 stage 3 ",levels.nova)
+			check(levels.nova>best and levels.reactor_blast>best,"both beat all direct hits")
+		best = maxf(best,peak)
+
+func real_hold(a,f,ticks):
+	a.f = f
+	a.freeze = 0
+	staff_key(KEY_K,true)
+	await physics_frame
+	a._physics_process(0)
+	await physics_frame
+	for i in ticks-1: a._physics_process(0)
+	staff_key(KEY_K,false)
+	await physics_frame
+	a._physics_process(0)
+
 func gauntlet():
-	var m = arena(8).weapon.config.moves
+	var a = preload("res://arena.gd").new()
+	root.add_child(a)
+	a.set_physics_process(false)
 	var f = arena(8)
 	for i in 4:
-		f.step({"light":true})
-		check(f.weapon.move=="e"+str(i+1),"jab %d" % (i+1))
+		await staff_press(a,f,[KEY_J] if i==0 else [KEY_D,KEY_J])
+		check(f.weapon.move=="e"+str(i+1),"direction continues jab "+str(i))
 		idle(f)
-	check(f.weapon.energy==44,"every jab charges (%d)" % f.weapon.energy)
-	# Jabs stay light beside the strings of the other fast weapons.
-	var pace = []
-	for row in [[8,"e"],[7,"t"],[6,"p"]]:
-		var c = L.TYPES[row[0]].new().config
-		var sum = Vector2.ZERO
-		for i in 4:
-			var s = c.moves[row[1]+str(i+1)]
-			sum += Vector2(s.damage,s.wind+s.active+s.end)
-		pace.append(c.might*sum.x/sum.y)
-	check(pace[0]<0.75*pace[1] and pace[0]<0.75*pace[2],"weak jabs %s" % [pace])
+	check(f.weapon.energy==4*f.weapon.config.heat and f.b.y<f.cfg.floor,"jab pressure and uppercut")
+	wait(f,16)
+	check(f.b.y==f.cfg.floor,"boss lands")
+	for code in [KEY_A,KEY_D]:
+		f = arena(8,140)
+		var x = f.p.x
+		await staff_press(a,f,[code,KEY_J])
+		check(f.weapon.move=="jet" and f.face==(-1 if code==KEY_A else 1),"direction starts dash")
+		if code==KEY_D:
+			check(f.p.x>x+5,"dash step")
+			idle(f)
+			await staff_press(a,f,[KEY_D,KEY_J])
+			check(f.weapon.move=="e2","dash opens a string")
 	f = arena(8)
-	f.step({"heavy":true})
-	lands(f,"cuff",m.cuff.damage,f.boss.hp)
-	# One blow for every number of full cells, worth more the longer it was saved.
-	for row in [[100,"piston"],[200,"cannon"],[300,"nova"]]:
+	await staff_press(a,f,[KEY_SHIFT])
+	wait(f,f.cfg.roll)
+	await staff_press(a,f,[KEY_J])
+	check(f.weapon.move=="bodyblow","slide")
+	for code in [KEY_J,KEY_K]:
+		f = arena(8,150)
+		await staff_press(a,f,[KEY_SPACE])
+		wait(f,8)
+		if code==KEY_J:
+			await staff_press(a,f,[code])
+			wait(f,f.weapon.stats.wind)
+			check(f.weapon.move=="hammerfall" and f.vy>0,"hammer fist")
+		else:
+			await real_hold(a,f,3)
+			check(f.weapon.move=="rebound" and f.vy<0,"rebound")
+			wait(f,14)
+			await real_hold(a,f,2)
+			check(not f.weapon.move,"once per jump")
+	var sounds = []
+	a.sound_requested.connect(func(cue):
+		if cue.begins_with("coil"): sounds.append(cue))
+	for row in [[23,"tackle"],[24,"piston"],[53,"piston"],[54,"cannon"],[95,"cannon"],[96,"nova"],[143,"nova"],[144,"reactor_blast"],[161,"reactor_blast"],[162,"reactor_blast"],[180,"reactor_blast"]]:
 		f = arena(8)
-		f.weapon.energy = row[0]
-		f.step({"heavy":true})
-		lands(f,row[1],m[row[1]].damage,f.boss.hp)
-		check(f.weapon.energy==0,"%s burns its cells" % row[1])
-	check(m.cannon.damage>2*m.piston.damage and m.nova.damage>3*m.piston.damage,"saving pays")
+		sounds.clear()
+		await real_hold(a,f,row[0])
+		check(f.weapon.move==row[1],"real K "+str(row))
+		if row[0]==144: check(sounds==["coil1","coil2","coil3","coil4"],"four ascending cues")
+		if row[0]>=144:
+			check(is_equal_approx(f.weapon.stats.damage,f.weapon.config.moves.nova.damage*1.8*(1.2 if row[0]<162 else 1.0)),"perfect "+str(row[0]))
+		if row[0]==23:
+			var x = f.b.x
+			idle(f)
+			check(f.b.x>x,"shoulder pushes")
+		if row[0]==96:
+			for i in f.weapon.stats.wind: a.advance_frame({})
+			check(a.freeze==9,"overload stop")
+	f = arena(8,180)
+	await staff_press(a,f,[KEY_D,KEY_J])
+	await real_hold(a,f,17+24)
+	check(f.weapon.move=="piston","K held through long recovery")
 	f = arena(8)
-	f.weapon.energy = 270
-	f.step({"heavy":true})
-	idle(f)
-	check(f.weapon.energy==70,"a part of a cell stays")
+	await staff_press(a,f,[KEY_J])
+	await real_hold(a,f,2)
+	wait(f,7)
+	check(f.weapon.move=="tackle","buffered tap stays short")
 	f = arena(8)
-	f.weapon.energy = 90
-	for i in 3:
-		f.step({"light":true})
-		idle(f)
-	f.step({"heavy":true})
-	lands(f,"jolt",m.jolt.damage,f.boss.hp)
+	f.step({"heavy":true,"held":true})
+	wait(f,53,{"held":true})
+	await staff_press(a,f,[KEY_J])
+	await real_hold(a,f,50+int(a.feel.stops.e1))
+	check(f.weapon.move=="nova","real K re-pressed during cancel jab continues to stage 3")
+	for i in range(1,4):
+		for early in 2:
+			f = arena(8)
+			f.weapon.energy = i*100
+			held(f,96-24*i-early)
+			check(f.weapon.move==("cannon" if early else "nova") and not f.weapon.energy,"pressure "+str([i,early]))
 	f = arena(8)
-	f.weapon.energy = 300
-	f.step({"jump":true})
-	wait(f,12)
-	f.step({"heavy":true})
-	lands(f,"crater",m.crater.damage,f.boss.hp)
+	f.hp = 3
+	f.step({"heavy":true,"held":true})
+	wait(f,180,{"held":true})
+	check(f.hp==1 and f.locked-f.time==60 and not f.weapon.charging,"nonlethal heat")
 	f = arena(8)
-	f.step({"jump":true})
-	wait(f,9)
-	f.step({"light":true})
-	check(f.weapon.move=="flick","air jabs")
-	# Overheat.
-	f = arena(8,200)
-	f.weapon.energy = 300
-	wait(f,239)
-	check(not f.weapon.jammed() and f.weapon.brink(),"on the brink")
-	f.step()
-	check(f.weapon.jammed() and f.weapon.energy==200,"four seconds overheat and lose a cell")
-	f.b.x = f.p.x+40
-	f.step({"heavy":true})
-	check(f.weapon.move=="cuff","no release while overheated")
-	wait(f,121)
-	idle(f)
-	f.step({"heavy":true})
-	check(f.weapon.move=="cannon","two seconds later it works again")
-	f = arena(8)
-	f.weapon.energy = 300
-	wait(f,200)
-	f.step({"heavy":true})
-	lands(f,"nova",m.nova.damage*1.2-0.1,f.boss.hp)
-	f = arena(8,200)
-	f.weapon.energy = 300
-	wait(f,100)
-	f.step({"dodge":true})
-	check(f.weapon.hot in [40,41],"a dodge cools (%d)" % f.weapon.hot)
-	# Dodge and parry fill a whole cell at once.
-	f = arena(8)
-	f.step({"dodge":true})
-	while f.dodge_grade()!=2: f.step()
+	var start = f.p.x
+	f.step({"heavy":true,"held":true,"right":true})
+	check(is_equal_approx(f.p.x-start,f.cfg.speed/120.0),"half walk")
+	wait(f,95,{"held":true})
 	f.receive(f.boss.cfg.beats.cut)
-	check(f.weapon.energy==100,"a perfect dodge fills a cell")
-	f.step({"heavy":true})
-	check(f.weapon.move=="cannon","and turns one cell into a cannon")
-	idle(f)
-	check(f.weapon.energy==0,"for one cell")
-	f = arena(8)
-	parried(f)
-	check(f.weapon.energy==100,"a perfect parry fills a cell")
-	f = arena(8)
-	f.step({"parry":true})
-	wait(f,3)
-	var shot = f.boss.cfg.beats.cut.duplicate()
-	shot.color = "yellow"
-	f.receive(shot)
-	check(f.weapon.energy==200 and f.boss.shots.is_empty(),"a yellow shot is swallowed, not returned")
-	# Skills.
-	var skill = func(i,energy):
-		var g = arena(8)
-		g.weapon.energy = energy
-		g.weapon.skill(g,i)
-		return g
-	f = skill.call(0,0)
-	idle(f)
-	f.weapon.energy = 0
-	f.step({"light":true})
-	idle(f)
-	check(f.weapon.energy==22,"overcharge doubles the charge")
-	wait(f,360)
-	check(not f.weapon.surging(),"for six seconds")
-	for n in 4:
-		f = skill.call(1,n*100)
-		var hp = f.boss.hp
+	check(f.weapon.level==2 and f.locked>f.time,"hit drops stage and staggers")
+	wait(f,f.cfg.hurt)
+	check(f.weapon.move=="cannon","release during stun")
+	for delta in [30,31]:
+		f = arena(8)
+		f.step({"heavy":true,"held":true})
+		wait(f,53,{"held":true})
+		f.step({"light":true})
+		check(f.weapon.move=="e1" and f.weapon.level==2,"cancel jab")
+		wait(f,delta-1)
+		held(f,2)
+		check(f.weapon.move==("cannon" if delta==30 else "tackle"),"resume "+str(delta))
+	for i in 4:
+		f = arena(8)
+		var w = f.weapon
+		f.build = preload("res://build.gd").new()
+		f.build.slot = 8
+		f.build.active = i
+		f.build.ranks[i] = 1
+		await staff_press(a,f,[KEY_R])
 		idle(f)
-		var dealt = hp-f.boss.hp
-		check(f.weapon.energy==0 and absf(dealt-m.volley.damage*(n if n else 0.4))<0.1,"a punch for each of %d cells (%.0f)" % [n,dealt])
-	f = skill.call(2,0)
-	for i in 2:
-		shot = f.boss.cfg.beats.cut.duplicate()
-		shot.color = "blue"
-		shot.size = 8
-		f.boss.shoot(f.p+Vector2(40,-30),Vector2(-0.1,0),shot)
-	wait(f,12)
-	check(f.boss.shots.size()==1 and f.weapon.energy==140,"takes in one shot only (%d)" % f.weapon.energy)
-	f = skill.call(3,300)
-	f.hp = 5
-	f.weapon.hot = 100
-	lands(f,"overdrive",m.overdrive.damage+105,f.boss.hp)
-	check(f.hp==1 and f.weapon.energy==0 and f.weapon.hot==0,"burns health but never the last point")
+		match i:
+			0:
+				held(f,48)
+				check(w.move=="nova" and w.surging(),"surge doubles")
+				wait(f,480)
+				check(not w.surging(),"surge ends")
+			1:
+				held(f,96)
+				var hits_before = f.combo
+				idle(f)
+				check(f.combo==hits_before+3 and not w.armed,"two extra hits")
+			2:
+				f.step({"parry":true})
+				f.receive({"color":"yellow","damage":1,"parry":true})
+				check(w.level==2 and w.energy==w.config.parried and not w.armed,"absorb and parry pressure")
+				held(f,1)
+				check(w.move=="cannon","absorbed stage usable")
+			3:
+				held(f,210)
+				check(w.move=="reactor_blast" and is_equal_approx(w.stats.damage,w.config.moves.nova.damage*5.4) and not w.armed,"one safe triple")
+	f = arena(8)
+	f.step({"dodge":true})
+	wait(f,2)
+	f.receive(f.boss.cfg.beats.cut)
+	check(f.weapon.energy==f.weapon.config.evade,"dodge pressure")
+	f = arena(8)
+	f.weapon.skill(f,2)
+	idle(f)
+	f.step({"parry":true})
+	wait(f,10)
+	f.receive({"color":"yellow","damage":1,"parry":true})
+	check(f.weapon.level==2 and not f.weapon.cells(),"ordinary yellow parry absorbs without perfect pressure")
+	a.free()
+	for boss in [0,3]:
+		f = Fight.new(L.TYPES[8].new(),L.BOSSES[boss].new("normal"))
+		f.boss.intro = 0
+		f.boss.gap = 500
+		f.p.x = f.b.x-40
+		held(f,162)
+		wait(f,f.weapon.stats.wind)
+		check(f.boss.broken[0]>=0 if boss==0 else f.boss.core_until>f.time,"critical gimmick "+str(boss))
 
 func click(at,button=MOUSE_BUTTON_LEFT):
 	var e = InputEventMouseButton.new()

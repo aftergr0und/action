@@ -67,6 +67,10 @@ func left(g):
 func drive(a,slot):
 	var f = a.f
 	var g = f.boss
+	if slot==8 and f.weapon.charging and f.weapon.level==4 and f.weapon.hot<SETTLE and not g.warn:
+		var reaction = super(a,slot)
+		reaction.held = true
+		return reaction
 	if not use_gimmicks or g.intro or g.roar: return super(a,slot)
 	if not g.warn: preview_at.clear()
 	if g.get("belly"):

@@ -7,6 +7,8 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Human = preload("res://pilot_human.gd")
 
+var dealt := 0.0
+var charged := 0.0
 var switches := 0
 var usage := [0,0,0]
 var wounds := {}
@@ -21,6 +23,7 @@ func trial(slot,boss,level,sample,error):
 	a.f = a.Fight.new(Loadout.equipped(),Loadout.enemy())
 	a.f.outfit(Profile.recommended(Profile.G.levels[level],Profile.G.weapons.keys()[slot]))
 	Loadout.trained().apply(a.f)
+	var hp = a.f.boss.hp
 	var pilot = Human.new(sample) if error<0 else Pilot.new(sample,error)
 	if error<0: pilot.use_gimmicks = OS.get_cmdline_user_args().has("g1")
 	var travel = 0.0
@@ -43,6 +46,8 @@ func trial(slot,boss,level,sample,error):
 	var row = [int(a.f.boss.hp<=0),a.elapsed/60.0,a.f.hits,a.f.parries,a.f.dodges,a.f.best_combo,a.f.boss.hp/a.f.boss.cfg.hp,travel*60/a.elapsed,float(still)/lived]
 	for key in a.f.taken:
 		wounds[key] = wounds.get(key,0)+a.f.taken[key]/runs_
+	dealt += hp-a.f.boss.hp
+	charged += a.f.charged_damage
 	a.free()
 	return row
 
@@ -57,6 +62,8 @@ func _init():
 			if args.size()>2 and int(args[2])>=0 and int(args[2])!=level:
 				continue
 			for slot in (range(4) if args.size()<5 else [int(args[4])] if int(args[4])>=0 else range(Loadout.TYPES.size())):
+				dealt = 0
+				charged = 0
 				switches = 0
 				usage.fill(0)
 				wounds.clear()
@@ -67,6 +74,7 @@ func _init():
 					for k in row.size():
 						sum[k] += row[k]
 				print("%s | %s | %s | %d/%d | %.0fs | hit %.1f | parry %.1f | dodge %.1f | combo %.0f | left %.0f%% | %.0f px/s | still %.0f%%" % [Loadout.BOSS_NAMES[boss],Loadout.LEVEL_NAMES[level],Loadout.NAMES[slot],sum[0],runs,sum[1]/runs,sum[2]/runs,sum[3]/runs,sum[4]/runs,sum[5]/runs,100*sum[6]/runs,sum[7]/runs,100*sum[8]/runs]," | ",JSON.stringify(wounds.keys().reduce(func(d,k): d[k]=roundi(wounds[k]); return d,{})))
+				if slot==8: print("W2 ",charged," / ",dealt)
 				if slot==7: print("W1 ",switches," ",usage)
 	print("took %.0fs" % ((Time.get_ticks_msec()-started)/1000.0))
 	quit()

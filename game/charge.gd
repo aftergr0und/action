@@ -1,7 +1,4 @@
 extends "res://action_weapon.gd"
-# The charge gauntlets: light jabs fill three cells, and K spends every full cell in one blow.
-# Three full cells held too long overheat.
-
 const FX = preload("res://charge_fx.gd")
 const READY = [15,8,3,19,0,16,24,14,0,-13,0]
 const PAIRS = {
@@ -9,10 +6,13 @@ const PAIRS = {
 	"e2":[[15,3,-4,21,0,19,25,12,0,-13,0],[14,12,27,29,0,6,21,15,0,-13,0]],
 	"e3":[[14,4,2,19,0,6,18,12,0,-13,0],[12,12,4,19,0,28,21,16,0,-14,0]],
 	"e4":[[14,7,-4,19,130,17,25,13,0,-13,0],[15,8,23,33,20,5,21,15,0,-13,0]],
-	"flick":[[17,4,1,25,0,15,24,9,7,-9,5],[17,10,26,20,0,14,22,11,6,-9,9]],
-	"cuff":[[15,-1,-12,24,0,19,26,10,0,-13,0],[14,12,22,29,60,-2,21,16,0,-14,0]],
+	"jet":[[12,2,-9,23,0,16,24,13,3,-13,0],[11,17,32,24,0,-9,21,17,0,-16,0]],
+	"bodyblow":[[10,4,-7,14,0,12,21,12,0,-13,0],[9,14,28,15,0,5,19,16,0,-15,0]],
+	"hammerfall":[[17,-4,0,43,0,4,40,9,7,-9,5],[12,15,20,7,0,17,10,12,4,-11,6]],
+	"rebound":[[13,9,19,22,0,11,20,9,6,-9,5],[17,-3,-6,12,0,8,12,12,9,-8,7]],
+	"tackle":[[12,0,6,24,0,14,22,12,0,-13,0],[11,17,9,21,0,5,17,15,0,-14,0]],
+	"reactor_blast":[[13,-5,-12,20,0,-7,27,11,0,-14,0],[11,16,31,24,0,29,19,17,0,-15,0],[14,-4,9,30,0,11,23,14,0,-13,0]],
 	"piston":[[13,-3,-15,21,0,20,28,12,0,-14,0],[11,17,32,24,0,-9,21,17,0,-16,0]],
-	"jolt":[[12,11,-3,17,0,17,22,15,0,-13,0],[13,14,30,30,0,-2,21,17,0,-14,0]],
 	"cannon":[[13,-4,-12,20,0,-7,27,11,0,-14,0],[13,12,28,26,0,26,21,17,0,-14,0],[15,-5,16,30,0,13,27,14,0,-12,0]],
 	"nova":[[20,-6,-4,46,-110,-4,30,9,0,-9,0],[11,17,18,9,90,-11,24,17,0,-15,0]],
 	"crater":[[18,-5,1,44,-100,-5,42,9,9,-8,11],[11,16,19,9,90,-9,22,15,0,-14,0]],
@@ -21,182 +21,197 @@ const PAIRS = {
 	"siphon":[[15,-2,-7,22,0,17,28,12,0,-13,0],[14,5,4,20,0,26,31,15,0,-13,0]],
 	"overdrive":[[10,13,9,13,0,8,14,15,0,-14,0],[18,-7,12,39,-70,-11,37,11,0,-11,0]]
 }
-const JABS = ["e1","e2","e3","e4","flick"]
-const RELEASES = ["piston","jolt","cannon","nova","crater"]
-const FLURRIES = ["volley","flick"]
-
-var now := 0
+const JABS = ["e1","e2","e3","e4","jet","bodyblow","hammerfall"]
+var progress := 0.0
 var hot := 0
-var jam_until := 0
+var now := 0
 var surge_until := 0
-var open_until := 0
-# Cells the current blow burns when it fires.
-var spend := 0
-var limited := false
+var resume_until := -1
+var armed := ""
+var bounced := false
+var lifted := -100
+var lift_offset := 0.0
+var echoes := 0
+var released := false
+var vent_at := -100
 
 func _init():
 	super("charge")
+	config.moves.reactor_blast.damage = config.moves.nova.damage*config.critical
 
 func cells(): return int(energy/config.cell)
-func jammed(): return now<jam_until
+func perfect(): return level==4 and hot<config.limit
 func surging(): return now<surge_until
-# The last moments before the overheat.
-func brink(): return hot>=config.overheat-config.limit
 
-func fill(amount):
-	energy = mini(config.capacity,energy+int(amount*(config.surge_gain if surging() else 1.0)))
+func evaded(_f):
+	energy = mini(config.capacity,energy+config.evade)
 
-func evaded(f):
-	fill(config.evade)
-	open_until = f.time+int(config.open)
+func guarded(_f,good,_automatic):
+	if good: energy = mini(config.capacity,energy+config.parried)
 
-func guarded(_f,perfect,_automatic):
-	if perfect: fill(config.parried)
-
-# A parried yellow shot goes into the cells instead of flying back.
 func absorb(f):
-	fill(config.absorbed)
-	f.announce("흡수")
+	if armed!="siphon": return false
+	armed = ""
+	level = 2
+	progress = config.charge[1]
+	resume_until = f.time+int(config.resume)
+	f.events.append("coil2")
+	f.announce("역류 흡수")
 	return true
 
-func roll(f):
-	super.roll(f)
-	hot = maxi(0,hot-int(config.cool))
-
-# A release straight out of a perfect dodge cuts the roll short.
-func roll_input(f,keys):
-	if keys.has("heavy") and f.time<open_until: f.roll_at = f.time-int(f.cfg.roll)
-
 func movement():
+	if charging: return config.walk
 	return config.jab_walk if move in JABS else super.movement()
 
-func gravity(f):
-	return config.float if move=="flick" and f.vy>=0 else 1.0
+func reset_charge():
+	level = 0
+	progress = 0
+	hot = 0
+	charging = false
+	released = false
+	resume_until = -1
 
-func start(f,id,rate=1.0):
-	super.start(f,id,rate)
-	spend = 0
-	limited = false
+func cancel():
+	super.cancel()
+	reset_charge()
+	echoes = 0
+
+func hurt():
+	if not charging:
+		cancel()
+		return
+	level = maxi(0,level-1)
+	progress = config.charge[level-1] if level else 0.0
+	hot = 0
 
 func input(f,keys):
 	now = f.time
+	if move: return
 	if f.time>=chain_until: chain = 0
-	if move and not (keys.has("heavy") and move in JABS and hits and age>stats.wind+1): return
-	if keys.has("skill"): skill(f,0)
+	if charging:
+		if keys.has("light"):
+			resume_until = now+int(config.resume)
+			start(f,"e1")
+		elif released or not keys.has("held"): release(f)
 	elif keys.has("light"):
-		if not f.grounded: start(f,"flick")
+		if not f.grounded:
+			start(f,"hammerfall")
+		elif after_roll(f): start(f,"bodyblow")
+		elif not chain and keys.has("left")!=keys.has("right"):
+			chain = 1
+			start(f,"jet")
 		else:
-			chain = chain%4+1
+			chain += 1
 			start(f,"e"+str(chain))
+			if chain==4: chain = 0
 	elif keys.has("heavy"):
-		release(f)
 		chain = 0
+		if now>resume_until: reset_charge()
+		released = false
+		charging = true
+		charge_at = now
+		resume_until = -1
+		if not keys.has("held"): release(f)
 
 func release(f):
-	var n = cells()
-	if jammed() or n==0:
-		start(f,"cuff")
+	var stage = level
+	var good = perfect()
+	reset_charge()
+	if not stage:
+		if f.grounded: start(f,"tackle")
+		elif not bounced:
+			bounced = true
+			f.vy = -config.kickback
+			start(f,"rebound")
 		return
-	var edge = brink()
-	if n<3 and f.time<open_until:
-		f.face = 1 if f.b.x>=f.p.x else -1
-		start(f,"cannon")
-		stats.wind = int(config.open_wind)
-		next_hit = stats.wind
-		n = 1
-	elif n==3:
-		start(f,"nova" if f.grounded else "crater")
-		if move=="crater": f.vy = config.fall_speed
-	else: start(f,"cannon" if n==2 else "jolt" if chain==3 else "piston")
-	open_until = 0
-	spend = n
-	limited = edge
-	if edge:
+	energy = 0
+	start(f,["piston","cannon","nova" if f.grounded else "crater","reactor_blast"][stage-1])
+	if move=="crater":
+		f.vy = config.fall_speed
+	if stage>=3 and armed=="volley":
+		echoes = 2
+		armed = ""
+	if stage==4 and armed=="overdrive":
+		stats.damage *= config.burst_gain
+		armed = ""
+	if good:
 		stats.damage *= config.limit_gain
-		f.announce("한계 방출")
+		f.announce("완벽 방출")
 
 func skill(f,i):
-	if f.time<ready_at: return
+	if f.time<ready_at or charging: return
 	cancel()
-	var n = cells()
 	start(f,config.skills[i])
 	ready_at = f.time+int(config.cooldowns[i])
-	if move=="volley":
-		# One punch for each cell; without any, a weak one.
-		if jammed(): n = 0
-		if n==0: stats.damage *= config.weak_volley
-		stats.hits = maxi(1,n)
-		stats.active = stats.hits*config.volley_beat
-		spend = n
-	elif move=="overdrive":
-		stats.damage = (stats.damage+n*config.burst)*(config.burst_gain if jammed() or brink() else 1.0)
 
 func tick(f):
 	now = f.time
-	if energy<config.capacity: hot = 0
-	elif move not in RELEASES and move not in ["volley","overdrive"]:
-		hot += 1
-		if hot>=config.overheat:
-			hot = 0
-			energy -= int(config.cell)
-			jam_until = f.time+int(config.jam)
-			f.announce("과열")
-	if not move:
-		super.tick(f)
-		return
-	if move=="crater" and not f.grounded: return
-	if age==stats.wind: fire(f)
-	if move=="volley" and spend and age>=stats.wind and int(age-stats.wind)%int(config.volley_beat)==0 and age<stats.wind+stats.active:
-		energy = maxi(0,energy-int(config.cell))
-	if move=="cannon" and age>stats.wind and age<=stats.wind+config.recoil_ticks:
-		f.p.x = f.bound(f.p.x-facing*config.recoil,f.cfg.width)
-	if move=="siphon" and age>=stats.wind and age<stats.wind+stats.active: swallow(f)
-	approach(f)
+	if f.grounded: bounced = false
+	# Only displace a resting target. A warning keeps its original position.
+	if lift_offset and f.b.y==f.cfg.floor-lift_offset: f.b.y = f.cfg.floor
+	lift_offset = 0
+	if now-lifted<config.airtime and f.boss.gap and f.b.y==f.cfg.floor:
+		lift_offset = roundf(config.lift*sin(PI*(now-lifted)/config.airtime))
+		f.b.y -= lift_offset
+	if resume_until>=0 and now>resume_until: reset_charge()
+	if charging and now>=f.locked and not released:
+		if level<4:
+			progress += (config.speedup if surging() else 1.0)/(1.0-cells()*config.saving)
+			if progress>=config.charge[level] or is_equal_approx(progress,config.charge[level]):
+				level += 1
+				f.events.append("coil"+str(level))
+		else:
+			hot += 1
+			if hot>config.overheat and armed!="overdrive":
+				reset_charge()
+				energy = 0
+				f.hp = maxf(minf(1,f.hp),f.hp-config.cost)
+				f.locked = now+int(config.jam)
+				vent_at = now
+				f.events.append("vent")
+				f.announce("과열")
+	if move:
+		if move=="crater" and not f.grounded: return
+		if age==stats.wind:
+			if move=="hammerfall" and not f.grounded: f.vy = config.fall_speed
+			if move=="surge": surge_until = now+int(config.surge)
+			elif move in config.skills: armed = move
+		if echoes and age==stats.wind+(3-echoes)*config.volley_beat:
+			echoes -= 1
+			hit_kind = "pressure_echo"
+			f.events.append(hit_kind)
+			var r = stats.reach
+			box = Rect2(f.p.x-r,f.p.y-f.cfg.height*stats.tall,2*r,f.cfg.height*stats.tall)
+			f.strike_box(box,stats.damage*config.echo_gain,stats.breaks*config.echo_gain)
+		if move=="cannon" and age>stats.wind and age<=stats.wind+config.recoil_ticks:
+			f.p.x = f.bound(f.p.x-facing*config.recoil,f.cfg.width)
+		approach(f)
 	super.tick(f)
 
-func fire(f):
-	match move:
-		"piston","jolt","cannon","nova","crater":
-			energy = maxi(0,energy-spend*int(config.cell))
-			hot = 0
-			if move=="cannon" and not f.grounded: f.vy = -config.kickback
-		"surge": surge_until = f.time+int(config.surge)
-		"overdrive":
-			f.hp = maxf(minf(1,f.hp),f.hp-config.burst_cost)
-			energy = 0
-			hot = 0
-			jam_until = 0
-
-# Takes one shot in. Purple and green ones go through, as with a parry.
-func swallow(f):
-	if spend<0: return
-	var zone = Rect2(f.p.x-(stats.reach if facing<0 else 12.0),f.p.y-62,stats.reach+12,66)
-	for shot in f.boss.shots:
-		if shot.get("mine",false) or shot.data.color in ["purple","green"] or not zone.intersects(shot.rect): continue
-		f.boss.shots.erase(shot)
-		spend = -1
-		absorb(f)
-		return
-
 func attack(f):
-	var had = energy
+	stats.gain = config.heat if move in JABS else 0
+	var hp = f.boss.hp
 	if not super.attack(f): return false
-	energy = had
-	fill(config.heat if move in JABS else stats.get("gain",0))
+	if f.boss.hp<hp:
+		if move=="e4": lifted = f.time
+		if move=="tackle": f.b.x = f.bound(f.b.x+facing*config.push,f.boss.cfg.width)
 	return true
 
 func pose(f,guarding,moving):
-	if not move: return Motion.idle(f,guarding,moving,READY,"charge")
-	if move in FLURRIES and age>stats.wind and age<stats.wind+stats.active:
-		# Left and right by turns, each punch drawn back before the next.
+	if not move:
+		var p = Motion.idle(f,guarding,moving,READY,"charge")
+		if charging and p:
+			p = p.duplicate()
+			p[2] -= 2+level*2
+			p[3] += level
+			p[6] += level
+		return p
+	if move=="volley" and age>stats.wind and age<stats.wind+stats.active:
 		var p = PAIRS[move][1].duplicate()
-		var beat = (age-stats.wind-1)*float(stats.hits)/stats.active
-		var reach = 1.0-smoothstep(0.35,0.95,fposmod(beat,1.0))
-		var near = int(beat)%2==0
+		var beat = (age-stats.wind-1)/float(stats.active)
 		p[1] += 3*cos(PI*beat+0.45)
-		p[2] = roundi(lerpf(6,p[2],reach if near else 0.0))
-		p[5] = roundi(lerpf(5,27,0.0 if near else reach))
-		p[6] += 0 if near else 3
+		p[2] = roundi(lerpf(p[2],6,smoothstep(0.35,0.95,beat)))
+		p[5] = 5
 		return p
 	return Motion.act(self,READY,PAIRS[move],move=="crater")
 
@@ -207,8 +222,13 @@ func paint_extra(c,f):
 	FX.state(c,f,self)
 
 func hud(c):
-	var blink = c.f.time%12<6
-	for i in 3:
-		c.bar(6+i*17,22,14,7,clampf(energy/config.cell-i,0,1),Color.WHITE if cells()==3 and blink else FX.HOT if jammed() else tint)
-	# Heat: the bright end is the moment for a release at the limit.
-	c.bar(58,22,22,7,(jam_until-now)/float(config.jam) if jammed() else hot/float(config.overheat),Color.WHITE if brink() and blink else FX.HOT)
+	for i in 3: c.bar(6+i*15,18,13,5,clampf(energy/config.cell-i,0,1),FX.VOLT)
+	for i in 4:
+		var lo = config.charge[i-1] if i else 0
+		c.bar(6+i*11,26,10,6,clampf((progress-lo)/(config.charge[i]-lo),0,1),FX.HOT)
+	if level==4:
+		c.label(51,30,"방출!" if perfect() else "임계",10,FX.HOT)
+		if armed!="overdrive": c.bar(51,31,28,2,maxf(0,1.0-hot/config.overheat),FX.HOT)
+	elif charging or level: c.label(54,30,str(level)+"단",10,FX.HOT)
+	else: c.label(54,30,"압력",10,FX.VOLT)
+	if armed or surging(): c.label(179,13,config.calls[armed if armed else "surge"],10,FX.HOT)
