@@ -2,7 +2,7 @@
  "id":"staff",
  "slot":7,
  "calls":{"t4":"풍차 내려치기","v3":"지탱 연환각","vault":"장대 도약","alight":"착지 차기","perch":"봉 끝 서기","heel":"발뒤꿈치 찍기","spring":"반동 도약","trip":"다리 걸기","fell":"봉 내려치기","halo":"공중 회전","gyre":"선풍곤","meteor":"천근 낙각","extend":"여의 연찌르기","carousel":"봉 위 회전 차기"},
- "might":0.72,
+ "might":0.778,
  "frail":1.13,
  "bonus":0,
  "guard_scale":1.2,
