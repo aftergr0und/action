@@ -303,8 +303,8 @@ func receive(data):
 	damage *= brace
 	if time < miss_until:
 		damage *= cfg.penalty
-	# Caught in the middle of a swing while the assault is still on.
-	if weapon.move and not armored and boss.run: damage *= boss.FLOW.caught
+	# Caught planted in a swing while the assault is still on; shooting on the run is no such risk.
+	if weapon.move and not armored and not weapon.nimble() and (boss.run or boss.id): damage *= boss.FLOW.caught
 	if ward:
 		damage *= 0.5
 		ward = false

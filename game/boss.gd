@@ -110,7 +110,7 @@ func settle_pace():
 	pace = stage()
 	var now = FLOW.stages[pace]
 	mod.warning = calm.warning*now.warning
-	mod.damage = calm.damage*now.damage
+	mod.damage = calm.damage*now.damage*(cfg.awaken.get("damage",1) if pace==AWAKENED else 1)
 	mod.bout = ceili(calm.bout*now.bout)
 	mod.open = roundi(calm.open*now.open*60)
 	mod.link = roundi(calm.link*now.link*60)

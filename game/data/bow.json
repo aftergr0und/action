@@ -1,7 +1,7 @@
 {
  "id":"bow", "slot":3,
  "calls":{"retreat":"백플립 사격","snap":"착지 강사","scatter":"확산 사격","strafe":"공중 연사","boom":"폭발 화살","kick":"활대 차기","flip":"공중제비 사격","dart":"질주 사격","focus":"바람의 눈","downpour":"화살비","brand":"낙인 화살","pinwheel":"공중 회전 사격","gust":"질풍 연사"},
- "frail":1.45, "might":0.805, "bonus":0, "guard_scale":1,
+ "frail":1.45, "might":0.84, "bonus":0, "guard_scale":1,
  "capacity":100, "gain":3, "gain_heavy":8, "gain_still":0.5, "perfect":30,
  "gale":480, "gale_speed":1.25, "gale_power":1.1,
  "near":50, "point_blank":1.4,
