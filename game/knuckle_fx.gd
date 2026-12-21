@@ -196,26 +196,27 @@ static func climax(a,c,s,q,ground,alpha,k,u):
 		0:
 			for i in 9:
 				var y = sin(i*2.4)*64
-				var d = fposmod(i*0.37+s.age*0.07,1.0)
+				var d = (s.age+4-i*2.5)/14.0
+				if d<=0 or d>=1: continue
 				var at = q+Vector2((d*190-90)*face,y)
 				a.streak(c,at-go*70,at,9*(1-u),AZURE if i%2 else WHITE,alpha)
 				fist(c,at,go,1.0+d*0.8,alpha*(1-d*0.6))
-			impact(a,c,q+Vector2(46*k*face,0),go,3.6*k,alpha)
+			impact(a,c,q+go*(102*smoothstep(11,24,s.age)-32),go,3.6*k,alpha*a.surge(s.age-9,31.0))
 			a.star(c,q+Vector2(80*face,0),10,20,110*k,12,WHITE,alpha)
 		1:
-			for i in 4: a.arc(c,ground-Vector2(0,20+i*44),Vector2((96-i*15)*k,20-i*2),s.age*0.35+i*1.2,4.8,k,u*0.65,24-i*3,[AZURE,WHITE,AZURE,DEEP][i],alpha)
+			for i in 4: a.arc(c,ground-Vector2(0,(20+i*44)*k+u*46),Vector2((96-i*15)*k,20-i*2),s.age*0.35+i*1.2,4.8,k,u*0.65,24-i*3,[AZURE,WHITE,AZURE,DEEP][i],alpha)
 			a.streak(c,ground+Vector2(0,4),ground-Vector2(0,230*k),46*(1-u*0.6),AZURE,alpha)
 			a.streak(c,ground+Vector2(0,4),ground-Vector2(0,210*k),17*(1-u*0.6),WHITE,alpha)
-			impact(a,c,ground-Vector2(0,150*k),Vector2(0,-1),3.4,alpha)
+			impact(a,c,ground-Vector2(0,182*k+u*28),Vector2(0,-1),3.4,alpha*(1-u))
 		2:
 			for i in 11:
 				var x = (i-5)*25
-				a.shard(c,ground+Vector2(x,4),(104-absi(i-5)*15)*clampf((s.age+5-absi(i-5)*0.7)/3.0,0,1),11,x*0.24,DEEP.darkened(0.5),AZURE if i%2 else PALE,alpha)
+				a.shard(c,ground+Vector2(x,4),(104-absi(i-5)*15)*a.surge(s.age+2-absi(i-5)*2.45,32.0),11,x*0.24,DEEP.darkened(0.5),AZURE if i%2 else PALE,alpha)
 			for i in 3: a.loop(c,ground,(80+i*50)*(0.5+0.5*smoothstep(-4,7,s.age-i*2)),12+i*5,s.age*0.05+i,WHITE if i==1 else AZURE,alpha,10-i*2)
-			for side in [-1,1]: a.streak(c,ground,ground+Vector2(side*240*k,0),15,WHITE,alpha)
+			a.shock(c,ground,s.age,238,AZURE,alpha)
 		3:
 			for i in 9:
 				var dir = go.rotated((i-4)*0.21)
-				a.streak(c,q-dir*40,q+dir*(270-absi(i-4)*20)*k,(28-absi(i-4)*5)*(1-u*0.75),[AZURE,WHITE,DEEP][i%3],alpha)
-			impact(a,c,q+Vector2(30*k*face,0),go,5.6*k,alpha)
-			for i in 3: a.arc(c,q+Vector2((70+i*22)*face,0),Vector2(22+i*5,74+i*20)*k,-1.6,3.2,1,u*0.5,14-i*3,WHITE if i==0 else AZURE,alpha,0.0 if face>0 else PI)
+				a.pass_cut(c,q-dir*40,q+dir*(270-absi(i-4)*20),s.age+3-absi(i-4)*2,32,25-absi(i-4)*5,[AZURE,WHITE,DEEP][i%3],alpha)
+			impact(a,c,q+go*(112*k-58+u*54),go,5.2*k,alpha*(1-u))
+			for i in 3: a.arc(c,q+go*(32+i*22+u*138),Vector2(22+i*5,74+i*20)*k,-1.6,3.2,1,u*0.5,14-i*3,WHITE if i==0 else AZURE,alpha,0.0 if face>0 else PI)

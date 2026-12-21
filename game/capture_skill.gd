@@ -1,5 +1,5 @@
 extends "res://capture_combo.gd"
-# All 23 skills: gathering, climax, and what is left a moment later.
+# All weapon and elemental skills: gathering, climax, and what is left a moment later.
 
 func capture():
 	path = ProjectSettings.globalize_path("res://../docs/reports/media/%s/" % (OS.get_environment("OUT") if OS.get_environment("OUT") else "B5"))
@@ -13,9 +13,10 @@ func capture():
 	for id in range(0,P.G.weapons.size()*4):
 		if only and str(id) not in only.split(","): continue
 		P.data.mastery[P.G.weapons.keys()[id/4]].active = id%4
-		var a = await start(id/4,[120,170,50,60,90,90,80,170,70,60,90,110,170,190,190,170,120,60,130,70,60,130,110,100,60,45,50,60][id])
+		var a = await start(id/4,[120,170,50,60,90,90,80,170,70,60,90,110,170,190,190,170,120,60,130,70,60,130,110,100,60,45,50,60,55,65,110,50,70,65,64,58][id])
 		a.f.aim = a.f.b
 		a.f.weapon.energy = 100 if id/4 in [2,4,6] else 3
+		if id/4==7: a.f.weapon.set_stance(maxi(0,int(a.f.weapon.config.skill_stance[id%4])))
 		if id==2:
 			press(a,{"jump":true})
 			run(a,16)
@@ -34,9 +35,12 @@ func stages(a,name_):
 	await shot(name_+"_0")
 	for i in 400:
 		if a.art.blows.any(func(s): return s.last): break
+		if name_=="s13" and i==56: a.pending = {"skill":true}
 		a.advance_frame({})
 	if not a.art.blows.any(func(s): return s.last): push_error("no climax "+name_)
 	for i in 3: a.advance_frame({})
 	await shot(name_+"_1")
-	for i in 22: a.advance_frame({})
+	for i in 14: a.advance_frame({})
 	await shot(name_+"_2")
+	for i in 15: a.advance_frame({})
+	await shot(name_+"_3")

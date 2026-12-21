@@ -14,15 +14,16 @@ const STONE = Color("8a7f86")
 static func pole(c,a,b,k,alpha):
 	if alpha<=0.02 or a.distance_to(b)<4: return
 	var d = (b-a).normalized()
-	c.draw_line(a-d*2,b+d*2,Color(INK,alpha),5*k+3)
-	c.draw_line(a,b,Color(WOOD.darkened(0.2),alpha),5*k)
+	c.art.streak(c,a-d*9,b+d*9,14*k,CANE,alpha*0.75)
+	c.draw_line(a-d*2,b+d*2,Color(INK,alpha*0.74),4*k+2)
+	c.draw_line(a,b,Color(WOOD.darkened(0.2),alpha),3.6*k)
 	var up = d.orthogonal()
 	if up.y>0: up = -up
 	c.draw_line(a+up*k*1.2,b+up*k*1.2,Color(CANE,alpha),1.6*k)
 	for end in [[a,d],[b,-d]]:
-		c.draw_line(end[0],end[0]+end[1]*10*k,Color(IRON,alpha),5*k)
+		c.draw_line(end[0],end[0]+end[1]*10*k,Color(IRON,alpha),3.8*k)
 		c.draw_line(end[0]+up*k*1.2,end[0]+end[1]*10*k+up*k*1.2,Color(PALE,alpha),1.4*k)
-		c.draw_line(end[0]+end[1]*12*k,end[0]+end[1]*14*k,Color(CANE,alpha),5*k)
+		c.draw_line(end[0]+end[1]*12*k,end[0]+end[1]*14*k,Color(CANE,alpha),3.8*k)
 
 # A straight kick: a wedge of pressed air in front of the sole, so the stretched leg stays in view.
 static func kick(x,c,at,dir,power,s,out,fade,first):
@@ -191,30 +192,32 @@ static func climax(a,c,s,q,ground,alpha,k,u):
 	match int(s.id)%4:
 		0:
 			for i in 5:
-				var y = 44-i*30
-				a.arc(c,q+Vector2(0,y),Vector2((56+i*22)*k,15+i*3),s.age*0.4*face+i*1.3,4.6,k,u*0.6,22-i*2,[CANE,WHITE,DEEP,CANE,PALE][i],alpha)
+				var y = 38-i*23-54*u
+				a.arc(c,q+Vector2(0,y),Vector2((56+i*22)*k,15+i*3),(s.age*0.22+k)*face+i*1.08,4.6,k,u*0.7,19-i*2,[CANE,WHITE,DEEP,CANE,PALE][i],alpha)
 			for i in 10:
 				var dir = Vector2.RIGHT.rotated(i*TAU/10+s.age*0.05)
-				a.streak(c,q+dir*60*k,q+dir*(128+i%3*20)*k,9*(1-u),CANE if i%2 else WHITE,alpha)
+				a.pass_cut(c,q+dir*40,q+dir*(128+i%3*20),s.age-i,25,9,CANE if i%2 else WHITE,alpha)
 			var turn = Vector2(cos(s.age*0.5),sin(s.age*0.5)*0.4)*92
-			pole(c,q-turn,q+turn,1.5,alpha)
+			pole(c,q-turn,q+turn,1.2,alpha*(1-smoothstep(0.08,0.47,u)))
 		1:
-			a.streak(c,ground-Vector2(0,250),ground+Vector2(0,8),62*(1-u*0.7),CANE,alpha)
-			a.streak(c,ground-Vector2(0,250),ground+Vector2(0,8),24*(1-u*0.7),WHITE,alpha)
+			a.pass_cut(c,ground-Vector2(0,250),ground+Vector2(0,8),s.age+4,24,48,CANE,alpha)
+			a.shock(c,ground,s.age-4,203,CANE,alpha)
+			a.streak(c,ground-Vector2(0,250),ground+Vector2(0,8),14*(1-u*0.8),WHITE,alpha)
 			for i in 11:
 				var x = (i-5)*24
-				a.shard(c,ground+Vector2(x,4),(112-absi(i-5)*15)*clampf((s.age+5-absi(i-5)*0.7)/3.0,0,1),12,x*0.22,DEEP.darkened(0.5),CANE if i%2 else PALE,alpha)
+				a.shard(c,ground+Vector2(x,4),(112-absi(i-5)*15)*a.surge(s.age-3-absi(i-5)*2,29.0),12,x*0.22,DEEP.darkened(0.5),CANE if i%2 else PALE,alpha)
 			for i in 3: a.loop(c,ground,(80+i*52)*k,12+i*5,s.age*0.05+i,WHITE if i==1 else CANE,alpha,10-i*2)
 		2:
-			pole(c,q-go*190,q+go*(120*k),3.0,alpha)
+			pole(c,q-go*190,q+go*(132*a.surge(s.age+3,28.0)),2.0,alpha*(1-smoothstep(0.14,0.58,u)))
 			for i in 9:
 				var dir = go.rotated((i-4)*0.2)
-				a.streak(c,q-dir*30,q+dir*(230-absi(i-4)*22)*k,(22-absi(i-4)*4)*(1-u*0.7),[CANE,WHITE,DEEP][i%3],alpha)
+				a.pass_cut(c,q-dir*30,q+dir*(230-absi(i-4)*22),s.age+3-absi(i-4)*3,21,17-absi(i-4)*3.5,[CANE,WHITE,DEEP][i%3],alpha)
 			for i in 3: a.arc(c,q+Vector2((40+i*26)*face,0),Vector2(16+i*6,58+i*20)*k,-1.6,3.2,1,u*0.5,13-i*3,WHITE if i==0 else CANE,alpha,0.0 if face>0 else PI)
 		3:
 			for i in 4:
-				a.arc(c,q+Vector2(0,(i-1.5)*20),Vector2((128-i*14)*k,26-i*3),-2.9*face+i*0.5+s.age*0.2*face,5.2,k,u*0.6,24-i*4,[CANE,WHITE,CANE,PALE][i],alpha,0.12*(i-1.5))
-			impact(a,c,q+Vector2(56*k*face,0),go,3.0*k,alpha)
+				a.arc(c,q+Vector2(0,(i-1.5)*20),Vector2((128-i*14)*k,26-i*3),-2.9*face+i*0.5+s.age*0.17*face,5.2,k,u*0.72,20-i*4,[CANE,WHITE,CANE,PALE][i],alpha,0.12*(i-1.5))
+			var kick = Vector2(cos(s.age*0.26)*face,sin(s.age*0.26)*0.24)
+			impact(a,c,q+kick*(84*k),kick.normalized(),2.5*k,alpha*(1-u))
 			for i in 8:
 				var dir = Vector2.RIGHT.rotated(i*TAU/8+0.2)
-				a.streak(c,q+dir*40,q+dir*150*k,8*(1-u),WHITE if i%2 else CANE,alpha)
+				a.streak(c,q+dir*40,q+dir*150*k,6*(1-u),WHITE if i%2 else CANE,alpha*(1-smoothstep(0.08,0.52,u)))

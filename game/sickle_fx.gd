@@ -253,29 +253,35 @@ static func climax(a,c,s,q,ground,alpha,k,u):
 		0:
 			for i in 5: a.arc(c,q+Vector2(0,30-i*26),Vector2((70+i*22)*k,17+i*4),s.age*0.34+i*1.1,5.0,k,u*0.65,21-i*3,[ROSE,WHITE,DEEP][i%3],alpha)
 			for i in 8:
-				var dir = Vector2.RIGHT.rotated(i*TAU/8+s.age*0.07)
-				links(c,PackedVector2Array([q+dir*26,q+dir*170*k]),alpha)
-				head(c,q+dir*170*k,dir,face,1.5,WHITE,alpha)
+				var dir = Vector2.RIGHT.rotated(i*TAU/8+face*(s.age*0.065+k*1.4))
+				var tip = q+dir*(22+132*a.surge(s.age+2-i%3*2,43.0))
+				links(c,bow(q+dir*15,tip,face*27*sin(u*PI)),alpha*0.8)
+				head(c,tip,dir.rotated(u*face),face,1.35,WHITE,alpha)
 		1:
 			a.star(c,ground-Vector2(0,14),12,24,135*k,12,ROSE,alpha)
 			for i in 7:
 				var x = (i-3)*34
-				links(c,PackedVector2Array([ground+Vector2(x,4),ground+Vector2(x*1.5,-(126-absi(i-3)*24)*k)]),alpha)
-				head(c,ground+Vector2(x*1.5,-(126-absi(i-3)*24)*k),Vector2(x*0.02,-1).normalized(),1 if i>2 else -1,1.6,WHITE,alpha)
-			for side in [-1,1]: a.streak(c,ground,ground+Vector2(side*210*k,0),12,WHITE,alpha)
+				var h = a.surge(s.age+2-absi(i-3)*3,34.0)
+				if h<=0: continue
+				var tip = ground+Vector2(x*(1+h*0.5),-(132-absi(i-3)*24)*h)
+				links(c,bow(ground+Vector2(x,4),tip,12*h*face),alpha)
+				head(c,tip,Vector2(x*0.02,-1).normalized(),1 if i>2 else -1,1.55,WHITE,alpha)
+			a.shock(c,ground,s.age,185,ROSE,alpha)
 		2:
 			# Chains shoot out of the ground and meet above the boss.
-			var top = ground-Vector2(0,168)
-			for i in 9:
-				var x = (i-4)*21
-				var late = clampf((s.age+5-absi(i-4))/4.0,0,1)
-				links(c,bow(ground+Vector2(x,4),(ground+Vector2(x,4)).lerp(top+Vector2(x*0.25,0),late),x*0.35),alpha)
+			var top = ground-Vector2(0,168-114*smoothstep(30,52,s.age))
+			for i in 5:
+				var x = (i-2)*40
+				var late = smoothstep(0,14,s.age+4-absi(i-2)*3.6)
+				links(c,bow(ground+Vector2(x,4),(ground+Vector2(x,4)).lerp(top+Vector2(x*0.25,0),late),x*(0.35+0.12*sin(s.age*0.32+i))),alpha)
 			a.loop(c,ground,104*k,17,s.age*0.05,ROSE,alpha,7)
-			for i in 3: a.loop(c,ground-Vector2(0,30+i*44),86-i*18,13,s.age*0.08+i,WHITE if i==1 else ROSE,alpha,4)
-			a.star(c,top,8,10,60*k,6,WHITE,alpha)
+			for i in 3: a.loop(c,ground-Vector2(0,(30+i*44)*k),86-i*18,13,s.age*0.08+i,WHITE if i==1 else ROSE,alpha*k,4)
+			a.star(c,top,8,10,60*k,6,WHITE,alpha*a.surge(s.age-10,30.0))
 		3:
 			for i in 3:
 				var dir = Vector2.RIGHT.rotated([-0.75,0.75,0.0][i])*230
-				a.streak(c,q-dir,q-dir+dir*2*clampf((s.age-i+2)/2.0,0,1),(22-i*3)*(1-u*0.6),[ROSE,WHITE,ROSE][i],alpha)
-				head(c,q+dir*0.8*k,dir.normalized(),face,2.4,WHITE,alpha)
+				var age = s.age+2-i*9
+				if age<=0 or age>=26: continue
+				var tip = a.pass_cut(c,q-dir,q+dir,age,26,20-i*3,[ROSE,WHITE,ROSE][i],alpha)
+				head(c,tip,dir.normalized().rotated(age*0.35*face),face,2.1,WHITE,alpha)
 			for i in 2: a.arc(c,q,Vector2(96-i*22,96-i*22)*k,s.age*0.32+i*PI,4.3,k,u*0.72,22-i*6,WHITE if i else ROSE,alpha)

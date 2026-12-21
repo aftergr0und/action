@@ -379,16 +379,8 @@ func paint(c,s):
 			if first:
 				ring(o+Vector2(20*face,-29),30,ICE,12,0.5)
 		"flash":
-			for i in 2+s.level*2:
-				var k = clampf((float(s.age)-i*1.1)/3.0,0,1)
-				var slant = [-0.05,0.09,-0.16,0.2,-0.26,0.05,0.3,-0.34][i]
-				var d = Vector2(330*face,0).rotated(slant*face)
-				var mid = o+Vector2(60*face,-30-((i*7)%16-8))
-				cut(c,mid-d,(mid-d).lerp(mid+d,k),(9+s.level*2 if i==0 else 4.0)*(1-out),ICE if i%2 else WHITE,fade)
-			if first:
-				flare(o+Vector2(50*face,-30),90,ICE,10)
-				for i in 8:
-					spray(o+Vector2((i*34-40)*face,-30),Vector2(face,-0.2),3,6,0.6,ICE,"spark",20)
+			# The cut and its delayed trails share the skill's display clock.
+			if first: flare(o+Vector2(50*face,-30),48,ICE,6)
 		"step":
 			# One straight bite through the whole dash.
 			line.call(-r*3.2,-26,r+20,-26,15,ICE)

@@ -22,7 +22,10 @@ const ARMS = {4:preload("res://great_fx.gd"),5:preload("res://sickle_fx.gd"),6:p
 # Share of the light left while the boss winds up: its warning must read through any effect.
 const HUSH = 0.35
 # Ticks each blow stays visible.
-const STAY = {2:34,4:34,6:40,10:34,13:38,14:40,16:40,17:38,18:42,19:46,20:38,21:40,22:46,23:40,24:38,25:40,26:42,27:46,28:40,29:44,30:40,31:40,32:42,33:40,34:40,35:46,116:44,118:40,120:30,122:54,125:44,126:38,127:44}
+const STAY = {0:44,1:38,2:48,3:38,4:46,5:40,6:50,7:38,8:38,9:44,10:42,11:36,
+	12:48,13:48,14:42,15:36,16:48,17:44,18:48,19:50,20:46,21:44,22:52,23:48,
+	24:40,25:44,26:46,27:46,28:46,29:48,30:40,31:44,32:48,33:44,34:46,35:52,
+	116:68,118:54,120:44,122:62,125:56,126:62,127:56}
 var shows := []
 var blows := []
 var veil := 0.0
@@ -43,7 +46,7 @@ func begin(a,id,at):
 	shows.append({"id":id,"c":c,"p":at,"face":a.f.face,"age":0})
 	if shows.size()>4: shows.pop_front()
 	veil_goal = 0.62
-	a.fx.ring(at,46,c,12)
+	if id in [4,6,16,18,21,26,29,35]: a.fx.ring(at,46,c,12,0.34)
 	a.sound_requested.emit("swing" if id<100 else "lantern")
 
 # last marks the blow that deserves the whole screen.
@@ -71,8 +74,6 @@ func blow(a,id,at,last):
 	ray_at = at
 	ray_tint = c
 	veil_goal = 0.75
-	a.fx.ring(at,120,c,20,0.72,4)
-	a.fx.ring(at,84,WHITE,12,0.72,2)
 	if id in [2,4,5,6,13,16,18,19,21,22,25,26,27,29,35,116,120,125]:
 		a.fx.slam(floor_at,54,c)
 		a.fx.mark(floor_at,56,"scorch" if id in [6,13,116,120] else "crack")
@@ -88,12 +89,14 @@ func step(a):
 	clock += 1
 	rays = maxi(0,rays-1)
 	veil = move_toward(veil,veil_goal,0.16 if veil_goal>veil else 0.05)
-	if a.freeze: return
-	veil_goal = maxf(0,veil_goal-0.055)
-	for list in [shows,blows]:
-		for s in list.duplicate():
-			s.age += 1
-			if s.age>=(16 if list==shows else STAY.get(s.id,26) if s.last else 14): list.erase(s)
+	# Keep visual time advancing through hit-stop without advancing combat.
+	if not a.freeze: veil_goal = maxf(0,veil_goal-0.055)
+	for s in shows.duplicate():
+		s.age += 1
+		if s.age>=16: shows.erase(s)
+	for s in blows.duplicate():
+		s.age += 1
+		if s.age>=(STAY[s.id] if s.last else 14): blows.erase(s)
 
 # Between the scenery and the fighters, so both stay bright. Nearly gone while a blow is about to land.
 func back(c,f):
@@ -119,12 +122,19 @@ func front(c,f):
 
 func draw_blows(c,f,background):
 	for s in blows:
-		if background != (s.id>=100 and s.last): continue
-		var stay = float(STAY.get(s.id,26) if s.last else 14)
-		var u = s.age/stay
-		var alpha = (1-smoothstep(0.30,0.96,u))*(1-0.32*smoothstep(0.04,0.28,u))
-		if f.boss.warn>0: alpha *= HUSH
-		if alpha>0.02: body(c,f,s,alpha,1-0.38*pow(maxf(0,1-s.age/6.0),3),u)
+		if background != (s.last and (s.id>=100 or s.id in [2,4,6,13,16,18,20,21,22,25,26,27,29,35])): continue
+		var opacity = HUSH if f.boss.warn>0 else 1.0
+		if not s.last:
+			small(c,s,s.p,Vector2(s.face,0),opacity*(1-smoothstep(3,14,s.age)))
+			continue
+		var u = s.age/float(STAY[s.id])
+		var alpha = opacity*(1-smoothstep(0.38,1,u))
+		var k = 1-pow(maxf(0,1-(s.age+2)/15.0),3)
+		match s.id:
+			0: flash_cut(c,s,s.age,opacity)
+			116: fire_spiral(c,s,s.age,opacity,f.cfg.floor)
+			126: breaker(c,s,s.age,opacity,f.cfg.floor)
+			_: body(c,f,s,alpha,k,u)
 
 # Added light peaks for two frames of a climax, then drops so the fighters show through the rest of it.
 func light():
@@ -219,25 +229,43 @@ func hammer(c,at,turn,k,tint_,alpha):
 # ---------------------------------------------------------------- layer 1: gathering
 
 func gather(c,f,s):
+	if s.id in [0,116,126]:
+		var age = s.age
+		var t = minf(1,age/(3.0 if s.id==0 else 8.0))
+		if t>=1: return
+		var dir = Vector2(s.face,0)
+		var tip = c.hero.world(f.p,f.face,c.hero.tip if s.id==0 else c.hero.off)
+		var alpha = HUSH if f.boss.warn>0 else 1.0
+		if s.id==0:
+			streak(c,tip-dir*(10+45*t),tip+dir*(10+45*t),3+5*t,s.c,alpha)
+			streak(c,tip-Vector2(0,20),tip+Vector2(0,20),4,s.c,alpha)
+		else:
+			var foot = Vector2(f.b.x,f.cfg.floor)
+			var p = tip.lerp(foot,t)+Vector2(0,-sin(PI*t)*26)
+			for i in 3:
+				var line = PackedVector2Array()
+				for j in 13:
+					var v = t*j/12.0
+					line.append(tip.lerp(foot,v)+Vector2(0,-sin(PI*v)*(16+i*10)))
+				if t>0: ribbon(c,line,6,s.c,WHITE,alpha)
+			glow(c,p,21,s.c,alpha*0.55)
+			arc(c,foot,Vector2(54,10)*(1.4-t),t*5,5,1,0,6,s.c,alpha*t)
+		return
 	var t = s.age/16.0
-	var tip = c.hero.world(f.p,f.face,c.hero.tip) if s.id<100 else c.hero.world(f.p,f.face,c.hero.off)
-	var out = 1-smoothstep(0.55,1.0,t)
-	for i in 8:
-		var dir = Vector2.RIGHT.rotated(i*TAU/8+t*0.55)
-		var far = 76*pow(1-fposmod(t*1.45+i*0.125,1.0),1.5)
-		streak(c,tip+dir*(far+20),tip+dir*far,3,s.c if i%2 else WHITE,out)
-	var r = lerpf(34,9,smoothstep(0,0.6,t))
-	c.draw_arc(tip,r,s.age*0.4,s.age*0.4+4.6,24,Color(s.c,out),2)
-	c.draw_arc(tip,r*0.6,-s.age*0.6,-s.age*0.6+4.0,20,Color(WHITE,out),1)
-	disc(c,tip,3+5*t,WHITE,out)
-	glow(c,tip,30+24*t,s.c,0.6*out)
+	var fade = (HUSH if f.boss.warn>0 else 1.0)*(1-smoothstep(0.42,1,t))
+	var tip = c.hero.world(f.p,f.face,c.hero.off if s.id>=100 else c.hero.tip)
+	var focus = f.b-Vector2(0,f.boss.cfg.height*0.5) if s.id>=100 else tip
+	var target = tip.lerp(focus,smoothstep(0,0.55,t))
+	var radius = 4+48*pow(1-t,3)
+	for i in 4:
+		var angle = s.face*(i*PI/2+t*5)
+		var end = target+Vector2.RIGHT.rotated(angle)*radius
+		streak(c,end+Vector2.RIGHT.rotated(angle-0.5*s.face)*radius*0.65,end,4,s.c,fade)
+	arc(c,target,Vector2(radius,radius*0.7),t*7,4.2,1,0,6,s.c,fade)
+	glow(c,target,18+18*t,s.c,0.58*fade)
 	if s.id>=100:
-		# A seal opens under the caster.
-		c.draw_set_transform(Vector2(f.p.x,f.cfg.floor),0,Vector2(1,0.24))
-		var wide = 46*minf(1,0.4+t*2)
-		for k in 2: c.draw_arc(Vector2.ZERO,wide-k*9,0,TAU,40,Color(s.c,out),3-k)
-		for k in 2: c.draw_polyline(seal(wide-9,s.age*0.07+k*PI/3,3),Color(s.c,out),2)
-		c.draw_set_transform(Vector2.ZERO)
+		var foot = Vector2(f.b.x,f.cfg.floor)
+		arc(c,foot,Vector2(64,12)*(0.3+minf(1,t*2)),t*6,5.7,1,0,6,s.c,fade)
 
 func seal(r,turn,n):
 	var points = PackedVector2Array()
@@ -273,7 +301,7 @@ func fields(c,f):
 func lasting(c,f):
 	var cast = f.cast
 	var id = cast.id
-	var t = f.time*0.3
+	var t = clock*0.3
 	var p = f.p-Vector2(0,21)
 	var d = Vector2(cast.dir,0)
 	if id<0 or not TINT.has(id): return
@@ -345,29 +373,51 @@ func tornado(c,foot,high,low,top,t,tone,hot,alpha):
 # ---------------------------------------------------------------- behind the fighters
 
 func behind(c,f,s):
-	var alpha = 1-smoothstep(0.35,1.0,s.age/float(STAY.get(s.id,26)))
+	var alpha = (HUSH if f.boss.warn>0 else 1.0)*(1-smoothstep(0.35,1.0,s.age/float(STAY[s.id])))
+	var spread = smoothstep(-3,12,s.age)
 	var floor_y = f.cfg.floor
 	match s.id:
 		1,3:
 			# The moon it is named after.
 			var at = s.p-Vector2(20*s.face,18)
-			disc(c,at,74,s.c,0.28*alpha)
-			disc(c,at,66,WHITE,0.5*alpha)
-			if s.id==1: disc(c,at-Vector2(24*s.face,8),58,INK,0.75*alpha)
-			c.draw_arc(at,74+s.age,0,TAU,60,Color(s.c,alpha),2)
+			disc(c,at,74*spread,s.c,0.28*alpha)
+			disc(c,at,66*spread,WHITE,0.38*alpha)
+			if s.id==1: disc(c,at-Vector2(24*s.face,8)*spread,58*spread,INK,0.75*alpha)
+			arc(c,at,Vector2.ONE*(74*spread+s.age),s.age*0.08,5.7,1,0,6,s.c,alpha)
 		125:
 			streak(c,Vector2(s.p.x,-110),Vector2(s.p.x,floor_y+90),124,s.c,alpha*0.65)
 			for i in 2:
 				for k in 6:
 					var side = i*2-1
 					var root = s.p-Vector2(0,26)
-					streak(c,root,root+Vector2(side*(58+k*13),-64+k*21),13-k,s.c.lerp(WHITE,0.5),alpha)
+					streak(c,root,root+Vector2(side*(58+k*13),-64+k*21)*smoothstep(k,14+k,s.age),13-k,s.c.lerp(WHITE,0.5),alpha)
 		120:
 			for i in 8:
 				cloud(c,Vector2(s.p.x-98+i*28,31+sin(i*3.4+s.age*0.1)*9),Vector2(110,74),INK,alpha)
 		10:
-			disc(c,s.p,78,INK,0.8*alpha)
-			c.draw_arc(s.p,78,0,TAU,60,Color(s.c,alpha),3)
+			cloud(c,s.p,Vector2.ONE*(190-105*spread),INK,alpha)
+			arc(c,s.p,Vector2.ONE*(82-60*spread),s.age*0.18,5.7,1,0,9,s.c,alpha)
+
+# Head leads the tail, so a passing slash clears its starting point first.
+func pass_cut(c,start,end,age,duration,width,tone,alpha):
+	var v = clampf(age/duration,0,1)
+	var tip = start.lerp(end,1-pow(maxf(0,1-v*1.85),2))
+	if v>0 and v<1:
+		streak(c,start.lerp(end,smoothstep(0.18,1,v)),tip,width*(1-v*0.65),tone,alpha)
+	return tip
+
+func surge(age,duration):
+	return smoothstep(0,0.24,age/duration)*(1-smoothstep(0.44,1,age/duration))
+
+func shock(c,at,age,radius,tone,alpha):
+	if age<0 or age>28: return
+	var t = age/28.0
+	var edge = radius*(1-pow(1-t,3))
+	for side in [-1,1]:
+		var p = at+Vector2(edge*side,0)
+		streak(c,at.lerp(p,t),p,11*(1-t),tone,alpha)
+		cloud(c,p-Vector2(0,6+12*t),Vector2(50,25+20*t),tone,alpha*sin(t*PI)*0.64)
+	arc(c,at,Vector2(edge,edge*0.14),t*2,5.9,1,0,8,tone,alpha*(1-t))
 
 # ---------------------------------------------------------------- layer 3: the body
 
@@ -377,95 +427,100 @@ func body(c,f,s,alpha,k,u):
 	var ground = Vector2(q.x,f.cfg.floor)
 	var tone = s.c
 	var turn = 0.105*s.age+0.6*(1-exp(-s.age*0.22))
-	if not s.last:
-		small(c,s,q,d,alpha)
-		return
 	if s.id<100 and ARMS.has(int(s.id)/4):
 		ARMS[int(s.id)/4].climax(self,c,s,q,ground,alpha,k,u)
 		return
 	match s.id:
-		0:
-			# One cut from edge to edge; the rest arrive after it.
-			var y = s.from.y-6
-			for i in 1+s.level*2:
-				var late = clampf((s.age-i*1.25)/2.0+0.5,0,1)
-				var slant = [0.0,0.16,-0.22,0.21,-0.27,0.44,-0.48][i%7]
-				var half = Vector2(300,0).rotated(slant)
-				var mid = Vector2(q.x,y+sin(i*2.3)*9)
-				streak(c,mid-half,mid-half+half*2*late,(18+s.level*4 if i==0 else 6)*(1-u*0.7),tone,alpha if i==0 else alpha*0.78*(1-smoothstep(3,12,s.age-i*1.25)))
-			for i in 14:
-				var at = Vector2(q.x-190+i*29,y+sin(i*4.1)*34-s.age*0.6)
-				streak(c,at-Vector2(4,3),at+Vector2(5,4),4,tone,alpha)
 		1:
-			for i in 3: arc(c,q-d*i*9,Vector2((62+i*13)*s.face,82+i*9),-1.7+i*0.1,3.4,k,u*0.5,26-i*7,[WHITE,tone,GOLD][i],alpha)
-			for i in [-1,1]: streak(c,q+Vector2(-76,i*52),q+Vector2(88,-i*40),9,tone,alpha)
+			for i in 3:
+				var t = (s.age+3-i*3)/26.0
+				if t<=0 or t>=1: continue
+				arc(c,q+d*(72*t-i*14),Vector2((62+i*13)*s.face,82+i*9),-1.7+i*0.1,3.4,smoothstep(-0.12,0.4,t),smoothstep(0.28,1,t),26-i*7,[WHITE,tone,GOLD][i],alpha)
+			for i in [-1,1]: pass_cut(c,q+Vector2(-76,i*52),q+Vector2(88,-i*40),s.age-8-i*3,22,9,tone,alpha)
 		2:
-			blade(c,ground+Vector2(0,4),214*k,17,tone,alpha)
+			blade(c,ground+Vector2(0,4-124*(1-smoothstep(-4,6,s.age))),200,15,tone,alpha*(1-smoothstep(14,35,s.age)))
+			shock(c,ground,s.age-5,147,tone,alpha)
 			for i in 6:
 				var x = [-92,-58,-28,30,62,96][i]
-				blade(c,ground+Vector2(x,3),(70+absi(i*31%40))*clampf((s.age+3-i%3)/4.0,0,1),6,tone,alpha)
+				var age = s.age-4-absf(x)*0.13
+				if age>=0: blade(c,ground+Vector2(x,3-155*(1-smoothstep(0,8,age))),70+absi(i*31%40),6,tone,alpha*surge(age,26.0))
 			streak(c,ground+Vector2(0,60),ground-Vector2(0,320),64,tone,alpha*0.62*(1-u))
 		3:
 			for i in 3:
-				arc(c,q+Vector2(0,(i-1)*9),Vector2((92-i*12)*s.face,(58-i*7)),[-2.5,2.2,-2.0][i],[4.0,-4.2,4.4][i],k,u*0.4,23-i*4,[tone,WHITE,GOLD][i],alpha,(i-1)*0.38)
-			for i in 4: c.hero.paint(c,Vector2(s.from.x,f.p.y)+d*(i*26-18),s.face,Color(0.6,0.9,2.4,(0.5-i*0.1)*alpha))
+				var t = (s.age+4-i*5)/25.0
+				if t<=0 or t>=1: continue
+				arc(c,q+d*(t-0.5)*44+Vector2(0,(i-1)*9),Vector2((92-i*12)*s.face,(58-i*7)),[-2.5,2.2,-2.0][i],[4.0,-4.2,4.4][i],smoothstep(0,0.38,t),smoothstep(0.27,1,t),23-i*4,[tone,WHITE,GOLD][i],alpha,(i-1)*0.38)
+			for i in 4: c.hero.paint(c,Vector2(s.from.x,f.p.y)+d*(i*26-34+70*k),s.face,Color(0.6,0.9,2.4,(0.5-i*0.1)*alpha))
 		4,6:
 			var big = s.id==6
 			for i in range(-6,7):
-				var late = clampf((s.age+4-absi(i)*(1.15 if big else 1.4))/3.0,0,1)
+				var late = surge(s.age+2-absi(i)*(1.7 if big else 2.4),31.0)
 				var high = ((128-absi(i)*13) if big else (40+absi(i*17%34)+(22 if i%2 else 0)))*late
 				shard(c,ground+Vector2(i*(17 if big else 25),2),high,10 if big else 8,i*(6 if big else 3),STONE.darkened(0.25),FIRE if i%2 else Color("a5837c"),alpha)
 			for i in 9:
 				var x = (i-4)*(22 if big else 36)
-				flame(c,ground+Vector2(x,2),(96 if big and i%2==0 else 46)*k*(1-u),9,turn*4+i,alpha)
+				flame(c,ground+Vector2(x,2),(96 if big and i%2==0 else 46)*surge(s.age-absi(i-4)*3,32.0),9,turn*4+i,alpha)
 			if big:
 				for i in 3: streak(c,ground,ground+Vector2((i-1)*26,-215*k),34-absi(i-1)*13,[EMBER,WHITE,FIRE][i],alpha*(1-u))
 				for i in 7:
 					var rock = ground+Vector2(sin(i*2.1)*88,-40-i%4*26-s.age*(1.5+i%3)+s.age*s.age*0.07)
 					shard(c,rock,13+i%3*5,6,3,STONE.darkened(0.2),FIRE,alpha)
-			for side in [-1,1]: streak(c,ground,ground+Vector2(side*(230 if not big else 150)*k,0),12,GOLD,alpha)
+			shock(c,ground,s.age,230 if not big else 150,GOLD,alpha)
 		5:
-			for i in 3: arc(c,q+Vector2(0,i*10-10),Vector2(112-i*14,36-i*6),turn*3+i*2,5.4,k,0,25-i*6,[tone,WHITE,EMBER][i],alpha,(i-1)*0.15)
-			star(c,q,10,18,96*k,15,tone,alpha,turn)
+			for i in 3: arc(c,q+Vector2(0,i*10-10),Vector2(112-i*14,36-i*6)*(0.6+0.6*k),turn*2.3+i*2,5.4,k,u*u,25-i*6,[tone,WHITE,EMBER][i],alpha,(i-1)*0.15)
+			star(c,q,10,18,96*k,15,tone,alpha*(1-u),turn)
+			hammer(c,q+Vector2(cos(turn*2.3)*91,sin(turn*2.3)*32)*k,turn*2.3,1.4,tone,alpha*(1-u))
 		7:
-			star(c,q,12,14,104*k,17,tone,alpha,0.2)
+			star(c,q,12,14,104*k,17,tone,alpha*(1-u),0.2)
+			for i in 3: streak(c,q-d*(s.age*4+i*12),q-d*(s.age*7+34)+Vector2(0,(i-1)*13),6,tone,alpha)
 			for i in 3: c.draw_arc(q,26+i*15+s.age*2,turn*(i*2-2),turn*(i*2-2)+5,40,Color([WHITE,tone,FIRE][i],alpha),5-i)
-			for i in 5: jag(c,q,q+Vector2.RIGHT.rotated(i*TAU/5+0.5)*86,9,3,tone,alpha,i+s.age/3)
+			for i in 5: jag(c,q,q+Vector2.RIGHT.rotated(i*TAU/5+0.5)*96*k,9,3,tone,alpha*(1-smoothstep(0.12,0.56,u)),i+s.age/3)
 		8:
 			for i in [-1,1]:
-				streak(c,q+Vector2(-150,i*96),q+Vector2(150,-i*96),22*(1-u*0.65),JADE if i>0 else WHITE,alpha*(1-smoothstep(0.18,0.72,u)) if i<0 else alpha)
-				streak(c,q+Vector2(-120,i*110),q+Vector2(120,-i*74),7,WHITE,alpha)
+				var age = s.age-2-i*4
+				pass_cut(c,q+Vector2(-150,i*96),q+Vector2(150,-i*96),age,24,22,JADE if i>0 else WHITE,alpha)
+				pass_cut(c,q+Vector2(-120,i*110),q+Vector2(120,-i*74),age-4,23,7,WHITE,alpha)
 			for i in 6:
-				var at = q+Vector2.RIGHT.rotated(i*TAU/6+0.3)*(58+s.age*2)*Vector2(1.3,0.8)
-				c.hero.paint(c,at+Vector2(0,20),-1 if at.x>q.x else 1,Color(0.3,2,2,0.44*alpha*(1-smoothstep(0.12,0.64,u))))
+				var v = (s.age-i*2)/21.0
+				if v<0 or v>=1: continue
+				var at = q+Vector2.RIGHT.rotated(i*TAU/6+0.3)*(100-178*v)*Vector2(1.3,0.62)
+				c.hero.paint(c,at+Vector2(0,20),-1 if at.x>q.x else 1,Color(0.3,2,2,0.47*alpha*sin(v*PI)))
 		9:
 			star(c,q,14,24,128*k,15,JADE,alpha,turn)
-			for i in 4: loop(c,q+Vector2(0,24-i*24),66+i*18,17+i*3,turn*5+i,WHITE if i%2 else tone,alpha,15)
+			for i in 5:
+				var t = (s.age+6-i*3)/36.0
+				if t<=0 or t>=1: continue
+				arc(c,q+Vector2(0,32-t*138),Vector2(48+96*t,12+25*t),turn*3+i,5.2,k,t*t,16,WHITE if i%2 else tone,alpha*sin(PI*t))
 		10:
 			for i in 8:
 				var dir = Vector2.RIGHT.rotated(i*TAU/8+0.2)
-				var late = clampf((s.age+3-i*0.5)/2.0,0,1)
-				streak(c,q-dir*140,q-dir*140+dir*280*late,19 if i%2==0 else 9,tone if i%2==0 else WHITE,alpha)
-				c.hero.paint(c,q+dir*(64+s.age*3)+Vector2(0,21),1 if dir.x<0 else -1,Color(1.1,0.4,1.6,0.6*alpha))
+				var age = s.age-i*2
+				if age<0: continue
+				pass_cut(c,q-dir*140,q+dir*140,age,24,16 if i%2==0 else 8,tone if i%2==0 else WHITE,alpha)
+				c.hero.paint(c,q+dir*(126-102*smoothstep(0,11,age))+Vector2(0,21),1 if dir.x<0 else -1,Color(1.1,0.4,1.6,0.5*alpha*surge(age,19.0)))
 		11:
-			for i in 9: streak(c,q+Vector2(-190,(i-4)*13)*Vector2(s.face,1),q+Vector2((150-absi(i-4)*16)*s.face,(i-4)*8),13-absi(i-4)*2,WHITE if i%3==0 else JADE,alpha)
-			for i in 4: arc(c,q+d*(i*27-30),Vector2((25+i*3)*s.face,62+i*7),-1.5,3.0,k,u*0.5,15-i*2,tone,alpha)
+			for i in 9: pass_cut(c,q+Vector2(-190,(i-4)*13)*Vector2(s.face,1),q+Vector2((150-absi(i-4)*16)*s.face,(i-4)*8),s.age+3-absi(i-4)*2,25,13-absi(i-4)*2,WHITE if i%3==0 else JADE,alpha)
+			for i in 4: arc(c,q+d*(i*22-60+u*165),Vector2((25+i*3)*s.face,62+i*7),-1.5,3.0,k,u*0.5,15-i*2,tone,alpha)
 		12:
-			streak(c,ground+Vector2(0,56),ground-Vector2(0,310),70,tone,alpha*0.65)
-			star(c,q,10,10,70*k,11,tone,alpha,turn)
-			for i in 9:
-				var x = q.x+(i-4)*17
-				streak(c,Vector2(x-10,-30),Vector2(x,f.cfg.floor-absi(i*23%40)),7,WHITE if i%3==0 else tone,alpha)
+			for i in 16:
+				var x = q.x+((i*43)%157-78)
+				var end = Vector2(x,ground.y-(i%3)*5)
+				var age = s.age+6-i*2
+				pass_cut(c,end-Vector2(26*s.face,252),end,age,16,9,WHITE if i%3==0 else tone,alpha)
+				if age>=8 and age<22:
+					var v = (age-8)/14.0
+					arc(c,end,Vector2(23,6)*v,0,5.9,1,0,5,tone,alpha*(1-v))
+					glow(c,end,22,tone,alpha*(1-v)*0.54)
 		13:
-			var r = 96*(1-pow(1-minf(1,0.55+s.age*0.07),3))
+			var r = 96*(1-pow(maxf(0,1-(s.age+1)/17.0),3))
 			# Fire curls outward and turns to smoke from the rim in.
 			for i in 22:
 				var far = 0.35+0.65*absf(sin(i*1.9+0.4))
 				var puff = q+Vector2.RIGHT.rotated(i*2.4)*r*far*Vector2(1.1,0.85)-Vector2(0,s.age*far*1.3)
 				var heat = clampf(1.25-u*2.2-far*0.45,0,1)
 				var tint_ = Color("2b2430").lerp(EMBER,minf(1,heat*3)).lerp(GOLD,maxf(0,heat*1.6-0.6))
-				disc(c,puff,r*(0.2+0.16*absf(sin(i*3.7)))*(1-u*0.35),tint_,0.9*alpha)
-				if heat>0.3: disc(c,puff-Vector2(2,3),r*0.11,GOLD,alpha)
+				cloud(c,puff,Vector2.ONE*r*(0.62+0.42*absf(sin(i*3.7)))*(1+u),tint_,0.84*alpha)
+				if heat>0.3: flame(c,puff,r*heat*0.52,7,turn+i,alpha*heat)
 			disc(c,q,r*0.34*(1-u*3),WHITE,alpha)
 			for i in 9:
 				var dir = Vector2.RIGHT.rotated(i*2.4+0.5)
@@ -476,119 +531,224 @@ func body(c,f,s,alpha,k,u):
 			for i in 6:
 				var from = [Vector2(-130,-120),Vector2(130,-120),Vector2(-160,-10),Vector2(160,-10),Vector2(-80,60),Vector2(80,60)][i]
 				# Every arrow of the wheel comes home.
-				streak(c,q+from*(1.2-u),q+from*0.2*(1-u),11,tone if i%2 else WHITE,alpha)
+				var v = clampf((s.age+2-i*3)/18.0,0,1)
+				if v<=0 or v>=1: continue
+				var path = PackedVector2Array()
+				for j in 13:
+					var t = lerpf(maxf(0,v-0.54),v,j/12.0)
+					path.append(q+from.rotated(t*1.45)*(1-t))
+				ribbon(c,path,9,tone,WHITE,alpha)
+				disc(c,path[-1],2,WHITE,alpha)
 			for i in 3: loop(c,q,lerpf(30,92,k)-i*14,lerpf(24,70,k)-i*11,turn*2+i,WHITE if i==1 else tone,alpha,9)
 			star(c,q,8,26,88*k,9,tone,alpha*(1-u))
 		15:
 			for i in 3:
 				var y = (i-1)*15
-				streak(c,Vector2(q.x-340*s.face,q.y+y),Vector2(q.x+340*s.face,q.y+y),18 if i==1 else 6,WHITE if i==1 else tone,alpha if i==1 else alpha*(1-smoothstep(0.08,0.55,u)))
-			for i in 5: loop(c,q+d*(i*34-68),9,38-absi(i-2)*8,turn*4,tone,alpha,9)
+				pass_cut(c,q-d*280+Vector2(0,y),q+d*280+Vector2(0,y),s.age+3-i*5,22,17 if i==1 else 7,WHITE if i==1 else tone,alpha)
+			for i in 5: loop(c,q+d*(i*34-148+u*220),9,38-absi(i-2)*8,turn*4,tone,alpha,9)
 			star(c,q,8,12,74*k,10,tone,alpha)
-		116:
-			for i in 12:
-				var phase = fposmod(i*0.38+u*1.6,1)
-				var at = ground+Vector2(sin(i*2.3+turn-phase*4)*(32+phase*38),-phase*165*k)
-				cloud(c,at,Vector2(86,112),EMBER,alpha*sin(phase*PI)*0.9)
-			tornado(c,ground,212*k,23,90,turn*2.2,FIRE,GOLD,alpha)
-			for i in 13:
-				var h = (90+sin(turn*2+i*1.2)*31)*(1-u*0.7)
-				flame(c,ground+Vector2((i-6)*11,0),h*(1-absf(i-6)*0.069),12,turn*2+i*1.58,alpha)
-			glow(c,q,140,FIRE,0.55*alpha)
 		118:
 			# The lance, then the winter it carried.
-			streak(c,s.from-d*30,q+d*150,42*(1-u*0.5),tone,alpha)
-			streak(c,s.from,q+d*165,12,WHITE,alpha*(1-smoothstep(0.08,0.42,u)))
+			pass_cut(c,s.from-d*30,q+d*150,s.age+3,20,35,tone,alpha)
+			pass_cut(c,s.from,q+d*165,s.age+1,18,12,WHITE,alpha)
 			for i in 11:
 				var lean = (i-5)*11
-				shard(c,ground+Vector2((i-5)*15,2),(120-absi(i-5)*15)*clampf((s.age+3-absi(i-5)*1.35)/3.0,0,1),10,lean,tone.darkened(0.3),WHITE,alpha)
+				shard(c,ground+Vector2((i-5)*15,2),(120-absi(i-5)*15)*surge(s.age-2-absi(i-5)*2.1,36.0),10,lean,tone.darkened(0.3),WHITE,alpha)
 			for i in 6:
-				var dir = Vector2.RIGHT.rotated(i*TAU/6+PI/6)
-				streak(c,q,q+dir*94*k,9,WHITE,alpha)
-				for j in [-1,1]: streak(c,q+dir*48*k,q+dir*48*k+dir.rotated(j*0.8)*28,5,tone,alpha)
+				var dir = Vector2.RIGHT.rotated(i*TAU/6+PI/6+u*0.46)
+				var age = s.age-7-i
+				pass_cut(c,q,q+dir*106,age,26,8,WHITE,alpha)
+				for j in [-1,1]: pass_cut(c,q+dir*48,q+dir*48+dir.rotated(j*0.8)*38,age-5,18,5,tone,alpha)
+				var t = clampf((age-12)/22.0,0,1)
+				var p = q+dir*(48+82*t)+Vector2(0,82*t*t-30*t)
+				streak(c,p,p-dir.rotated(t*3)*12,5,WHITE,alpha*sin(t*PI))
 		120:
 			var live = s.age/4
-			jag(c,Vector2(q.x+14,-10),ground,17,15*(1-u)+2,tone,alpha,live)
+			var flash = maxf(0,1-(s.age%12)/10.0)*(1-smoothstep(20,36,s.age))
+			jag(c,Vector2(q.x+14,-10),ground,17,12*flash+2,tone,alpha*(0.26+0.74*flash),live)
 			for side in [-1,1]:
 				jag(c,Vector2(q.x+side*74,-10),ground+Vector2(side*(56+live%3*9),0),10,4*(1-u)+1,tone,alpha*(1-smoothstep(0.15,0.64,u)),live+side)
 				jag(c,q-Vector2(0,60),q+Vector2(side*104,-12+side*20),8,3,tone,alpha*(1-smoothstep(0.08,0.50,u)),live+3)
-				jag(c,ground,ground+Vector2(side*150,-5),7,4,WHITE,alpha,live+5)
-			star(c,ground-Vector2(0,6),12,6,92*k,13,tone,alpha*(1-u),turn)
+				jag(c,ground,ground+Vector2(side*150*k,-5),7,4,WHITE,alpha*surge(s.age-2,29.0),live+5)
+			shock(c,ground,s.age-3,158,tone,alpha)
+			star(c,ground-Vector2(0,6),12,6,92*k,13,tone,alpha*flash,turn)
 			glow(c,ground-Vector2(0,70),170,tone,0.6*alpha)
 		122:
 			for i in 22:
-				var phase = fposmod(u*1.25+i*0.37,1)
-				var at = ground+Vector2(sin(i*2.4+phase*0.64)*78*k,-phase*(74+i%4*13))
+				var phase = (s.age+2-i%13)/float(32+i%6*3)
+				if phase<0 or phase>=1: continue
+				var at = ground+Vector2(sin(i*2.4+phase*0.94)*(28+67*phase)*k,-phase*(74+i%4*13))
 				var fade = alpha*sin(phase*PI)
 				cloud(c,at,Vector2(84,82)*(0.72+phase*0.53),tone.darkened(0.66),fade)
 				cloud(c,at-Vector2(4,7),Vector2(65,66),tone,fade*0.65)
-				c.draw_arc(at,2+phase*6,phase*6,phase*6+4.6,16,Color(tone.lightened(0.5),fade),1)
-			c.Glyph.paint(c,"venom",q-Vector2(0,66+s.age*0.8),Color(tone.lightened(0.3),alpha),5)
+				var pop = smoothstep(0.62,0.84,phase)
+				c.draw_arc(at,2+phase*6+pop*8,phase*6,phase*6+4.6,16,Color(tone.lightened(0.5),fade*(1-pop)),1)
+				if pop>0: star(c,at,5,4,22*pop,4,tone,fade*pop)
+			c.Glyph.paint(c,"venom",q-Vector2(0,36+54*k+u*12),Color(tone.lightened(0.3),alpha*surge(s.age,57.0)),5)
 			glow(c,q,120,tone,0.4*alpha)
 		125:
 			# A pillar of judgement with a blade of light inside.
-			for i in 5: streak(c,ground+Vector2((i-2)*13,70),Vector2(q.x+(i-2)*19,-110),(66 if i==2 else 13)*(1-u*0.6),GOLD,alpha)
-			for i in 2: loop(c,ground-Vector2(0,4),92+i*28,16+i*5,turn*(2-i*4),WHITE if i else tone,alpha,10)
-			c.draw_arc(q-Vector2(0,66),36,0,TAU,48,Color(WHITE,alpha),4)
-			c.draw_arc(q-Vector2(0,66),44,0,TAU,48,Color(tone,alpha),2)
+			for i in 5:
+				pass_cut(c,Vector2(q.x+(i-2)*19,-110),ground+Vector2((i-2)*13,36),s.age+3-absi(i-2)*3,36,60 if i==2 else 13,GOLD,alpha)
+			shock(c,ground,s.age-6,136,GOLD,alpha)
+			for i in 2: arc(c,q-Vector2(0,36+30*k),Vector2.ONE*(36+8*i)*k,turn*(1 if i else -1),TAU,k,u*u,5,GOLD if i else WHITE,alpha)
 			for i in 4:
 				var dir = Vector2.RIGHT.rotated(i*TAU/4)
 				streak(c,q-Vector2(0,30)-dir*6,q-Vector2(0,30)+dir*(122 if i%2==0 else 92)*k,21,WHITE,alpha)
 			for i in 9:
-				var at = Vector2(q.x+sin(i*2.7)*110,30+(i*31+s.age*2)%190)
+				var at = Vector2(q.x+sin(i*2.7)*110,220-fposmod(i*13+s.age*2.8,184))
 				streak(c,at-Vector2(6,4),at+Vector2(6,3+sin(s.age*0.2+i)*4),5,WHITE,alpha)
 			glow(c,q,180,tone,0.6*alpha)
-		126:
-			# A wall of water rolls through and breaks over the boss.
-			var x = lerpf(s.from.x,q.x+30*s.face,1-0.45*pow(maxf(0,1-s.age/14.0),2))
-			var h = 119*k*(1-0.68*smoothstep(0.21,0.8,u))
-			for i in 9:
-				var path = PackedVector2Array()
-				var offset = i*5.0+sin(turn+i*1.8)*3
-				var crest = Vector2(x+(14-offset)*s.face,f.cfg.floor-h+offset)
-				for j in 33:
-					var t = j/32.0
-					var pt = Vector2(x-(174+offset)*s.face,f.cfg.floor).bezier_interpolate(crest+Vector2(-48*s.face,h),crest+Vector2(-86*s.face,-24),crest,t)
-					path.append(pt+Vector2(0,sin(t*12+turn+i)*3))
-				if i==0:
-					for j in 32:
-						var a = path[j]
-						var b = path[j+1]
-						var foam = Color(tone,alpha*0.82)
-						var base = Color(tone.darkened(0.68),alpha*0.55)
-						c.draw_primitive(PackedVector2Array([a,b,Vector2(b.x-28*s.face,f.cfg.floor),Vector2(a.x-28*s.face,f.cfg.floor)]),PackedColorArray([foam,foam,base,base]),PackedVector2Array())
-				for j in range(1,17):
-					var a = j/16.0*(3.1+u*2.7)
-					path.append(crest+Vector2(s.face*sin(a)*33,(1-cos(a))*h*0.22))
-				ribbon(c,path,19,tone.darkened(0.44),tone.lightened(0.55),alpha*0.83)
-				if i%3==0: c.draw_polyline(path.slice(13+i,45),Color(WHITE,alpha*0.88),1)
-				cloud(c,crest,Vector2(88,44),WHITE,alpha*0.48)
-			for i in 34:
-				var phase = fposmod(i*0.39+u*1.7,1)
-				var at = Vector2(x+(sin(i*2.7)*48+phase*40)*s.face,f.cfg.floor-h+phase*phase*74-54*phase+i%5*5)
-				streak(c,at,at+Vector2(s.face*4,phase*14-6),3+i%3,WHITE,alpha*sin(phase*PI))
-			for i in 3: streak(c,Vector2(x-170*s.face,f.cfg.floor-7-i*12),Vector2(x+70*s.face,f.cfg.floor-4-i*16),8-i*2,WHITE if i==1 else tone,alpha)
 		127:
-			tornado(c,ground,190*k,36,118,turn*3.2,tone,WHITE,alpha)
+			var lift = smoothstep(17,54,s.age)
+			tornado(c,ground-Vector2(0,lift*144),k*(172-116*lift),34+lift*60,106+lift*28,turn*2.8,tone,WHITE,alpha)
 			for i in 18:
 				var lap = turn*2.4+i*2.4
-				var h = (i*37+s.age*4)%180
+				var h = (s.age-i%9)*4.6
+				if h<0: continue
 				var at = ground+Vector2(cos(lap)*(34+h*0.45),-h)
 				streak(c,at-Vector2(7,3),at+Vector2(7,-3).rotated(lap),5,LIME if i%3 else WHITE,alpha)
-			for side in [-1,1]: arc(c,q,Vector2(128*side,74),-1.2,3.2,k,u*0.4,17,tone,alpha,0.3*side)
+			for side in [-1,1]: arc(c,q-Vector2(0,lift*144),Vector2(128*side,74)*k,-1.2,3.2,k,u*u,17,tone,alpha,0.3*side)
+
+func flash_cut(c,s,t,alpha):
+	var dir = Vector2(s.face,0)
+	var at = Vector2(s.p.x,s.from.y-7)
+	var lead = 1-pow(maxf(0,1-(t+2)/10.0),3)
+	var tail = smoothstep(5,28,t)
+	var tip = at+dir*lerpf(-150,260,lead)
+	var root = at+dir*lerpf(-225,232,tail)
+	var power = alpha*(1-smoothstep(6,28,t))
+	streak(c,root,tip,(17+4*s.level)*power,s.c,power)
+	glow(c,tip,44,s.c,power*0.8)
+	for i in 1+s.level*2:
+		var age = t-3-i*3
+		if age<0 or age>18: continue
+		var forward = dir.rotated([0.21,-0.38,0.49,-0.16,0.09,-0.53,0.36][i])
+		var center = at+Vector2(0,sin(i*4.6)*10)
+		var reach = 146+i%3*31
+		var head = 1-pow(maxf(0,1-age/9.0),2)
+		var end = center+forward*reach*(2*head-1)
+		var start = center+forward*reach*(2*smoothstep(4,18,age)-1)
+		var fade = alpha*(1-smoothstep(5,18,age))
+		streak(c,start,end,9-i%3*2,s.c,fade)
+		streak(c,end-forward.orthogonal()*10,end+forward.orthogonal()*10,4,WHITE,fade)
+	for i in 24:
+		var age = t-i%8-4
+		if age<0: continue
+		var v = dir.rotated(sin(i*4.7)*1.18)*(2+i%6)
+		var point = at+v*age+Vector2(0,0.078*age*age)
+		if point.y>at.y+28: continue
+		streak(c,point-v*2,point,3,s.c,alpha*(1-smoothstep(8,30,age)))
+
+func fire_spiral(c,s,t,alpha,floor_y):
+	var base = Vector2(s.p.x,floor_y)
+	var rise = 1-pow(maxf(0,1-(t+2)/24.0),2)
+	var lift = smoothstep(24,62,t)
+	var fade = alpha*(1-smoothstep(31,63,t))
+	for i in 12:
+		var age = t-i*1.25
+		if age<0: continue
+		var v = clampf(age/45.0,0,1)
+		var at = base+Vector2((23+44*v)*sin(i*4.1+v*6),-190*v)
+		cloud(c,at,Vector2(60,84)*(0.6+v),EMBER,fade*sin(v*PI)*0.85)
+	for i in 4:
+		var path = PackedVector2Array()
+		var height = maxf(0,rise-0.052*i)
+		if height<=lift: continue
+		for j in 57:
+			var h = lerpf(lift,height,j/56.0)
+			var angle = t*0.25+i*PI/2-h*9.6+0.25*sin(8*h+i*2+t*0.14)
+			var radius = (24+45*h+13*sin(h*5.1+t*0.12))*(1+lift*0.62)
+			path.append(base+Vector2(radius*cos(angle)+s.face*h*h*24,-h*180+sin(angle)*radius*0.22))
+		ribbon(c,path,(19+i%2*9)*(1-lift),EMBER,FIRE,fade)
+		ribbon(c,path.slice(5,52),7,FIRE,Color("fff2b1"),fade)
+	for i in 11:
+		var v = (t-absf(i-5)*0.9+2)/32.0
+		if v<=0 or v>=1: continue
+		var h = (78+sin(i*2.1)*26)*sin(v*PI)
+		flame(c,base+Vector2((i-5)*(8+v*6),0),h,11,t*0.23+i,alpha)
+	for i in 36:
+		var v = (t-i%19)/float(30+i%5*5)
+		if v<0 or v>=1: continue
+		var angle = i*2.4+7*v
+		var r = 26+v*(38+i%6*7)
+		var p = base+Vector2(cos(angle)*r+s.face*v*v*36,-v*(126+i%7*16))
+		streak(c,p,p+Vector2(-sin(angle)*9,-8),3+i%3,GOLD,alpha*sin(v*PI))
+	glow(c,base-Vector2(0,63*rise+102*lift),116,FIRE,0.56*fade)
+
+func breaker(c,s,t,alpha,floor_y):
+	var side = signf(s.p.x-s.from.x)
+	if side==0: side = s.face
+	var rise = 1-pow(maxf(0,1-(t+4)/21.0),2)
+	var curl = smoothstep(5,24,t)
+	var crash = smoothstep(18,33,t)
+	var fade = alpha*(1-smoothstep(25,43,t))
+	var height = 126*rise*(1-crash*0.95)
+	var x = s.p.x+side*(-43+51*rise+43*curl+31*crash)
+	var crest = Vector2(x,floor_y-height)
+	var forward = Vector2(side,0)
+	var start = Vector2(s.from.x-36*side+side*crash*94,floor_y)
+	if fade>0:
+		for i in 6:
+			var path = PackedVector2Array()
+			var top = crest+Vector2(-3*side,height*0.052)*i
+			var foam = Color(s.c,0.67*fade)
+			var deep = Color(s.c.darkened(0.64),0.26*fade)
+			for j in 37:
+				var v = j/36.0
+				var p = start.bezier_interpolate(start+forward*98,top-forward*(42+24*curl),top,v)
+				p.y += sin(9*v+i*0.67-t*0.21)*sin(v*PI)*6*rise
+				if not i and j:
+					var last = path[-1]
+					c.draw_primitive(PackedVector2Array([last,p,Vector2(p.x,floor_y),Vector2(last.x,floor_y)]),PackedColorArray([foam,foam,deep,deep]),PackedVector2Array())
+				path.append(p)
+			for j in range(1,23):
+				var angle = j/22.0*(0.38+curl*3.95)
+				var r = (33-i*2)*(1-crash*0.91)
+				path.append(top+Vector2(side*sin(angle),1-cos(angle))*r)
+			ribbon(c,path,15-i,s.c.darkened(0.24),s.c.lightened(0.64),fade)
+			var first = int(fposmod(t*1.7+i*12,46))
+			ribbon(c,path.slice(first,first+13),4,s.c,WHITE,fade)
+			cloud(c,path[-1],Vector2(48,34),WHITE,fade*0.82)
+		glow(c,crest,70,s.c,0.4*fade)
+	for i in 44:
+		var birth = 7+i%22
+		var age = t-birth
+		if age<0: continue
+		var impact = smoothstep(18,33,birth)
+		var lift = 1-pow(maxf(0,1-(birth+4)/21.0),2)
+		var p = Vector2(s.p.x+side*(-43+51*lift+43*smoothstep(5,24,birth)+31*impact+sin(i*3.8)*20),floor_y-126*lift*(1-0.95*impact)+4)
+		var v = Vector2(side*(1+sin(i*7.3)*3.5),-1-i%5*0.63-impact*2)
+		p += v*age+Vector2(0,0.21*age*age)
+		if p.y>=floor_y: continue
+		streak(c,p-(v+Vector2(0,0.42*age))*1.8,p,3+i%3,WHITE if i%3 else s.c,alpha*(1-smoothstep(16,30,age)))
+	for i in 4:
+		var v = (t-22-i*4)/26.0
+		if v<0 or v>=1: continue
+		var p = Vector2(s.p.x+side*(72+v*39),floor_y-2)
+		var width = 18+145*(1-pow(1-v,3))
+		arc(c,p,Vector2(width,5+9*v),i*1.4,5.9,1,0,9,s.c,alpha*sin(PI*v))
+		cloud(c,p,Vector2(width*1.6,44*(1-v)),s.c,alpha*(1-v)*0.8)
 
 # Blows before the last one: quick, but still of the same family.
 func small(c,s,q,d,alpha):
 	var turn = s.n*1.1
+	var t = s.age/14.0
 	match s.id:
+		12,18,21,29,35:
+			pass_cut(c,q-Vector2(12*s.face,120),q+Vector2(0,30),s.age+2,15,10,s.c,alpha)
+		14,17,20,23,28,31:
+			arc(c,q,Vector2(68*s.face,34),turn,4.6,minf(1,0.3+t*2),t*t,14,s.c,alpha,0.4*sin(turn))
+		24,30:
+			pass_cut(c,q-d*88,q+d*46,s.age+2,15,10,s.c,alpha)
 		3: arc(c,q,Vector2(80*s.face,48),-2.4 if s.n%2 else 2.1,4.0 if s.n%2 else -4.0,1,s.age/20.0,19,s.c,alpha,(s.n%3-1)*0.35)
 		8,9:
 			var dir = Vector2.RIGHT.rotated(turn*2.2)
-			streak(c,q-dir*82,q+dir*82,13,s.c,alpha)
+			pass_cut(c,q-dir*82,q+dir*82,s.age+2,15,13,s.c,alpha)
 		5:
 			star(c,q,7,10,54,11,s.c,alpha,turn)
 			c.draw_arc(q,20+s.age*4,0,TAU,36,Color(WHITE,alpha),2)
 		15:
-			streak(c,q-d*170,q+d*190,13,s.c,alpha)
+			pass_cut(c,q-d*170,q+d*190,s.age+2,15,13,s.c,alpha)
 			c.draw_arc(q,12+s.age*3,0,TAU,30,Color(WHITE,alpha),3)
-		_: star(c,q,8,10,58,11,s.c,alpha,turn)
+		_: star(c,q,8,8+24*t,32+54*t,11,s.c,alpha,turn)

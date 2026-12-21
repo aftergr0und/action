@@ -799,6 +799,18 @@ func endings():
 
 # Every weapon move and boss beat owns a drawn effect, and particles stay under their cap.
 func effects_cover():
+	var art = preload("res://skill_fx.gd").new()
+	var ids = range(Loadout.TYPES.size()*4)
+	for kind in Loadout.Profile.E.kinds.values(): ids.append(int(kind.art))
+	var frozen = {"freeze":12}
+	for id in ids:
+		check(art.STAY.has(id),"skill lifetime "+str(id))
+		if not art.STAY.has(id): continue
+		art.blows.append({"id":id,"age":0,"last":true})
+		art.step(frozen)
+		check(art.blows[0].age==1 and frozen.freeze==12,"visual time in hit-stop "+str(id))
+		for i in art.STAY[id]-1: art.step(frozen)
+		check(art.blows.is_empty(),"trail finished "+str(id))
 	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")+FileAccess.get_file_as_string("res://serin_fx.gd")+FileAccess.get_file_as_string("res://karsha_fx.gd")+FileAccess.get_file_as_string("res://marionetta_fx.gd")
 	for slot in range(4,Loadout.TYPES.size()): source += FileAccess.get_file_as_string("res://%s_fx.gd" % preload("res://profile.gd").G.weapons.keys()[slot])
 	for slot in Loadout.TYPES.size():

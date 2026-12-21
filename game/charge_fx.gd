@@ -10,18 +10,29 @@ const EMBER = Color("b5552e")
 const INK = Color("181d30")
 const STONE = Color("8a7f86")
 
-# A forked arc of current that jumps to a new path every other tick.
+# Attenuate bends at both contacts so moving arcs stay anchored.
 static func bolt(c,a,b,wild,width,tint,alpha,t):
 	if alpha<=0.02: return
-	var points = PackedVector2Array([a])
+	var distance = a.distance_to(b)
+	if distance<1: return
+	if distance<40:
+		c.art.streak(c,a,b,width*2.2,tint,alpha)
+		return
+	var path = PackedVector2Array([a])
 	var side = (b-a).normalized().orthogonal()
-	var n = maxi(3,int(a.distance_to(b)/9))
+	var n = clampi(ceili(distance/10),6,22)
+	var phase = t*0.33+a.x*0.03
 	for i in range(1,n):
-		points.append(a.lerp(b,float(i)/n)+side*wild*sin(i*2.9+int(t/2.0)*4.7+a.x*0.1))
-	points.append(b)
-	c.draw_polyline(points,Color(tint,alpha*0.35),width*2.6)
-	c.draw_polyline(points,Color(tint,alpha),width)
-	c.draw_polyline(points,Color(WHITE,alpha),maxf(1,width*0.4))
+		var u = float(i)/n
+		var bend = sin(i*1.41+phase)+0.48*sin(i*3.67-phase*1.2)
+		var point = a.lerp(b,u)+side*bend*wild*sin(PI*u)*0.74
+		path.append(point)
+		if width>=3 and i==n/2:
+			c.art.streak(c,point,point+(b-a)*0.18+side*signf(bend)*wild*1.6,3,tint,alpha*0.72)
+	path.append(b)
+	c.art.ribbon(c,path,width*2.2,tint,WHITE,alpha)
+	c.draw_polyline(path,Color(tint,alpha*0.86),maxf(1,width*0.56))
+	c.draw_polyline(path,Color(WHITE,alpha*0.88),1)
 
 # Square sparks and a small ring where a light jab lands.
 static func tap(x,c,s,at,go,out,fade,first):
@@ -197,32 +208,39 @@ static func climax(a,c,s,q,ground,alpha,k,u):
 	match int(s.id)%4:
 		0:
 			for i in 3: a.arc(c,q,Vector2(60+i*34,52+i*28)*k,s.age*0.2*(1-i%2*2)+i,4.8,k,u*0.5,16-i*3,[WHITE,VOLT,DEEP][i],alpha)
-			for i in 12:
-				var dir = Vector2.RIGHT.rotated(i*TAU/12)
-				bolt(c,q+dir*24,q+dir*(120+i%3*26)*k,11,4,VOLT if i%2 else WHITE,alpha,s.age+i*5)
+			for i in 9:
+				var dir = Vector2.RIGHT.rotated(i*TAU/9+0.14)
+				bolt(c,q+dir*24,q+dir*(120+i%3*26)*k,11,4,VOLT if i%3 else PALE,alpha*(1-smoothstep(0.12,0.62,u)),s.age+i*5)
 			for i in 3:
-				var at = q+Vector2((i-1)*30,-78)
-				c.draw_rect(Rect2(at-Vector2(11,16),Vector2(22,32)),Color(INK,alpha))
-				c.draw_rect(Rect2(at+Vector2(-8,13-26*k),Vector2(16,26*k)),Color(VOLT,alpha))
+				var v = smoothstep(8+i*3,34+i*3,s.age)
+				var at = q+Vector2((i-1)*34,-84*k)*(1-v)
+				var r = Vector2(5,10)*k
+				a.cloud(c,at,Vector2(31,40),DEEP,alpha)
+				a.arc(c,at,r,s.age*0.11+i,5.9,1,0,4,VOLT,alpha)
+				a.streak(c,at-Vector2(0,10),at+Vector2(0,10),6,VOLT,alpha)
 		1:
 			for i in 7:
 				var dir = go.rotated((i-3)*0.2)
-				a.streak(c,q-dir*46,q+dir*(210-absi(i-3)*22)*k,(30-absi(i-3)*6)*(1-u*0.7),[VOLT,WHITE,DEEP][i%3],alpha)
-				bolt(c,q,q+dir*(230-absi(i-3)*20)*k,13,4,WHITE if i%2 else VOLT,alpha,s.age+i*7)
-			for i in 3: a.arc(c,q+go*(34+i*40),Vector2(15+i*7,50+i*22)*k,-1.6,3.2,1,u*0.5,15-i*3,[WHITE,VOLT,HOT][i],alpha,0.0 if face>0 else PI)
+				a.pass_cut(c,q-dir*46,q+dir*(210-absi(i-3)*22),s.age+3-absi(i-3)*2,28,22-absi(i-3)*5,[VOLT,WHITE,DEEP][i%3],alpha)
+				bolt(c,q+dir*26,q+dir*(230-absi(i-3)*20)*k,10,3,VOLT if i%2 else PALE,alpha*(1-smoothstep(0.1,0.55,u)),s.age+i*7)
+			for i in 3:
+				var t = (s.age+3-i*6)/32.0
+				if t<=0 or t>=1: continue
+				a.arc(c,q+go*(16+202*t),Vector2(15+i*7,50+i*22)*k,-1.6,3.2,1,t*0.5,15-i*3,[WHITE,VOLT,HOT][i],alpha*sin(t*PI),0.0 if face>0 else PI)
 		2:
 			for i in 10:
 				var dir = Vector2.RIGHT.rotated(i*TAU/10+0.2)
-				bolt(c,q+dir*(170-90*k),q+dir*12,12,4,VOLT if i%2 else WHITE,alpha,s.age+i*4)
-			for i in 3: a.arc(c,q,Vector2(112-i*30,96-i*26)*(1.25-k*0.5),-s.age*0.25+i*2,3.9,k,u*0.5,15-i*3,[DEEP,VOLT,WHITE][i],alpha)
-			a.cloud(c,q,Vector2.ONE*52*k,WHITE,alpha*0.8)
+				bolt(c,q+dir*(174-138*smoothstep(0,0.68,u)),q+dir*12,12,4,VOLT if i%2 else WHITE,alpha,s.age+i*4)
+			for i in 3: a.arc(c,q,Vector2(112-i*30,96-i*26)*(1.36-1.2*smoothstep(0,0.76,u)),-s.age*0.25+i*2,3.9,k,u*0.5,15-i*3,[DEEP,VOLT,WHITE][i],alpha)
+			a.cloud(c,q,Vector2.ONE*(26+63*a.surge(s.age-17,24.0)),WHITE,alpha*0.8)
 		3:
-			a.streak(c,ground-Vector2(0,250),ground+Vector2(0,8),74*(1-u*0.7),HOT,alpha)
-			a.streak(c,ground-Vector2(0,250),ground+Vector2(0,8),30*(1-u*0.7),WHITE,alpha)
+			a.pass_cut(c,ground+Vector2(0,8),ground-Vector2(0,250),s.age+5,33,54,HOT,alpha)
+			a.shock(c,ground,s.age,191,HOT,alpha)
+			a.streak(c,ground-Vector2(0,250),ground+Vector2(0,8),17*(1-u*0.85),WHITE,alpha)
 			for i in 11:
 				var x = (i-5)*25
-				a.shard(c,ground+Vector2(x,4),(124-absi(i-5)*15)*clampf((s.age+5-absi(i-5)*0.7)/3.0,0,1),13,x*0.24,EMBER.darkened(0.5),HOT if i%2 else VOLT,alpha)
+				a.shard(c,ground+Vector2(x,4),(124-absi(i-5)*15)*a.surge(s.age+2-absi(i-5)*2.9,32.0),13,x*0.24,EMBER.darkened(0.5),HOT if i%2 else VOLT,alpha)
 			for i in 8:
 				var dir = Vector2.LEFT.rotated(PI*i/7.0)
-				bolt(c,ground+dir*20,ground+dir*190*k,14,4,VOLT if i%2 else WHITE,alpha,s.age+i*6)
+				bolt(c,ground+dir*(20+145*u),ground+dir*190*k,14,4,VOLT if i%2 else WHITE,alpha,s.age+i*6)
 			for i in 3: a.loop(c,ground,(84+i*54)*k,13+i*5,s.age*0.05+i,WHITE if i==1 else HOT,alpha,11-i*2)
