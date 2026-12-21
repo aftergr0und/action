@@ -1,6 +1,7 @@
 extends "res://action_weapon.gd"
 const FX = preload("res://charge_fx.gd")
 const READY = [15,8,3,19,0,16,24,14,0,-13,0]
+const BRACE = [11,-5,-14,22,0,14,29,17,0,-15,0]
 const PAIRS = {
 	"e1":[[15,4,1,19,0,11,24,12,0,-13,0],[14,10,3,19,0,28,29,15,0,-13,0]],
 	"e2":[[15,3,-4,21,0,19,25,12,0,-13,0],[14,12,27,29,0,6,21,15,0,-13,0]],
@@ -205,10 +206,13 @@ func pose(f,guarding,moving):
 	if not move:
 		var p = Motion.idle(f,guarding,moving,READY,"charge")
 		if charging and p:
-			p = p.duplicate()
-			p[2] -= 2+level*2
-			p[3] += level
-			p[6] += level
+			# Pressure can pause at a cell limit or accelerate during surge.
+			var load_ = sqrt(clampf(progress/config.charge[-1],0,1))
+			var brace = Motion.P.mix_pose(READY,BRACE,load_)
+			if moving:
+				for j in range(7,11): brace[j] = p[j]
+			brace[3] += load_*sin(f.time*0.35)
+			return brace
 		return p
 	if move=="volley" and age>stats.wind and age<stats.wind+stats.active:
 		var p = PAIRS[move][1].duplicate()
@@ -217,7 +221,20 @@ func pose(f,guarding,moving):
 		p[2] = roundi(lerpf(p[2],6,smoothstep(0.35,0.95,beat)))
 		p[5] = 5
 		return p
-	return Motion.act(self,READY,PAIRS[move],move=="crater")
+	if move in ["piston","cannon","nova","reactor_blast","crater","jet","bodyblow","hammerfall"]:
+		var stage = ["piston","cannon","nova","reactor_blast"].find(move)
+		var base = READY
+		if stage>=0 and age<=stats.wind:
+			base = Motion.P.mix_pose(READY,BRACE,sqrt(config.charge[stage]/config.charge[-1]))
+		var p = Motion.act(self,base,PAIRS[move],move=="crater",2)
+		var k = age-stats.wind
+		if k>0:
+			var shock = sin(PI*clampf(k/5.0,0,1))
+			p[0] -= 2*shock
+			p[1] += 2*shock
+			p[10] += 4*shock
+		return p
+	return Motion.act(self,READY,PAIRS[move])
 
 func spin_angle(f):
 	return TAU*(f.time%12)/12.0 if move=="crater" and not f.grounded else 0.0

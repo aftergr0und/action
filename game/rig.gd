@@ -339,7 +339,7 @@ func attack_motion(w,go):
 		var cycle = w.stats.active/float(w.stats.get("hits",1))
 		released = k>0 and k<=w.stats.active+w.stats.end*0.6
 		if k<=w.stats.active and w.stats.get("hits",1)>1:
-			released = released and fposmod(k-1,cycle)<cycle*0.7
+			released = released and fposmod(k-1,cycle)<minf(cycle-1,cycle*0.7)
 	if kind=="sickle":
 		orbit = sin(PI*clampf((k+3.0)/(w.stats.active+7),0,1))
 	sway += Vector2(-minf(8,go[0]*0.5),-3*sin(PI*clampf((k+2.0)/9,0,1)))

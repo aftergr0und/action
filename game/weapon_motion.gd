@@ -79,7 +79,7 @@ static func pose(w,f,guarding,moving):
 				return [12,14,-7,14,152,3,15,14,1,-14,4]
 			return lift_pose(w,f,LIFT)
 		var target = SHOTS.sky if w.airborne else SHOTS.pierce
-		return run_under(w,f,P.mix_pose(base,target,0.35+0.65*w.drawn(f)))
+		return run_under(w,f,P.mix_pose(base,target,0.22+0.78*smoothstep(0,0.92,w.drawn(f))))
 	if not w.move:
 		if f.grounded and f.guard<0 and not guarding and not f.drink_until and f.time-f.roll_at>=f.cfg.roll and f.time-f.landing>=6:
 			return P.walk(f.time,moving,base,id)
@@ -90,18 +90,34 @@ static func pose(w,f,guarding,moving):
 	var pair
 	if id=="bow":
 		var drawn = SHOTS[w.move]
+		if w.move=="kick":
+			return P.swing(base,[13,6,12,20,-24,3,19,4,8,-9,0],drawn,w.age,s.wind,s.active,s.end,0,false,[16,-7,7,35,-88,-6,27,7,13,-12,6])
 		if age<=0:
-			return run_under(w,f,P.mix_pose(base,drawn,smoothstep(0,1,(w.age+1.0)/(s.wind+1.0))))
-		# A loose string snaps back before the archer lowers the bow.
-		var beat = fposmod(age-1,s.active/float(s.get("hits",1)))
-		var kick = 1.0-smoothstep(0,4,beat) if age<=s.active else 0.0
+			var load_ = (w.age+1.0)/(s.wind+1.0)
+			var aim = P.chain(base,drawn,smoothstep(0,0.6,load_),smoothstep(0,0.8,load_),smoothstep(0,1,load_))
+			aim[2] += 3*sin(PI*load_)
+			aim[5] += 7*sin(PI*load_)
+			aim[0] -= 2*sin(PI*load_)
+			return run_under(w,f,aim)
+		# The string hand clears the cheek before the bow arm gives.
+		var cycle = s.active/float(s.get("hits",1))
+		var beat = fposmod(minf(age,s.active)-1,cycle)
+		var snap = 1.0-smoothstep(0,minf(4,cycle-1) if s.get("hits",1)>1 else 4,beat)
+		var recoil = 1.0-smoothstep(0,minf(5,cycle-1),beat)
 		var release = drawn.duplicate()
-		release[1] -= 4*kick
-		release[2] -= 3*kick
-		release[4] -= 9*kick
-		release[5] -= 7*kick
-		release[6] += 3*kick
-		return run_under(w,f,P.mix_pose(release,base,smoothstep(s.active,s.active+s.end,age)))
+		release[1] -= 3*recoil
+		release[2] -= 2*recoil
+		release[4] -= 6*recoil
+		release[5] -= 8*snap
+		release[6] += 3*snap
+		if not f.grounded:
+			release[8] += 4*sin(PI*t)
+			release[9] -= 5*sin(PI*t)
+		var back = clampf((age-s.active)/maxf(1,s.end),0,1)
+		var p = P.chain(release,base,smoothstep(0,1,back),smoothstep(0,0.85,back),smoothstep(0.12,1,back))
+		p[3] -= 4*sin(PI*back)
+		p[5] += 6*sin(PI*back)
+		return run_under(w,f,p)
 	elif w.move in PAIRS:
 		pair = PAIRS[w.move]
 	else:

@@ -255,12 +255,15 @@ func pose(f,guarding,moving):
 		if idle:
 			if stance==1 and moving: idle[0] -= 4
 			for j in range(2,7): idle[j] = base[j]
-			if stance==2: idle[4] += 360.0*(f.time%26)/26
+			var a = TAU*(f.time%26)/26
+			if stance==2:
+				idle[4] += rad_to_deg(a)-12*sin(2*a)
+				idle[2] += 3*cos(a)
+				idle[3] += 3*sin(a)
 			elif moving:
-				var sway = sin(TAU*(f.time%26)/26)
-				idle[3] += sway
-				idle[6] += sway
-				if stance==1: idle[4] += 4*sway
+				idle[2] += 2*cos(a)
+				idle[3] += 2*sin(a)
+				idle[4] += 6*sin(a-0.5)
 		return idle
 	var keys = PAIRS[move]
 	var k = age-stats.wind
@@ -274,6 +277,12 @@ func pose(f,guarding,moving):
 	if move in ["heel","meteor"] and not f.grounded: return keys[0]
 	if move=="gyre" and k>0: return Motion.spin_pose(self,base,keys[1],3)
 	var last = stats.wind+stats.active
+	if move in ["t1","t2","t3","t4","low1","low2","low3","trip","fell","pole_pierce"] or move.begins_with("jab"):
+		var swing = Motion.act(self,base,keys)
+		var lift = sin(PI*clampf(age/maxf(1,stats.wind),0,1))
+		swing[8] += (6 if move in ["t4","fell"] else 2)*lift
+		swing[0] += 3*lift if stance==0 else 0
+		return swing
 	var p
 	if k<=0:
 		var x = age/maxf(1,stats.wind)
@@ -281,13 +290,30 @@ func pose(f,guarding,moving):
 		return Motion.P.beyond(base,keys[0],smoothstep(0,0.85,x))
 	if keys.size()==2:
 		p = Motion.P.beyond(keys[0],keys[1],minf(1,k/3.0))
-		if move in ["halo","ward"]: p[4] = -58+mini(k,int(stats.active))*(42 if move=="ward" else 48)
+		if move in ["halo","ward"]:
+			var turn = TAU*minf(1,k/float(stats.active))*(2 if move=="halo" else 2.5)
+			p[4] = -58+rad_to_deg(turn)-11*sin(2*turn)
+			p[2] += 3*cos(turn)
+			p[3] += 4*sin(turn)
+			p[1] += 3*cos(turn+0.4)
+			p[8] += 4*maxf(0,sin(turn))
+		elif move=="carousel":
+			var beat = TAU*stats.hits*minf(1,(k-1)/float(stats.active))
+			p = Motion.P.beyond(keys[0],keys[1],0.55+0.45*cos(beat))
+			p[8] += 6*sin(beat)
+		elif move=="perch":
+			p[1] += 3*sin(k*0.16)
+			p[3] += 2*cos(k*0.16)
 		elif move=="extend":
 			var beat = fposmod((k-1)*stats.hits/float(stats.active),1.0)
 			p = Motion.P.beyond(keys[1],keys[0],smoothstep(0.3,0.9,beat) if age<last else 0.0)
 	else:
 		p = Motion.P.beyond(keys[0],keys[1],[0.0,0.9,1.0][k] if k<3 else 1.0)
-		if k>2: p = Motion.P.beyond(p,keys[2],smoothstep(0,1,(k-2)/maxf(2,stats.active-2+stats.end*0.35)))
+		if k>2: p = Motion.P.beyond(p,keys[2],Motion.P.run(k-2,stats.active,stats.end))
+		if move in PLANTED:
+			var flick = sin(PI*clampf(k/float(stats.active),0,1))
+			p[8] += 5*flick
+			p[9] -= 9*flick
 	if age<=last: return p
 	var rest = p.duplicate()
 	rest[4] = base[4]+wrapf(p[4]-base[4],-180,180)
