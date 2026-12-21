@@ -9,7 +9,7 @@
  "ledges":[],
  "easy":{"damage":0.9},
  "hard":{"warning":0.92,"gap":0.88,"damage":0.95},
- "normal":{"warning":1,"damage":0.959,"gap":1},
+ "normal":{"warning":1,"damage":0.997,"gap":1},
  "acts":["제2막","커튼콜"],
  "patterns":[
   {"name":"기사의 큰 베기","phase":1,"weight":5,"gap":50,"favor":{"parry":1.5},"beats":["cleave"],"variants":[["cleave","cleave2"],["cleave","hand"]]},

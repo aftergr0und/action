@@ -7,7 +7,7 @@
  "ledges":[],
  "easy":{"damage":0.9},
  "hard":{"warning":0.9,"gap":0.87,"damage":0.881},
- "normal":{"warning":1,"damage":0.693,"gap":1},
+ "normal":{"warning":1,"damage":0.753,"gap":1},
  "acts":["폭풍을 부르는 포효","천둥의 왕"],
  "patterns":[
   {"name":"할퀴기","phase":1,"weight":5,"gap":44,"beats":["claw","claw2"],"variants":[["claw","claw2","bite"],["claw","tail"]]},
