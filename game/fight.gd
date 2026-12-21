@@ -372,6 +372,8 @@ func buffer(keys):
 	for action in ["light","heavy","skill"]:
 		if keys.has(action):
 			buffered = action if busy else ""
+			if busy and action!="skill" and keys.has("down") and weapon.config.get("id")=="staff":
+				buffered = "reverse_staff" if action=="heavy" else "switch_staff"
 			buffered_at = time
 	if busy or not buffered:
 		return keys
@@ -415,6 +417,7 @@ func step(keys := {}):
 	if keys.has("skill") and (arts or build and build.active!=0):
 		keys = keys.duplicate()
 		var pick = build.active if build else 0
+		if weapon.config.get("id")=="staff" and weapon.flowing(): pick = 0
 		if pick>=0 and time>=locked and guard<0 and not drink_until and not weapon.move and time-roll_at>=cfg.roll:
 			if arts: weapon.skill(self,pick)
 			elif not weapon.charging: cast.start(self)

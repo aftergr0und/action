@@ -7,6 +7,8 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Human = preload("res://pilot_human.gd")
 
+var switches := 0
+var usage := [0,0,0]
 var wounds := {}
 var runs_ := 1
 
@@ -28,7 +30,11 @@ func trial(slot,boss,level,sample,error):
 		var held = pilot.drive(a,slot)
 		var at = a.f.p
 		var then = a.f.time
+		var stance = a.f.weapon.stance if slot==7 else -1
 		a.advance_frame(held)
+		if slot==7 and then!=a.f.time and not a.f.boss.intro and not a.f.boss.roar:
+			usage[a.f.weapon.stance] += 1
+			if stance!=a.f.weapon.stance and not a.f.weapon.dancing: switches += 1
 		travel += at.distance_to(a.f.p)
 		# Hit stops and entrances are nobody's choice.
 		if a.f.time!=then and not a.f.boss.roar:
@@ -51,6 +57,8 @@ func _init():
 			if args.size()>2 and int(args[2])>=0 and int(args[2])!=level:
 				continue
 			for slot in (range(4) if args.size()<5 else [int(args[4])] if int(args[4])>=0 else range(Loadout.TYPES.size())):
+				switches = 0
+				usage.fill(0)
 				wounds.clear()
 				runs_ = runs
 				var sum = [0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]
@@ -59,5 +67,6 @@ func _init():
 					for k in row.size():
 						sum[k] += row[k]
 				print("%s | %s | %s | %d/%d | %.0fs | hit %.1f | parry %.1f | dodge %.1f | combo %.0f | left %.0f%% | %.0f px/s | still %.0f%%" % [Loadout.BOSS_NAMES[boss],Loadout.LEVEL_NAMES[level],Loadout.NAMES[slot],sum[0],runs,sum[1]/runs,sum[2]/runs,sum[3]/runs,sum[4]/runs,sum[5]/runs,100*sum[6]/runs,sum[7]/runs,100*sum[8]/runs]," | ",JSON.stringify(wounds.keys().reduce(func(d,k): d[k]=roundi(wounds[k]); return d,{})))
+				if slot==7: print("W1 ",switches," ",usage)
 	print("took %.0fs" % ((Time.get_ticks_msec()-started)/1000.0))
 	quit()

@@ -178,7 +178,8 @@ func combat():
 
 	for slot in range(1,L.TYPES.size()):
 		f = duel({"cooldown":0.7,"skill_lanterns":2},slot)
-		f.weapon.energy = int(f.weapon.config.capacity)
+		# Full staff flow replaces the equipped skill with the dance.
+		if slot!=7: f.weapon.energy = int(f.weapon.config.capacity)
 		f.step({"skill":true})
 		check(absi(f.weapon.ready_at-f.time-roundi(f.weapon.config.cooldown*0.7))<=1,"shorter cooldown %d" % slot)
 		check(f.boss.shots.filter(func(x): return x.has("own")).size()==2,"skill lanterns %d" % slot)

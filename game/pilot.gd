@@ -273,13 +273,14 @@ func drive(a,slot):
 				held.held = true
 			else: a.pending.light = true
 	if slot==7:
-		if f.time-f.perfect_at<w.config.after_parry: a.pending.light = true
-		elif not f.grounded: a.pending["light" if distance<40 else "heavy"] = true
-		elif level and unlocked and f.time>=w.ready_at and distance<(130 if f.build and f.build.active==2 else 60): a.pending.skill = true
-		elif level and distance<60:
-			held.erase(toward)
-			a.pending["heavy" if w.chain==2 or w.chain==0 and rng.randf()<0.5 else "light"] = true
-		elif distance>80 and distance<135 and rng.randf()<0.5: a.pending.heavy = true
+		if w.flowing() and distance<75: a.pending.skill = true
+		elif f.time-f.perfect_at<w.config.after_parry: a.pending.light = true
+		elif not f.grounded: a.pending.light = true
+		elif distance<65 and w.chain>=2:
+			held.down = true
+			a.pending.light = true
+		elif level and unlocked and f.time>=w.ready_at and distance<60 and w.accepts(f.build.active if f.build else 0): a.pending.skill = true
+		elif distance<65 or w.stance==2 and distance<80: a.pending.light = true
 	if slot==8 and level:
 		var n = w.cells()
 		# Spends at two cells when there is time for it, at three before the heat gets out of hand.

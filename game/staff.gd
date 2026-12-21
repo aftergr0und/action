@@ -1,13 +1,28 @@
 extends "res://action_weapon.gd"
 # The staff: both ends strike, and planted in the ground it carries kicks, a vault and a perch.
-# Whatever differs from the last three blows fills the flow.
 
 const FX = preload("res://staff_fx.gd")
-const READY = [18,4,11,25,-58,3,18,11,0,-10,0]
+const READY = [18,1,6,46,0,-5,46,11,0,-10,0]
+const REST = [READY,[13,9,13,17,42,3,22,11,0,-10,0],[18,4,14,26,-58,6,20,11,0,-10,0]]
 # Cocked, contact, then where the swing runs on to. Angles count one way through the whole turn.
 const PAIRS = {
+	"low1":[[15,-1,-4,23,-165,-8,22,11,0,-10,0],[12,10,18,12,17,8,15,11,0,-10,0],[13,7,10,16,145,6,19,11,0,-10,0]],
+	"low2":[[13,6,6,17,145,3,20,11,0,-10,0],[11,12,17,13,12,9,15,11,0,-10,0],[15,-2,1,22,-130,-6,19,11,0,-10,0]],
+	"low3":[[16,-4,-6,24,-188,-8,23,11,0,-10,0],[11,13,19,11,15,9,15,11,0,-10,0],[12,10,13,15,174,6,17,11,0,-10,0]],
+	"jab1":[[17,-3,0,25,10,-7,22,11,0,-10,0],[16,8,21,25,-1,11,25,11,0,-10,0]],
+	"jab2":[[17,-3,0,32,-12,-7,22,11,0,-10,0],[16,9,21,32,-8,11,32,11,0,-10,0]],
+	"jab3":[[17,-3,0,18,10,-7,22,11,0,-10,0],[16,10,21,18,6,11,18,11,0,-10,0]],
+	"jab4":[[17,-3,0,28,-12,-7,22,11,0,-10,0],[16,11,21,28,-4,11,28,11,0,-10,0]],
+	"jab5":[[17,-3,0,24,10,-7,22,11,0,-10,0],[13,12,21,24,0,11,24,11,0,-10,0]],
+	"pole_plunge":[[17,6,15,36,56,8,42,12,7,-7,11],[12,12,18,21,63,12,30,11,0,-10,0],[12,9,15,18,78,13,26,11,0,-10,0]],
+	"pole_pierce":[[18,0,8,30,-192,0,26,11,0,-10,0],[13,14,23,24,0,13,24,11,0,-10,0],[14,11,20,21,8,10,23,11,0,-10,0]],
+	"plant":[[18,-2,4,40,-110,-2,32,11,0,-10,0],[13,10,16,25,82,14,18,11,0,-10,0],[24,-12,3,36,90,1,28,19,26,18,21]],
+	"shield":[READY,[14,9,16,24,23,7,22,11,0,-10,0],[17,3,15,27,396,9,24,11,0,-10,0]],
+	"pole_rise":[[16,8,18,23,0,8,22,11,0,-10,0],[15,10,19,17,14,9,20,11,0,-10,0],[18,-3,5,42,-164,-5,34,11,0,-10,0]],
+	"pole_whirl":[REST[1],[12,11,18,13,16,9,15,11,0,-10,0],[18,3,15,27,-370,9,24,11,0,-10,0]],
+	"slide":[REST[2],[13,11,18,16,198,8,18,11,0,-10,0],[11,13,14,12,332,6,16,11,0,-10,0]],
 	"t1":[[17,-3,0,31,-192,-6,25,9,0,-10,0],[15,9,16,25,14,5,20,15,0,-13,0],[14,11,9,19,64,0,18,15,0,-11,0]],
-	"t2":[[14,9,7,17,128,0,18,12,0,-13,0],[18,0,14,31,-30,4,24,13,0,-12,0],[20,-5,2,37,-118,-4,30,11,0,-10,0]],
+	"t2":[[14,9,7,17,142,0,18,12,0,-13,0],[18,0,14,31,-30,4,24,13,0,-12,0],[20,-5,2,37,-118,-4,30,11,0,-10,0]],
 	"t3":[[15,5,-3,23,-186,-8,21,12,0,-12,0],[14,10,18,25,6,8,23,16,0,-14,0],[15,6,10,23,128,4,22,14,0,-12,0]],
 	"t4":[[21,-5,2,42,-560,-4,36,8,0,-9,0],[12,13,17,16,-336,8,16,16,0,-15,0],[12,14,16,14,-331,7,15,16,0,-14,0]],
 	"halo":[[18,4,9,28,-120,2,24,10,9,-8,5],[17,5,11,27,-58,3,22,12,10,-6,12]],
@@ -30,16 +45,14 @@ const PAIRS = {
 # Feet off the ground, all the weight on the planted staff.
 const PLANTED = ["v1","v2","v3"]
 const PERCHED = ["perch","carousel"]
-const KICKS = ["v1","v2","v3","alight","heel","spring","meteor","carousel"]
 const NEXT = {"v1":"v2","v2":"v3"}
-const DEFLECTS = ["ward","gyre"]
-
-var now := 0
-var recent := []
-var flow_until := 0
+const TRANSITIONS = [["","plant","shield"],["vault","","pole_whirl"],["pole_rise","slide",""]]
+const LIGHTS = [["t1","t3","t4"],["low1","low2","low3"],["jab1","jab2","jab3","jab4","jab5"]]
+const DEFLECTS = ["ward","gyre","shield","pole_whirl"]
+var stance := 0
+var connected := 0
+var dancing := false
 var queued := false
-var lit := 0
-var lit_at := -1
 var foot := 0.0
 var linked := ""
 var link_until := 0
@@ -47,57 +60,63 @@ var link_until := 0
 func _init():
 	super("staff")
 
-func flowing(): return now<flow_until
+func flowing(): return energy>=config.capacity
+
+func set_stance(i):
+	stance = i
+	config.bonus = config.parry_bonus if i==2 else 0.0
+	chain = 0
+	connected = 0
 
 func start(f,id,rate=1.0):
 	super.start(f,id,rate)
-	now = f.time
 	queued = false
 	if id in PERCHED: foot = f.p.y
-	if id in KICKS and flowing(): stats.damage *= config.flow_kick
+	if id=="halo" and stance==0: stats.hits = config.air_hits
+	if id in ["trip","fell"] and stance==2: stats.damage *= config.counter
 	linked = id if id in ["trip","heel"] else ""
 	link_until = f.time+int(stats.wind+stats.active+stats.end+config.link)
 
 func cancel():
 	super.cancel()
+	dancing = false
+	connected = 0
 	queued = false
 
 func can_cancel():
-	if move in ["ward","perch"]: return true
-	if move=="vault": return age>stats.wind+6
-	return flowing() and age>stats.wind or super.can_cancel()
+	if move=="vault": return age>=stats.wind+stats.active
+	return nimble() or super.can_cancel()
 
-func nimble():
-	return move in ["ward","perch"] or move!="" and flowing() and age>stats.wind and move not in PLANTED and move!="vault"
+func nimble(): return move in ["ward","perch"]
 
-# Space while the staff stands in the ground: up onto its end.
 func leap(f):
-	if move not in PLANTED or age<stats.wind: return false
+	if stance!=1 or move not in PLANTED or age<stats.wind: return false
 	start(f,"perch")
 	return true
 
 func movement():
-	return config.walk if move=="ward" else 1.0 if move=="halo" else 0.6 if move=="gyre" else super.movement()
+	return config.walk if move=="ward" else 0.6 if move=="gyre" else super.movement()
 
 func gravity(_f):
 	return 0.0 if move in PERCHED else 0.55 if move=="halo" else 1.0
 
-func fill(amount):
-	if not flowing(): energy = mini(config.capacity,energy+int(amount))
-
-func evaded(_f): fill(config.evade)
-
-func guarded(_f,perfect,_automatic):
-	if perfect: fill(config.parried)
-
 func input(f,keys):
-	now = f.time
-	lit = lit+1 if keys.has("repeat_light") else 0
-	if lit: lit_at = f.time
-	if f.time>=chain_until: chain = 0
+	if dancing: return
+	if f.time>=chain_until:
+		chain = 0
+		connected = 0
 	if f.time>=link_until: linked = ""
+	var reverse = keys.has("reverse_staff") or keys.has("down") and keys.has("heavy")
+	if reverse or keys.has("switch_staff") or keys.has("down") and keys.has("light"):
+		if not move or nimble() or move in LIGHTS[stance] and age>stats.wind:
+			var to = (stance+(2 if reverse else 1))%3
+			start(f,TRANSITIONS[stance][to])
+			if connected>=2: stats.damage *= config.transition_bonus
+			set_stance(to)
+			energy = mini(config.capacity,energy+int(config.fresh))
+		return
 	if move=="vault":
-		if age>stats.wind+3 and not f.grounded:
+		if age>=stats.wind+stats.active and not f.grounded:
 			if keys.has("light"):
 				start(f,"halo")
 				stats.damage *= config.vaulted
@@ -108,32 +127,52 @@ func input(f,keys):
 		if queued and age>=stats.wind+stats.active+1:
 			start(f,NEXT[move])
 			return
-	if move and not (move in ["ward","perch"] or flowing() and age>stats.wind+1): return
-	if keys.has("skill"): skill(f,0)
-	elif keys.has("light") or keys.has("heavy"):
-		if after_parry(f): start(f,"trip")
-		elif linked=="trip": start(f,"fell")
-		elif linked=="heel" or move=="perch" and keys.has("heavy"): start(f,"spring")
-		elif move=="perch": drop(f)
-		elif not f.grounded:
-			if keys.has("light"): start(f,"halo")
-			else: drop(f)
-		elif keys.has("light"):
-			chain = chain%4+1
-			start(f,"t"+str(chain))
-			return
-		elif chain>=2: start(f,"v3")
-		elif keys.has("left")!=keys.has("right"): start(f,"vault")
-		else: start(f,"v1")
-		chain = 0
-	elif lit>=config.hold and f.grounded and not move: start(f,"ward")
+	if move=="ward":
+		if not keys.has("held") and age>stats.wind: start(f,"pole_pierce")
+		return
+	if move and move!="perch": return
+	if not keys.has("light") and not keys.has("heavy"): return
+	if linked=="trip": start(f,"fell")
+	elif after_parry(f): start(f,"trip")
+	elif linked=="heel" or move=="perch" and keys.has("heavy"): start(f,"spring")
+	elif move=="perch": drop(f)
+	elif not f.grounded:
+		if keys.has("light"): start(f,"halo")
+		else: drop(f)
+	elif keys.has("light"):
+		var series = LIGHTS[stance]
+		chain = chain%series.size()+1
+		if chain==1: connected = 0
+		start(f,series[chain-1])
+		return
+	elif stance==0:
+		start(f,"pole_plunge")
+		f.vy = -config.plunge_speed
+		f.grounded = false
+	elif stance==1: start(f,"v1")
+	else: start(f,"ward")
+	chain = 0
+	connected = 0
 
 func drop(f):
 	start(f,"heel")
 	f.vy = config.fall_speed
 
+func accepts(i): return int(config.skill_stance[i]) in [-1,stance]
+
+func dance(f,i):
+	dancing = true
+	set_stance(i)
+	start(f,"dance"+str(i))
+
 func skill(f,i):
-	if f.time<ready_at: return
+	if flowing():
+		cancel()
+		energy = 0
+		dance(f,0)
+		f.announce("삼재 연무")
+		return
+	if f.time<ready_at or not accepts(i): return
 	cancel()
 	start(f,config.skills[i])
 	ready_at = f.time+int(config.cooldowns[i])
@@ -142,19 +181,11 @@ func skill(f,i):
 		f.grounded = false
 
 func tick(f):
-	now = f.time
-	if flow_until:
-		energy = ceili(config.capacity*maxf(0,(flow_until-now)/float(config.flow)))
-		if not energy: flow_until = 0
-	elif energy>=config.capacity:
-		flow_until = now+int(config.flow)
-		recent.clear()
-		f.announce("흐름 개방")
 	if not move:
 		super.tick(f)
 		return
-	if move in ["heel","meteor"] and not f.grounded:
-		if move=="meteor" and f.vy<0: return
+	if move in ["heel","meteor","pole_plunge"] and not f.grounded:
+		if f.vy<0: return
 		f.vy = maxf(f.vy,config.fall_speed)
 		f.p.x = f.bound(move_toward(f.p.x,f.b.x-facing*14,config.chase),f.cfg.width)
 		return
@@ -167,12 +198,15 @@ func tick(f):
 		f.grounded = false
 		f.vy = -sqrt(2*f.cfg.gravity*config.rebound)
 	approach(f)
-	if move=="ward" and lit_at==f.time and age==stats.wind+stats.active-1:
+	if move=="ward" and age==stats.wind+stats.active-1:
 		age = int(stats.wind)
 		hits = 0
 		next_hit = age
 	if move in DEFLECTS and age>=stats.wind and age<stats.wind+stats.active: deflect(f)
 	super.tick(f)
+	if dancing and not move:
+		if stance<2: dance(f,stance+1)
+		else: dancing = false
 
 # Over the boss and down on the far side, heel first.
 func vaulting(f):
@@ -185,7 +219,8 @@ func vaulting(f):
 		start(f,"alight")
 		return false
 	if facing*(f.p.x-f.b.x)<config.past: f.p.x = f.bound(f.p.x+facing*config.vault_speed,f.cfg.width)
-	age = mini(age+1,int(stats.wind+stats.active)-1)
+	if age<stats.wind+stats.active: return false
+	age = mini(age+1,int(stats.wind+stats.active+stats.end))
 	return true
 
 # The spinning staff bats shots back. Purple and green ones go through, as with a parry.
@@ -203,36 +238,51 @@ func deflect(f):
 
 func attack(f):
 	if not super.attack(f): return false
-	if hits==0:
-		fill(config.stale if move in recent else config.fresh)
-		recent.append(move)
-		if recent.size()>3: recent.pop_front()
+	if hits==0 and not dancing and move not in ["plant","vault","shield","pole_rise","pole_whirl","slide"]:
+		if move in LIGHTS[stance]: connected += 1
+		energy = mini(config.capacity,energy+int(config.stale))
 	return true
 
 # 1: the lower end stands on the floor. 2: the staff stands under the feet.
 func planted():
 	if move in PERCHED: return 2
-	if move in PLANTED or move=="vault" and age<=stats.wind+5: return 1
+	if move in PLANTED or move=="dance1" or move=="plant" and age>=stats.wind or move=="vault" and age<=stats.wind+5: return 1
 	return 0
 
 func pose(f,guarding,moving):
 	if not move and f.grounded and (guarding or f.guard>=0):
 		# The parry flicks the lower end up from the floor.
 		return Motion.P.beyond(PAIRS.t2[0],PAIRS.t2[1 if guarding else 2],1.0 if guarding else smoothstep(0,7,f.time-f.guard+2))
-	if not move: return Motion.idle(f,guarding,moving,READY,"staff")
-	var keys = PAIRS[move]
+	var base = REST[stance]
+	if not move:
+		var idle = Motion.idle(f,guarding,moving,base,"staff")
+		if idle:
+			if stance==1 and moving: idle[0] -= 4
+			for j in range(2,7): idle[j] = base[j]
+			if stance==2: idle[4] += 360.0*(f.time%26)/26
+			elif moving:
+				var sway = sin(TAU*(f.time%26)/26)
+				idle[3] += sway
+				idle[6] += sway
+				if stance==1: idle[4] += 4*sway
+		return idle
+	var keys = PAIRS[{"dance0":"t4","dance1":"v3","dance2":"pole_pierce"}.get(move,move)]
 	var k = age-stats.wind
 	if move=="vault":
-		if k<=0: return Motion.P.beyond(READY,keys[0],smoothstep(0,1,age/float(stats.wind)))
+		if k<=0: return Motion.P.beyond(base,keys[0],smoothstep(0,1,age/float(stats.wind)))
 		return Motion.P.beyond(Motion.P.beyond(keys[0],keys[1],smoothstep(0,5,k)),keys[2],smoothstep(-120,90,f.vy))
+	if move=="pole_plunge" and not f.grounded:
+		var coil = smoothstep(-config.plunge_speed,0,f.vy)
+		var tuck = Motion.P.beyond([17,5,8,34,-44,2,28,10,3,-9,5],[19,-4,4,41,-113,-1,34,9,9,-8,12],coil)
+		return Motion.P.beyond(tuck,keys[0],smoothstep(0,config.fall_speed,f.vy))
 	if move in ["heel","meteor"] and not f.grounded: return keys[0]
-	if move=="gyre" and k>0: return Motion.spin_pose(self,READY,keys[1],3)
+	if move=="gyre" and k>0: return Motion.spin_pose(self,base,keys[1],3)
 	var last = stats.wind+stats.active
 	var p
 	if k<=0:
 		var x = age/maxf(1,stats.wind)
 		if x>=1 and keys.size()>2: return Motion.P.beyond(keys[0],keys[1],0.16)
-		return Motion.P.beyond(READY,keys[0],smoothstep(0,0.85,x))
+		return Motion.P.beyond(base,keys[0],smoothstep(0,0.85,x))
 	if keys.size()==2:
 		p = Motion.P.beyond(keys[0],keys[1],minf(1,k/3.0))
 		if move in ["halo","ward"]: p[4] = -58+mini(k,int(stats.active))*(42 if move=="ward" else 48)
@@ -244,8 +294,8 @@ func pose(f,guarding,moving):
 		if k>2: p = Motion.P.beyond(p,keys[2],smoothstep(0,1,(k-2)/maxf(2,stats.active-2+stats.end*0.35)))
 	if age<=last: return p
 	var rest = p.duplicate()
-	rest[4] = READY[4]+wrapf(p[4]-READY[4],-180,180)
-	return Motion.P.settle(rest,READY,smoothstep(0.25,1,(age-last)/maxf(1,stats.end)),false)
+	rest[4] = base[4]+wrapf(p[4]-base[4],-180,180)
+	return Motion.P.settle(rest,base,smoothstep(0.25,1,(age-last)/maxf(1,stats.end)),false)
 
 func spin_angle(f):
 	if move=="meteor" and not f.grounded and f.vy<0: return -f.face*TAU*(f.time%18)/18.0
@@ -255,9 +305,8 @@ func paint_extra(c,f):
 	FX.state(c,f,self)
 
 func hud(c):
-	var full = flowing() and c.f.time%12<6
-	c.bar(6,22,48,7,float(energy)/config.capacity,Color.WHITE if full else tint)
-	# The last three blows: a repeated one fills next to nothing.
+	c.bar(6,22,39,7,float(energy)/config.capacity,Color.WHITE if flowing() else tint)
 	for i in 3:
-		c.overlay.draw_rect(Rect2(58+i*8,21,7,8),c.INK)
-		if flowing() or i<recent.size(): c.overlay.draw_rect(Rect2(59+i*8,22,5,6),c.GOLD if flowing() else tint)
+		var x = 45+i*12
+		c.overlay.draw_rect(Rect2(x,19,12,13),c.GOLD if stance==i else c.INK)
+		c.label(x+1,30,["천","지","인"][i],10,c.INK if stance==i else c.SILVER)

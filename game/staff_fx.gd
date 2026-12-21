@@ -45,6 +45,21 @@ static func dust(x,at,n=10):
 static func paint(x,c,s,arc,line,first,live,ground,r,face,o,fade,out):
 	var go = Vector2(face,0)
 	match s.id:
+		"jab1","jab2","jab3","jab4","jab5","pole_pierce","dance2":
+			var y = -[36,46,26,41,35][int(s.id.right(1))-1] if s.id.begins_with("jab") else -35
+			line.call(14,y,r,y,10 if s.id=="dance2" else 4,CANE)
+			line.call(28,y,r+3,y,2,WHITE)
+		"low1","low2","low3","slide","pole_whirl":
+			if first: dust(x,ground+go*r*0.6)
+		"shield":
+			x.sweep(c,o+go*18+Vector2.UP*34,Vector2(24,32),s.age*0.8,4.2,1,out,5,CANE,fade)
+		"pole_rise":
+			line.call(10,-26,r,-30,5,CANE)
+			if first: x.spray(o+go*34,Vector2.UP,8,6,0.7,PALE)
+		"plant","pole_plunge","dance0":
+			if first: x.slam(ground+go*24,32,CANE)
+		"dance1":
+			arc.call(0,-26,r,33,-2.3,4.6,18,CANE)
 		# The ends of the staff draw these themselves (see fx.follow).
 		"t1","t2": pass
 		"t3":
@@ -155,8 +170,8 @@ static func paint(x,c,s,arc,line,first,live,ground,r,face,o,fade,out):
 
 # Flow on the body: ribbons of wind round the waist, lights at both ends of the staff.
 static func state(c,f,w):
-	if w.flowing():
-		var fade = minf(1,(w.flow_until-f.time)/40.0)
+	if w.flowing() or w.dancing:
+		var fade = 1.0
 		for k in 3:
 			var at = f.p-Vector2(0,6+k*15)
 			c.fx.sweep(c,at,Vector2(25-k*3,7),f.time*0.2+k*TAU/3,2.6,1,0,4,[CANE,WHITE,CANE][k],0.8*fade)

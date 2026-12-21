@@ -27,7 +27,9 @@ func skills():
 			f.boss.gap = 9999
 			f.p.x = f.b.x-60
 			f.aim = f.b
-			f.weapon.energy = f.weapon.config.capacity
+			if slot==7:
+				f.weapon.set_stance([0,0,2,1][active])
+			else: f.weapon.energy = f.weapon.config.capacity
 			f.step({"skill":true})
 			check(not f.weapon.move and f.cast.id<0,"locked skill "+name)
 			build.ranks[active] = 1
@@ -315,7 +317,7 @@ func chains():
 	great()
 	sickle()
 	knuckle()
-	staff()
+	await staff()
 	gauntlet()
 	for slot in L.TYPES.size(): check(L.controls(slot).size()>=9,"the lists name them")
 
@@ -681,20 +683,94 @@ func knuckle():
 	wait(f,600)
 	check(not f.weapon.frenzied and f.weapon.energy==0,"for ten seconds")
 
+func staff_key(code,pressed):
+	var key = InputEventKey.new()
+	key.physical_keycode = code
+	key.pressed = pressed
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+
+func staff_press(a,f,codes):
+	a.f = f
+	a.freeze = 0
+	for code in codes:
+		staff_key(code,true)
+	await physics_frame
+	a._physics_process(0)
+	for code in codes: staff_key(code,false)
+	await physics_frame
+
 func staff():
 	var m = arena(7,50).weapon.config.moves
-	var f = arena(7,50)
-	for i in 4:
-		f.step({"light":true})
-		lands(f,"t"+str(i+1),m["t"+str(i+1)].damage,f.boss.hp) if i==3 else idle(f)
-	check(f.weapon.energy==36,"four different blows fill the flow (%d)" % f.weapon.energy)
-	f = arena(7,50)
-	for i in 3:
-		f.step({"heavy":true})
+	var f
+	var a = preload("res://arena.gd").new()
+	root.add_child(a)
+	a.set_physics_process(false)
+	var routes = [["","plant","shield"],["vault","","pole_whirl"],["pole_rise","slide",""]]
+	for source in 3:
+		f = arena(7,45)
+		f.weapon.set_stance(source)
+		for id in [["t1","t3","t4"],["low1","low2","low3"],["jab1","jab2","jab3","jab4","jab5"]][source]:
+			var before = f.boss.hp
+			await staff_press(a,f,[KEY_J])
+			check(f.weapon.move==id,"J "+id)
+			idle(f)
+			check(f.boss.hp<before,"hit "+id)
+		check(f.weapon.energy==f.weapon.chain,"same stance trickle")
+		await staff_press(a,f,[KEY_D,KEY_K])
+		check(f.weapon.move==["pole_plunge","v1","ward"][source],"walking K never vaults")
+		var hp_k = f.boss.hp
 		idle(f)
-	check(f.weapon.energy==11,"the same blow again fills next to nothing (%d)" % f.weapon.energy)
+		check(f.boss.hp<hp_k,"K hits "+str(source))
+		for to in 3:
+			if source==to: continue
+			for n in [1,2,3]:
+				f = arena(7,40)
+				var w = f.weapon
+				w.set_stance(source)
+				for j in n:
+					f.step({"light":true})
+					if j<n-1: idle(f)
+					else: wait(f,w.stats.wind)
+				await staff_press(a,f,[KEY_S,KEY_K if to==(source+2)%3 else KEY_J])
+				var id = routes[source][to]
+				check(w.move==id and w.stance==to,"switch "+id)
+				check(is_equal_approx(w.stats.damage,m[id].damage*(1.3 if n>=2 else 1.0)),"bonus "+id+str(n))
+				check(w.energy==n+w.config.fresh,"switch flow "+id)
+				var hp_before = f.boss.hp
+				wait(f,8)
+				check(f.boss.hp<hp_before and (not w.move or id=="vault"),"transition hits in nine ticks "+id)
+	# The S modifier survives releasing both keys during recovery.
+	for reverse in [false,true]:
+		f = arena(7,40)
+		f.step({"heavy":true})
+		for tick in 80:
+			if f.grounded and f.weapon.age>=f.weapon.stats.wind+f.weapon.stats.active+f.weapon.stats.end-2: break
+			f.step({"down":true})
+		f.step({"down":true,"heavy" if reverse else "light":true})
+		wait(f,2)
+		check(f.weapon.move==("shield" if reverse else "plant"),"buffered switch, however long S was held")
+	f = arena(7,40)
+	f.step({"jump":true})
+	f.step({"light":true})
+	idle(f)
+	check(f.weapon.hits==4,"heaven airborne four hits")
+	f = arena(7,40)
+	f.weapon.set_stance(2)
+	f.step({"parry":true})
+	wait(f,9)
+	check(f.parry_grade()==2,"human extended perfect window")
+	f.receive(f.boss.cfg.beats.cut)
+	f.step({"light":true})
+	check(f.weapon.stats.damage>m.trip.damage,"human counter")
+	for i in [1,2,3]:
+		f = arena(7,40)
+		f.weapon.set_stance([0,1,0,2][i])
+		f.weapon.skill(f,i)
+		check(not f.weapon.move,"wrong stance rejects "+str(i))
 	# Kicks round the planted staff.
 	f = arena(7,50)
+	f.weapon.set_stance(1)
 	var hp = f.boss.hp
 	for id in ["v1","v2","v3"]:
 		f.step({"heavy":true})
@@ -704,17 +780,12 @@ func staff():
 		check(f.weapon.move==id and f.weapon.planted()==1,"kick "+id)
 	idle(f)
 	check(hp-f.boss.hp>=m.v1.damage+m.v2.damage+m.v3.damage,"all three land")
-	f = arena(7,50)
-	for i in 2:
-		f.step({"light":true})
-		idle(f)
-	f.step({"heavy":true})
-	lands(f,"v3",m.v3.damage,f.boss.hp)
 	# Over the boss.
 	f = arena(7,70)
 	var x = f.b.x
-	f.step({"heavy":true,"right":true})
-	check(f.weapon.move=="vault","a step and K vault")
+	f.weapon.set_stance(1)
+	f.step({"heavy":true,"down":true})
+	check(f.weapon.move=="vault","earth to heaven vault")
 	var high = 0.0
 	for i in 90:
 		if f.weapon.move!="vault": break
@@ -723,13 +794,15 @@ func staff():
 	check(high>70 and f.p.x>x and f.face==-1,"over the boss, facing it again")
 	lands(f,"alight",m.alight.damage,f.boss.hp)
 	f = arena(7,90)
-	f.step({"heavy":true,"right":true})
+	f.weapon.set_stance(1)
+	f.step({"heavy":true,"down":true})
 	wait(f,16)
 	f.step({"light":true})
 	check(is_equal_approx(f.weapon.stats.damage,m.halo.damage*1.3),"the spin out of a vault is stronger")
 	lands(f,"halo",m.halo.damage,f.boss.hp)
 	# On top of the staff: a low blow passes underneath.
 	f = arena(7,50)
+	f.weapon.set_stance(1)
 	f.step({"heavy":true})
 	wait(f,9)
 	f.step({"jump":true})
@@ -744,6 +817,7 @@ func staff():
 	f.step({"light":true})
 	lands(f,"spring",m.spring.damage,f.boss.hp)
 	f = arena(7,50)
+	f.weapon.set_stance(1)
 	f.step({"heavy":true})
 	wait(f,9)
 	f.step({"jump":true})
@@ -761,8 +835,9 @@ func staff():
 	lands(f,"fell",m.fell.damage,f.boss.hp)
 	# Held: shots come back, purple ones do not.
 	f = arena(7,200)
-	f.step({"light":true,"repeat_light":true})
-	wait(f,30,{"repeat_light":true})
+	f.weapon.set_stance(2)
+	f.step({"heavy":true,"held":true})
+	wait(f,30,{"held":true})
 	check(f.weapon.move=="ward","holding spins the staff")
 	var shot = f.boss.cfg.beats.cut.duplicate()
 	for color in ["blue","purple"]:
@@ -771,23 +846,34 @@ func staff():
 		shot.color = color
 		shot.damage = 1
 		f.boss.shoot(f.p+Vector2(30,-30),Vector2(-1,0),shot)
-	f.step({"repeat_light":true})
+	f.step({"held":true})
 	check(f.boss.shots.filter(func(s): return s.get("mine",false)).size()==1 and f.boss.shots.size()==2,"bats the blue one back only")
 	x = f.p.x
-	f.step({"repeat_light":true,"left":true})
+	f.step({"held":true,"left":true})
 	check(absf(x-f.p.x-f.cfg.speed/60.0*0.5)<0.01,"walks at half speed")
-	wait(f,12)
-	check(f.weapon.move=="","let go and it stops")
-	# Flow.
-	f = arena(7,50)
-	f.weapon.energy = 95
-	f.step({"light":true})
-	wait(f,9)
-	check(f.weapon.flowing() and f.weapon.move=="t1","full flow opens")
-	f.step({"heavy":true})
-	check(f.weapon.move=="v1" and is_equal_approx(f.weapon.stats.damage,m.v1.damage*1.3),"cuts any move short, kicks hit harder")
-	wait(f,600)
-	check(not f.weapon.flowing() and f.weapon.energy<100,"for ten seconds")
+	f.step()
+	check(f.weapon.move=="pole_pierce","release thrust")
+	# Full flow replaces even a cooling or unequipped skill.
+	f = arena(7,40)
+	for i in 5:
+		f.step({"down":true,"light":true})
+		idle(f)
+	check(f.weapon.flowing() and f.weapon.energy==100,"flow caps and waits")
+	f.weapon.ready_at = f.time+300
+	await staff_press(a,f,[KEY_R])
+	a.free()
+	check(f.weapon.energy==0,"dance spends flow")
+	for i in 3:
+		check(f.weapon.dancing and f.weapon.stance==i and f.weapon.move=="dance"+str(i),"dance "+str(i))
+		hp = f.boss.hp
+		wait(f,39 if i==0 else 40)
+		check(f.boss.hp<hp,"finisher hits "+str(i))
+	check(not f.weapon.dancing and not f.weapon.move,"two second dance ends")
+	f.weapon.energy = 100
+	f.step({"skill":true})
+	hp = f.hp
+	f.receive(f.boss.cfg.beats.cut)
+	check(f.hp<hp and not f.weapon.dancing,"can be hit out of dance")
 
 func gauntlet():
 	var m = arena(8).weapon.config.moves
@@ -1055,7 +1141,7 @@ func run():
 	granting()
 	saves()
 	elements()
-	chains()
+	await chains()
 	await screens()
 	print("Growth checks = %d failures = %d" % [checks,failures])
 	quit(failures)
