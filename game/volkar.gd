@@ -119,6 +119,8 @@ func fire(f):
 	elif id=="storm":
 		enraged = true
 	elif id=="charge":
+		if phase>=2:
+			for x in rule.pools: zone(pool(f,x),beat,maxi(beat.wait,mod.least_warning),beat.life)
 		# One patch under the player, one somewhere else.
 		var first = clampf(f.p.x-beat.width/2,0,f.cfg.arena-beat.width)
 		var second = first+(beat.width+70)*(1 if first<f.cfg.arena/2-beat.width/2 else -1)
@@ -153,6 +155,7 @@ func act(f):
 		"dive":
 			var old = f.b
 			f.b = f.b.move_toward(mark,beat.speed)
+			if f.b.distance_to(mark)<=beat.width and ground_dive(f): return true
 			hitbox = Rect2(old-Vector2(beat.width/2,beat.height),Vector2(beat.width,beat.height)).merge(Rect2(f.b-Vector2(beat.width/2,beat.height),Vector2(beat.width,beat.height)))
 			return f.b==mark
 		"burrow":
@@ -204,3 +207,31 @@ func omen(canvas,f):
 	else:
 		canvas.draw_arc(at,ring,0,TAU,64,Color(Color.WHITE,0.8),2)
 		canvas.draw_arc(at,maxf(1,ring-5),0,TAU,64,Color(c,0.85),7)
+
+var electric := 0
+var rod := 0.0
+
+func perfect(f,data):
+	if data==cfg.beats.orbs:
+		electric = f.time+int(rule.charge)
+		reward(f,"orb","전기 부여  ·  피해 +20%  그로기 +30%")
+
+func worth(f):
+	return [rule.damage,rule.stagger] if f.time<electric else [1.0,1.0]
+
+func pool(f,x):
+	return Rect2(x-rule.width/2,f.cfg.floor-cfg.beats.charge.height,rule.width,cfg.beats.charge.height)
+
+func ground_dive(f):
+	for x in rule.rods:
+		if absf(mark.x-x)<=rule.radius:
+			rod = x
+			hp = maxf(0,hp-rule.shock)
+			f.b = mark
+			reward(f,"rod","피뢰침 감전  ·  피해 %d  ·  3초 기절" % rule.shock)
+			gimmick_stun(f,rule.stun)
+			return true
+	return false
+
+func decoration(c,f):
+	preload("res://volkar_fx.gd").gimmick(c,f)

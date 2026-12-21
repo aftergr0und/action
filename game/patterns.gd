@@ -6,13 +6,54 @@ var provoked := false
 
 const poses = preload("res://poses.gd").BEATS
 
+var plates := [0.0,0.0,0.0,0.0]
+var broken := [-100,-100,-100,-100]
+
+func wall():
+	return id=="bash" and phase>=2 and "wall" not in awards
+
+func break_wall(f):
+	reward(f,"wall","방패 파괴  ·  3초 그로기")
+	gimmick_stun(f,rule.wall)
+
+func perfect(f,data):
+	if wall() and data==beat: break_wall(f)
+
+func part(f):
+	var h = f.b.y-f.p.y
+	return 3 if h>=rule.high else (1 if (f.p.x-f.b.x)*face>0 else 2) if h>=rule.middle else 0
+
+func armor(f,amount):
+	var i = part(f)
+	if broken[i]>=0: return rule.weak
+	plates[i] += amount
+	if plates[i]>=rule.durability:
+		broken[i] = f.time
+		reward(f,"armor",["가슴","앞 어깨","뒤 어깨","투구"][i]+" 파괴  ·  피해 ×1.5")
+	return 1.0
+
+func decoration(c,f):
+	preload("res://garon_fx.gd").gimmick(c,f)
+
+func choose(f=null):
+	if fresh and phase==2 and cfg.patterns.back().name=="방패 벽":
+		fresh = false
+		pattern = cfg.patterns.back()
+		previous = pattern.name
+		recent.append(previous)
+		if recent.size()>3: recent.pop_front()
+		index = 0
+	else:
+		super(f)
+
 func prepare(f):
 	target = f.bound(origin+face*beat.get("step",0),cfg.width)
+	if wall(): target = origin
 	if beat.has("tall") or id in ["stance","throw","blast"]:
 		provoked = false
 		return
 	var ground = f.cfg.floor
-	var edge = target+face*beat.width
+	var edge = target+face*(beat.width+(beat.step if wall() else 0))
 	area = Rect2(minf(origin,edge),ground-beat.height-beat.get("base",0),absf(edge-origin),beat.height)
 	match id:
 		"spin": area = Rect2(origin-beat.width/2,ground-beat.height,beat.width,beat.height)
@@ -35,6 +76,9 @@ func approach(f):
 	return false
 
 func windup(f,t):
+	if wall() and (f.p.x-f.b.x)*face<0:
+		break_wall(f)
+		return
 	if not id.begins_with("rush"):
 		f.b.x = lerpf(origin,target,t)
 		if id=="slam":
@@ -89,6 +133,11 @@ func cleared(_f):
 
 # The raised shield turns light hits into a counter; a heavy blow breaks it.
 func deflect(f,buildup_):
+	if wall():
+		if (f.p.x-f.b.x)*face>=0:
+			f.events.append("clang")
+			return true
+		break_wall(f)
 	if id!="stance" or warn or provoked:
 		return false
 	if buildup_*f.gear.breaks>=beat.breaker:

@@ -156,3 +156,35 @@ static func aim(c,at,tick,left):
 		var a = tick*0.02+i*PI/2
 		c.draw_arc(at,r,a,a+0.7,8,INK,5)
 		c.draw_arc(at,r,a,a+0.7,8,tone,3)
+
+static func gimmick(c,f):
+	var g = f.boss
+	if g.phase>=2:
+		var p = g.key_at()
+		c.tile(minf(p.x,f.b.x),p.y-4,g.rule.key[0],9,INK)
+		c.tile(minf(p.x,f.b.x),p.y-3,g.rule.key[0],6,BRASS)
+		var angle = f.time*(-0.15 if g.rewind else 0.02)
+		for i in 8:
+			var tooth = (p+Vector2.RIGHT.rotated(angle+i*TAU/8)*15).round()
+			c.tile(tooth.x-3,tooth.y-3,7,7,INK)
+			c.tile(tooth.x-2,tooth.y-2,5,5,BRASS)
+		c.draw_circle(p,15,INK)
+		c.draw_circle(p,13,BRASS)
+		c.draw_circle(p,9,IRON)
+		for i in 3:
+			var a = i*TAU/3+angle
+			c.draw_circle((p+Vector2.RIGHT.rotated(a)*6).round(),3,HOT if i<g.turns else PALE)
+	if g.minute>=0:
+		var r = g.blade(f)
+		var p = r.get_center()
+		var pivot = Vector2(f.cfg.arena/2,f.cfg.floor)
+		c.draw_line(pivot,p,INK,9)
+		c.draw_line(pivot,p,BRASS,5)
+		c.draw_line(pivot,p,PALE,1)
+		c.draw_circle(pivot,8,IRON)
+		c.draw_circle(pivot,4,BRASS)
+		c.draw_line(Vector2(p.x,f.cfg.floor),p,BRASS,6)
+		c.draw_rect(Rect2(r.position,Vector2(r.size.x,7)),INK)
+		c.draw_rect(Rect2(r.position+Vector2.ONE,Vector2(r.size.x-2,4)),BRASS)
+		c.draw_circle(p,8,IRON)
+		c.draw_circle(p,5,PALE)

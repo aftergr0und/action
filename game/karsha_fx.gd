@@ -123,3 +123,36 @@ static func flying(canvas,item,tick,c):
 			rock.append(rock[0])
 			canvas.draw_polyline(rock,c,2)
 			for i in 3: canvas.draw_line(at-Vector2(i*5-5,r+3),at-Vector2(i*5-5,r+12),Color(c,0.5),1)
+
+static func gimmick(c,f):
+	var g = f.boss
+	if not g.belly: return
+	c.tile(0,0,480,270,Color("230f22"))
+	for side in [-1,1]:
+		for n in 48:
+			var h = roundi(35+12*sin(n*0.62+f.time*0.09)+8*cos(n*1.42))
+			var y = 56 if side<0 else 220-h
+			c.tile(n*10,y,10,h,Color("652539"))
+			c.tile(n*10+1,y,3,h,Color("833046"))
+			c.tile(n*10,y+(h-5 if side<0 else 0),10,5,Color("a53d46"))
+		for i in 12:
+			var p = Vector2(240+side*(100+i*12),136)
+			var h = roundi(58+13*cos(i*0.7+f.time*0.06))
+			c.tile(p.x-6,p.y-h,12,h*2,Color("39152a"))
+			for k in [-1,1]:
+				c.tile(p.x-5,p.y+k*h,10,8,Color("8e3345"))
+	var x = 265+roundi(5*sin(f.time*0.18))
+	for i in 14:
+		var w = 31-absi(i-7)*3
+		c.tile(x-w-7,103+i*5,2*w+14,5,Color("9c2d42"))
+		c.tile(x-w,103+i*5,2*w,5,Color("ffac81") if f.time-g.pulse<4 else Color("e44538"))
+	for i in g.blows:
+		var dir = Vector2.RIGHT.rotated(i*2.4)
+		var edge = Vector2(x,138)+dir*24
+		var bend = edge-dir.rotated(0.4)*10
+		c.draw_line(edge,bend,Color("742439"),2)
+		c.draw_line(bend,bend-dir.rotated(-0.45)*9,Color("742439"),2)
+	c.halo(Vector2(x,138),Color("ec4b34"),42)
+	c.hero.paint(c,Vector2(208,162),1,Color.WHITE)
+	c.tile(150,188,180*g.belly/g.rule.duration,4,Color("efaf80"))
+	c.draw_string(c.TEXT,Vector2(141,82),"약공격 · 강공격 연타   %d / %d" % [g.blows,g.rule.hits],HORIZONTAL_ALIGNMENT_LEFT,-1,12,c.GOLD)

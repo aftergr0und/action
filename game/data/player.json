@@ -1,5 +1,5 @@
 {
- "hp":100, "speed":135, "jump":60, "double":0.8, "gravity":1200,
+ "hint_ticks":300,"notice_ticks":108,"hp":100, "speed":135, "jump":60, "double":0.8, "gravity":1200,
  "arena":480, "floor":231, "ledges":[[0,63,195],[417,480,195]], "spawn":117, "width":18, "height":34.5,
  "immune":36, "hurt":10, "knock":27, "block_push":9,
  "potions":3, "heal":30, "drink":60, "drink_speed":0.35,

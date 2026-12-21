@@ -110,6 +110,7 @@ func begin(f):
 	super(f)
 
 func prepare(f):
+	focus = spot_x(f) if cheering(f) else -1.0
 	caught = f.hits
 	var ground = f.cfg.floor
 	if beat.has("step"):
@@ -132,7 +133,7 @@ func prepare(f):
 			target = (free+beat.open/2.0)*wide
 		"lights":
 			for i in 3:
-				var x = f.p.x+[0,1,-1][i]*beat.spacing
+				var x = (focus if focus>=0 else f.p.x)+[0,1,-1][i]*beat.spacing
 				if x>12 and x<f.cfg.arena-12: zone(Rect2(x-beat.size/2,38,beat.size,ground-38),beat,warn+i*beat.stagger,0,{"drop":beat.speed,"cue":"fall"})
 		"needles": shower(f,0)
 
@@ -147,7 +148,7 @@ func windup(f,t):
 	match id:
 		"hop","kick","hand","hand2","union","tie":
 			# Follows the player, then commits well before the flash.
-			if warn>(38 if id=="union" else 20): target = f.bound(f.p.x,beat.width*0.5 if id!="tie" else 20.0)
+			if warn>(38 if id=="union" else 20): target = f.bound(focus if focus>=0 else f.p.x,beat.width*0.5 if id!="tie" else 20.0)
 			area = Rect2(target-beat.width/2,f.cfg.floor-beat.height,beat.width,beat.height)
 			if id in ["hop","kick"]:
 				var leap = clampf((t-0.45)/0.55,0,1)
@@ -173,7 +174,7 @@ func act(f):
 			if active%int(beat.every)==1 and n<beat.count:
 				var kind = cfg.beats.bigbomb if n==2 else beat
 				var from = f.b-Vector2(-face*12,52)
-				var to = Vector2(f.p.x+[0,1,0][n]*face*beat.spread,f.cfg.floor-14)
+				var to = Vector2((focus if focus>=0 else f.p.x)+[0,1,0][n]*face*beat.spread,f.cfg.floor-14)
 				shoot(from,Vector2((to.x-from.x)/kind.flight,(to.y-from.y)/kind.flight-kind.fall*kind.flight/2),kind,{"fall":kind.fall})
 		"needles":
 			if active==int(beat.wait)-10: shower(f,1)
@@ -191,6 +192,7 @@ func figure(f,i):
 	return f.body(f.b if i==lead else Vector2(puppets[i].x,f.cfg.floor),cfg)
 
 func meets(f,box):
+	if curtain: return false
 	met = -1
 	high = false
 	met_time = f.time
@@ -291,3 +293,54 @@ func omen(canvas,f):
 	if id=="net" and warn: FX.way_out(canvas,target,f.cfg.arena/beat.columns*beat.open,f.cfg.floor,f.time)
 	if id=="tie" and warn: FX.shadow(canvas,f,target,1-float(warn)/duration)
 	if id in ["hop","kick"] and warn: FX.landing(canvas,f.b,Vector2(target,f.cfg.floor),f.time)
+
+var scene := 0
+var curtain := 0
+var focus := -1.0
+
+func terrain(_f):
+	return rule.stairs if scene==0 else []
+
+func spot_x(f):
+	return rule.spots[(f.time/int(rule.light))%rule.spots.size()]
+
+func cheering(f):
+	return absf(f.p.x-spot_x(f))<=rule.radius
+
+func armor(f,_amount):
+	var gain = rule.range_bonus if scene==2 and f.weapon.config.get("id") in ["bow","sickle"] else 1.0
+	if cheering(f):
+		if "cheer" not in awards: reward(f,"cheer","관객 환호  ·  피해 +15%")
+		return gain*rule.bonus
+	return gain
+
+func sheltered(f,data):
+	if scene==1 and data in [cfg.beats.tie,cfg.beats.net]:
+		for x in rule.trees:
+			if absf(f.p.x-x)<=rule.cover:
+				if "tree" not in awards: reward(f,"tree","나무 뒤에서 실 방어")
+				return true
+	return false
+
+func tick(f):
+	if phase<=phases.size() and hp<=cfg.hp*phases[phase-1]:
+		super(f)
+		return
+	if not curtain and scene<2 and hp<=cfg.hp*(2-scene)/3.0 and not stun and not roar and not down and not id:
+		curtain = int(rule.curtain)
+		reset_attack(f)
+		shots.clear()
+		zones.clear()
+		gap = mod.rest
+	if curtain:
+		curtain -= 1
+		if curtain==rule.curtain/2:
+			scene += 1
+			for i in puppets.size(): puppets[i].x = rule.marks[scene][i]
+			f.b.x = puppets[lead].x
+		return
+	if scene==2: f.shove += rule.wind*sin(TAU*f.time/rule.period)
+	super(f)
+
+func decoration(c,f):
+	preload("res://marionetta_fx.gd").gimmick(c,f)

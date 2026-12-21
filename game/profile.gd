@@ -404,12 +404,13 @@ static func loot(boss,level,rank):
 		cost.append(G.loot[level][i]*scale+G.bonus[rank][i])
 	return bill(cost,boss)
 
-static func win(boss,level,seconds,hits,skills,combo):
+static func win(boss,level,seconds,hits,skills,combo,achieved=0):
 	seconds = snappedf(seconds,0.1)
 	var rank = grade(boss,seconds,hits,skills,combo)
 	var before = G.bosses.filter(func(x): return open(x))
 	var hard = open(boss,"hard")
 	var prize = {"grade":rank,"loot":loot(boss,level,rank),"first":record(boss,level).is_empty(),"news":[]}
+	if achieved: prize.loot[boss+"1"] = prize.loot.get(boss+"1",0)+clampi(achieved,0,2)
 	give(prize.loot)
 	var old = record(boss,level)
 	var ranks = G.grading.ranks.map(func(x): return x[0])

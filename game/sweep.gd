@@ -20,6 +20,7 @@ func trial(slot,boss,level,sample,error):
 	a.f.outfit(Profile.recommended(Profile.G.levels[level],Profile.G.weapons.keys()[slot]))
 	Loadout.trained().apply(a.f)
 	var pilot = Human.new(sample) if error<0 else Pilot.new(sample,error)
+	if error<0: pilot.use_gimmicks = OS.get_cmdline_user_args().has("g1")
 	var travel = 0.0
 	var still = 0
 	var lived = 0

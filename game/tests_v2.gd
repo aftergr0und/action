@@ -292,7 +292,8 @@ func weapon_attacks():
 		for move in w.config.moves:
 			# Ram and yank are hit events on the charge and tether, not standalone moves.
 			if move in ["ram","yank","detonate"]: continue
-			w.start(f,move)
+			if move=="volley": w.skill(f,w.config.skills.find(move))
+			else: w.start(f,move)
 			var s = w.stats
 			var total = int(s.wind+s.active+s.end)
 			var first = []

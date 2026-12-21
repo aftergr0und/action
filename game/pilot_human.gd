@@ -7,6 +7,7 @@ const JITTER := 5.0
 const MISS := 0.2
 const MISS_CROWDED := 0.4
 const SETTLE := 12
+var use_gimmicks := false
 var first := {}
 var asked := {}
 var open_at := -1
@@ -43,6 +44,10 @@ func stuck(f): return f.weapon.move!="" and not f.weapon.nimble()
 
 func may_attack(f,danger):
 	var g = f.boss
+	if use_gimmicks and g.warn:
+		# Keep pressing a known weak point until the next warning is understood.
+		if danger.is_empty() and (g.duration-g.warn<REACTION or g.awards) and not g.has_method("spot_x"): return true
+		if danger and danger[0].eta>26: return true
 	# Shots come from outside the reach of most warnings.
 	if f.weapon.config.get("slot")==3: return danger.is_empty() or danger[0].eta>20
 	var open = g.stun>0 or g.reel>0 or g.gap>0 or g.pattern.is_empty() or (not g.warn and danger.is_empty())
@@ -51,8 +56,69 @@ func may_attack(f,danger):
 		# A warning not yet understood does not stop anyone mid-string.
 		return danger.is_empty() and g.warn>0 and g.duration-g.warn<REACTION and f.weapon.chain>0
 	if open_at<0: open_at = f.time
-	return f.time-open_at>=SETTLE and danger.is_empty()
+	var exploit = use_gimmicks and (g.stun or g.awards or g.reel or g.gap)
+	return (exploit or f.time-open_at>=SETTLE) and danger.is_empty()
 
 # Nobody sees the timer, only how long such rests usually last.
 func left(g):
 	return maxi(0,g.mod.get("rest",60)-(now-open_at)) if g.gap and open_at>=0 else 0
+
+func drive(a,slot):
+	var f = a.f
+	var g = f.boss
+	if not use_gimmicks or g.intro or g.roar: return super(a,slot)
+	if g.get("belly"):
+		if f.time%8==0: a.pending.light = true
+		return {}
+	var held = super(a,slot)
+	# Buffer the next blow while an exposed target is still in reach.
+	if g.awards and (g.stun or g.reel or g.gap) and f.weapon.move and f.weapon.can_cancel() and absf(f.p.x-f.b.x)<g.cfg.width/2+36:
+		a.pending.light = true
+	var goal = null
+	var object = null
+	if g.has_method("wall") and g.wall() and g.warn>10:
+		goal = f.b.x-g.face*g.cfg.width
+		if g.duration-g.warn>=REACTION: a.pending.dodge = true
+	elif g.has_method("lamp") and not g.stun and g.lit.has(true) and (g.gap or not f.grounded or g.warn>30):
+		var i = g.lit.find(true)
+		for n in 3:
+			if g.lit[n] and absf(f.p.x-g.lamp(n).x)<absf(f.p.x-g.lamp(i).x): i = n
+		if absf(f.p.x-g.lamp(i).x)<85: object = g.lamp(i)
+	elif g.has_method("ground_dive"):
+		var rod = g.rule.rods[0 if f.p.x<f.cfg.arena/2 else 1]
+		if g.id=="dive" and g.warn or not g.stun and absf(rod-f.b.x)<105 and g.gap and absf(rod-f.p.x)>g.rule.radius:
+			goal = rod
+			if g.id=="dive" and absf(rod-f.p.x)>g.rule.radius and g.duration-g.warn==REACTION: a.pending.dodge = true
+		if g.id=="dive" and absf(g.mark.x-rod)<=g.rule.radius and g.warn<14: a.pending.erase("dodge")
+	elif g.has_method("key_at") and g.phase>=2 and not g.stun:
+		if g.minute>=0 or not f.grounded or g.gap and not g.exposed(f): object = g.key_at()
+		if g.minute>=0 and f.grounded and f.p.y==f.cfg.floor and absf(g.blade(f).get_center().x-f.p.x)<85: a.pending.jump = true
+	elif g.id=="jaws" and g.phase>=2:
+		goal = g.target
+		a.pending.erase("dodge")
+	elif g.has_method("spot_x"):
+		if g.scene==1 and g.id in ["net","tie"]:
+			goal = g.rule.trees[0 if f.p.x<f.cfg.arena/2 else 1]
+		elif absf(g.spot_x(f)-f.b.x)<55 and absf(g.spot_x(f)-f.p.x)>g.rule.radius: goal = g.spot_x(f)
+		if g.focus>=0 and g.warn and g.id in ["hand","hand2","tie","hop","kick","union"] and g.duration-g.warn>=REACTION:
+			goal = g.focus+(g.beat.width/2+20)*(1 if g.focus<240 else -1)
+		if g.cheering(f) and not g.down and not g.warn and not f.weapon.move:
+			for puppet in g.puppets:
+				if puppet.live and absf(puppet.x-f.p.x)<50:
+					goal = puppet.x if f.face*(puppet.x-f.p.x)<0 else f.p.x
+					a.pending.light = true
+					break
+	elif g.has_method("preview") and g.warn and g.warn<=g.rule.lead and g.beat.color=="red" and g.area.intersects(f.body(f.p,f.cfg)):
+		if g.warn==7 and not stuck(f) and rng.randf()>=MISS: a.pending.parry = true
+	if object!=null:
+		goal = object.x
+		if absf(f.p.x-goal)<55 and not f.weapon.move and f.guard<0:
+			for key in ["heavy","light","skill"]: a.pending.erase(key)
+			if f.grounded or f.extra and f.vy>=0 and f.p.y>object.y+30:
+				a.pending.jump = true
+			elif f.p.y<=object.y+45: a.pending.light = true
+	if goal!=null:
+		held.erase("left")
+		held.erase("right")
+		if absf(goal-f.p.x)>8: held["right" if goal>f.p.x else "left"] = true
+	return held

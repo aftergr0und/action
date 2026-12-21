@@ -521,6 +521,7 @@ func _draw():
 		hero.rim = move_toward(hero.rim,1.0 if before else 0.0,0.1)
 		var gloom = 1-0.2*hero.rim
 		knight.paint(self,f.b+jitter,g.face,Color(10,10,10) if blink else lit(f.b)*Color(gloom,gloom,gloom))
+		if not dead: g.decoration(self,f)
 		for spot in g.get("decoys") if g.get("decoys")!=null else []:
 			knight.paint(self,spot,1 if f.p.x>=spot.x else -1,lit(spot))
 		if hero.rim>0:
@@ -539,7 +540,7 @@ func _draw():
 	w.paint_extra(self,f)
 	if w.move!="shadow" or w.age>w.stats.wind:
 		var lift = Vector2(roundf(go[0]*f.face),-roundf(go[1]))
-		hero.paint(self,f.p+lift,face*fx.facing(go[2]),Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else lit(f.p)*Color(1+0.22*hero.rim,1+0.22*hero.rim,1+0.22*hero.rim),f.dodge_grade()>0)
+		if not g.get("belly"): hero.paint(self,f.p+lift,face*fx.facing(go[2]),Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else lit(f.p)*Color(1+0.22*hero.rim,1+0.22*hero.rim,1+0.22*hero.rim),f.dodge_grade()>0)
 	if dead<60:
 		fx.front(self)
 	if (w.charging or w.stance_until>f.time) and not result and not w.config.has("id"):
@@ -756,6 +757,9 @@ func feedback():
 func foreground():
 	var g = f.boss
 	if result=="":
+		if not training and g.rule and not g.intro and not g.roar:
+			var msg = g.notice if f.time<g.until else g.rule.hint if f.time<f.cfg.hint_ticks and not g.until else ""
+			if msg: plate(roundi(240-TEXT.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x/2),54,msg,GOLD)
 		var tip = knight.world(f.b,g.face,knight.tip)
 		if g.warn and g.area.has_area():
 			T.paint(overlay,g.beat.color,g.area,g.warn,tip,f.time,1-float(g.warn)/g.duration,f.b.x)

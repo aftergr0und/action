@@ -1,4 +1,5 @@
 {
+ "gimmick":{"hint":"2막 등 열쇠를 세 번 공격 · 분침은 점프로 피하거나 올라타세요","hits":3,"rewind":240,"period":1800,"warn":66,"sweep":120,"width":54,"height":28,"damage":6,"key":[60,107],"radius":18},
  "name":"태엽 거신 오르곤","hp":6900,"spawn":240,"width":116,"height":146,"near":62,
  "speed":34,"rail":[150,330],"min_gap":34,"salute":96,"phase":0.5,"roar":80,
  "anchors":[[92,82],[240,70],[388,82]],

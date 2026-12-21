@@ -6,6 +6,8 @@ class Dummy extends "res://patterns.gd":
 		intro = 0
 		cfg.name = "훈련 허수아비"
 
+	func armor(_f,_amount): return 1.0
+
 	func tick(fight):
 		if stun:
 			super.tick(fight)

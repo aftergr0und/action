@@ -20,6 +20,7 @@ func dancing():
 
 # Each perfect parry of the duel is worth a sixth of her balance; all six break it whatever was there before.
 func always(f):
+	moon = 0 if phase==1 or id in ["cross","cross2"] else (f.time/int(rule.period))%3
 	vanish = maxi(0,vanish-1)
 	if dancing() and steps.size()<6:
 		reel = mini(reel,6)
@@ -192,3 +193,36 @@ func omen(canvas,f):
 			if not warn: FX.ribbon(canvas,f.b+Vector2(face*14,-34),Vector2(f.b.x+face*beat.width,f.cfg.floor-22),f.time)
 	if dancing() or steps.size()==6 and f.time-finish<60:
 		FX.beads(canvas,f.b-Vector2(0,76),steps,f.time)
+
+var moon := 0
+var moon_until := 0
+var reflection
+
+func mirror_x():
+	var t = 1.0-float(maxi(0,warn-int(rule.lead)))/maxi(1,duration)
+	var x = pos.x
+	if warn:
+		if id in ["shade","shade2"] and t>=0.45: x = target
+		elif id=="chase": x = lerpf(origin,target,smoothstep(0.5,1,t))
+		elif id in ["cross","cross2"] and warn<=rule.lead:
+			x = lerpf(origin,target+signf(target-origin)*30,minf(1,(rule.lead-warn+1)/4))
+		elif beat.has("step"): x = lerpf(origin,target,smoothstep(0.86 if id=="feint" else 0.35,1,t))
+	return 2*origin-x if moon==2 and id else x
+
+func preview(f):
+	var ahead = int(rule.lead)
+	var left = maxi(0,warn-ahead)
+	if hold and left<20: left = mini(20,left+hold)
+	var state = {"id":id,"warn":left,"duration":duration,"active":active+maxi(0,ahead-warn-hold)+int(warn>0),"stun":stun,"reel":maxi(0,reel-ahead),"roar":roar,"vanish":maxi(0,vanish-ahead)}
+	return P.pose(state,{"time":f.time+ahead},false,0)
+
+func perfect(f,data):
+	if data==beat and data.color=="red":
+		moon_until = f.time+int(rule.opening)
+		reward(f,moon,["보름달","그믐","반달"][moon]+" 간파  ·  2초간 피해 +35%")
+
+func worth(f):
+	return [rule.bonus if f.time<moon_until else 1.0,1.0]
+
+func decoration(c,f):
+	preload("res://serin_fx.gd").gimmick(c,f)

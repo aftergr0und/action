@@ -148,3 +148,36 @@ static func mesh(canvas,r,c,tick,age):
 				if (edge==r.position.x)==(d>0): t0 = maxf(t0,u)
 				else: t1 = minf(t1,u)
 			if t1>t0: canvas.draw_line(a.lerp(b,t0),a.lerp(b,t1),Color.WHITE if (i+tick/2)%3==0 else c.lerp(Color.WHITE,0.4),2 if age>6 else 1)
+
+static func gimmick(c,f):
+	var g = f.boss
+	var x = g.spot_x(f)
+	for y in range(36,230,3):
+		var w = roundi(g.rule.radius*y/230)
+		c.tile(x-w,y,w*2,3,Color("ffe4ac30"))
+	c.tile(x-g.rule.radius,229,g.rule.radius*2,2,Color("e6bb84"))
+	for s in g.terrain(f):
+		c.tile(s[0],s[2],s[1]-s[0],231-s[2],Color("473449aa"))
+		c.tile(s[0],s[2],s[1]-s[0],3,Color("c59878"))
+		for n in range(int(s[0]),int(s[1])-8,14): c.tile(n,s[2]-7,8,7,Color("7f6273"))
+	if g.scene==1:
+		for t in g.rule.trees:
+			c.tile(t-17,78,34,153,Color("51313b99"))
+			for n in 7:
+				c.tile(t-17+n*5,95,2,136,Color("96645188"))
+				var p = Vector2(t+cos(n)*27,82+sin(n)*15).round()
+				c.draw_line(Vector2(t,146),p,Color("694551"),5)
+				for k in 9:
+					var w = 23-absi(k-4)*3
+					c.tile(p.x-w,p.y-20+5*k,2*w,5,Color("415454") if k>1 else Color("617161"))
+				c.tile(p.x-8,p.y-16,11,2,Color("919674"))
+	elif g.scene==2:
+		for n in 26:
+			var at = Vector2(posmod(n*93-int(70*cos(TAU*f.time/g.rule.period)),480),58+n*6)
+			c.draw_line(at,at+Vector2(26,3),Color("b5bfce88"))
+	if g.curtain:
+		var h = roundi(214*sin(PI*g.curtain/g.rule.curtain))
+		for i in 24:
+			c.tile(i*20,36,20,h,Color("61233f"))
+			c.tile(i*20+3,36,8,h,Color("903552"))
+			c.tile(i*20,36+h,20,3,Color("c4a06c"))

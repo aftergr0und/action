@@ -1,4 +1,5 @@
 {
+ "gimmick":{"hint":"수면에 0.3초 먼저 비친 칼을 패링 · 반달은 좌우 반전 · 그믐은 암전","lead":18,"period":660,"opening":120,"bonus":1.35},
  "name":"달그림자 검무희 세린","hp":7100,"spawn":345,"width":30,"height":52,"near":45,
  "speed":170,"engage":64,"min_gap":28,"salute":84,"phase":0.5,"roar":66,
  "anchors":[[108,94],[240,80],[372,94]],

@@ -1,4 +1,5 @@
 {
+ "gimmick":{"hint":"지상은 가슴 · 점프는 어깨와 투구 · 방패는 뒤로 넘어가거나 완벽 패링","durability":700,"weak":1.5,"wall":180,"middle":20,"high":45},
  "name":"녹슨 기사 가론","hp":4220,"spawn":345,"width":45,"height":72,
  "speed":81,"engage":63,"min_gap":36,"salute":72,"anchors":[[130,104],[240,92],[350,104]],"phase":0.5,"roar":60,
  "limit":100,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,
@@ -32,7 +33,8 @@
   {"name":"속임 베기","phase":1,"weight":4,"gap":58,"easy":false,"favor":{"near":1.6},"beats":["cut","cut>rise"],"variants":[["cut","cut+"],["cut>spin","cut+"]]},
   {"name":"거리 재기","phase":1,"weight":3,"gap":60,"easy":false,"favor":{"parry":1.8},"beats":["bash|rush","cut+"],"variants":[["spin|thrust","cut+"]]},
   {"name":"검기와 돌진","phase":2,"weight":3,"gap":68,"easy":false,"combo":true,"favor":{"far":1.8},"beats":["crescent","crescent2","thrust|rush2"],"variants":[["crescent","crescent2","thrust+"]]},
-  {"name":"결투의 속임수","phase":2,"weight":3,"gap":74,"easy":false,"combo":true,"favor":{"parry":2},"beats":["duel>blast","fast","rise+"]}
+  {"name":"결투의 속임수","phase":2,"weight":3,"gap":74,"easy":false,"combo":true,"favor":{"parry":2},"beats":["duel>blast","fast","rise+"]},
+  {"name":"방패 벽","phase":2,"weight":4,"gap":70,"beats":["bash"]}
  ],
  "beats":{
   "cut":{"color":"red","warn":36,"width":84,"height":54,"step":15,"damage":12,"resist":1,"parry":true,"active":4},

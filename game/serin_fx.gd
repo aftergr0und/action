@@ -128,3 +128,27 @@ static func flying(c,at,v,high,tick,color):
 	crescent(c,at,high*0.6,angle,INK)
 	crescent(c,at,high*0.54,angle,color)
 	crescent(c,at+Vector2(signf(v.x)*2,0),high*0.46,angle,WHITE,0.3)
+
+static func gimmick(c,f):
+	var g = f.boss
+	var y = f.cfg.floor
+	c.tile(0,y,480,270-y,Color("24304a"))
+	for n in 30:
+		c.tile(posmod(n*73+f.time/4,480),y+n%18*2,9+n%13,1,Color("667889"))
+	if not g.reflection: g.reflection = g.create_rig()
+	var r = g.reflection
+	r.bake(g.preview(f),f.time,0,false,false)
+	var dir = -g.face if g.moon==2 else g.face
+	c.draw_set_transform(Vector2(g.mirror_x(),y),0,Vector2(dir,-0.52))
+	c.draw_texture(r.texture,-r.ORIGIN,Color(1.3,1.5,1.7,0.85))
+	c.draw_set_transform(Vector2.ZERO)
+	if g.moon==1:
+		c.tile(0,36,480,y-36,Color("050619ed"))
+		var blade = c.knight
+		c.draw_line(blade.world(f.b,g.face,blade.grip),blade.world(f.b,g.face,blade.tip),Color("d8e4ef"),2)
+	var at = Vector2(429,71)
+	c.draw_circle(at,16,Color("22233b"))
+	if g.moon!=1:
+		c.draw_circle(at,14,Color("eeddb5"))
+		if g.moon==2: c.tile(429,57,14,28,Color("22233b"))
+	else: c.draw_arc(at,14,0,TAU,32,Color("ad9983"))

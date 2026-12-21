@@ -146,9 +146,11 @@ func is_skill(id):
 	return id in SKILLS or id in weapon.config.get("skills",[])
 
 func strike_box(box,amount,power,already=[],ground=false):
-	if boss.hp<=0 or boss in already or boss.roar or boss.intro or (ground and b.y<cfg.floor) or not boss.meets(self,box):
+	if boss.hp<=0 or boss in already or boss.roar or boss.intro or (ground and b.y<cfg.floor):
 		return false
-	strike(amount,power)
+	if not boss.contact(self,box):
+		if not boss.meets(self,box): return false
+		strike(amount,power)
 	already.append(boss)
 	return true
 
@@ -178,7 +180,7 @@ func strike(amount, buildup):
 	var place = boss.worth(self)
 	if place[0] > 1:
 		events.append("core")
-	amount *= place[0]
+	amount *= place[0]*boss.armor(self,amount)
 	buildup *= place[1]
 	if combo_tier():
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
@@ -255,6 +257,7 @@ func receive(data):
 			weapon.evaded(self)
 			lanterns(gear.ember + gear.lantern, 9)
 		return
+	if boss.sheltered(self,data) or boss.swallow(self,data): return
 	var automatic = weapon.stance_until > time
 	var grade = 2 if automatic and data.color == "red" else parry_grade()
 	var damage = data.damage * boss.mod.damage / gear.defense * weapon.config.get("frail",1.0)
@@ -276,6 +279,7 @@ func receive(data):
 			shine()
 			if data.color == "red":
 				boss.reel = int(cfg.reel)
+			boss.perfect(self,data)
 			boss.buildup(self, (data.fraction * boss.limit if data.has("fraction") else data.get("breaks", cfg.perfect_break)) * weapon.config.get("guard_scale",1))
 			if data.color == "yellow" and not data.has("returns") and weapon.absorb(self):
 				pass
@@ -341,6 +345,8 @@ func motion(axis, jump, down):
 	for ledge in cfg.ledges:
 		if p.x >= ledge[0] and p.x <= ledge[1] and p.y <= ledge[2]:
 			floor_y = ledge[2]
+	for ledge in boss.terrain(self):
+		if p.x>=ledge[0] and p.x<=ledge[1] and p.y<=ledge[2]: floor_y = minf(floor_y,ledge[2])
 	var gravity = cfg.gravity * weapon.gravity(self)
 	p.y += (vy + gravity / 120.0) / 60.0
 	vy += gravity / 60.0
@@ -383,6 +389,7 @@ func step(keys := {}):
 		boss.tick(self)
 		return
 	time += 1
+	if boss.struggle(self,keys): return
 	var ready = weapon.ready_at
 	if time == echo_at:
 		var kind = weapon.hit_kind

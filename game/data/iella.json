@@ -1,4 +1,5 @@
 {
+ "gimmick":{"hint":"점프 공격으로 영혼 등불을 끄세요 · 2막에는 노란 탄 반사도 가능","x":[102,240,378],"y":133,"r":14,"relight":1200,"stun":240,"shield":0.015},
  "name":"등불 마녀 이엘라","hp":3940,"spawn":350,"width":36,"height":60,
  "speed":70,"min_gap":36,"salute":72,"anchors":[[112,98],[368,98]],"phase":0.5,"roar":60,
  "limit":60,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,

@@ -45,7 +45,7 @@ func concluded():
 	if not won:
 		lesson = P.train(type,L.level_id(),false,"C",1-f.boss.hp/f.boss.cfg.hp)
 		return
-	prize = P.win(L.boss_id(),L.level_id(),elapsed/60.0,f.hits,f.parries+f.dodges,f.best_combo)
+	prize = P.win(L.boss_id(),L.level_id(),elapsed/60.0,f.hits,f.parries+f.dodges,f.best_combo,f.boss.awards.size())
 	lesson = P.train(type,L.level_id(),true,prize.grade,1.0)
 	for id in prize.loot:
 		for i in mini(6,prize.loot[id]):
@@ -78,6 +78,7 @@ func results():
 	overlay.draw_rect(Rect2(51,223,378,20),Color("22213a"))
 	label(66,72,"승리" if won else "패배",24,GOLD if won else SILVER)
 	label(126,70,"%s   %s" % [L.BOSS_NAMES[L.boss],L.LEVEL_NAMES[L.level]],12,SILVER)
+	label(308,70,"기믹 달성 %d/2" % f.boss.awards.size(),12,GOLD)
 	var lines = [["시간","%d:%02d" % [elapsed/3600,elapsed/60%60]],["피격",str(f.hits)],["완벽 패링",str(f.parries)],["완벽 회피",str(f.dodges)],["최대 콤보",str(f.best_combo)]]
 	if not won:
 		lines.append(["남은 보스 체력","%d%%" % ceili(100*f.boss.hp/f.boss.cfg.hp)])

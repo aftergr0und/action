@@ -28,6 +28,7 @@ func core_rect():
 	return Rect2(pos.x-size[0]/2,pos.y-size[1]-12,size[0],size[1])
 
 func worth(f):
+	if rewind and stun: return [cfg.core,1.0]
 	if f.weapon.hit_kind=="reflect":
 		return [1.0,1.0]
 	var k = opening(f)
@@ -42,6 +43,7 @@ func jammed(f):
 
 # The gear platforms ride up and down and carry whoever stands on them.
 func always(f):
+	clockwork(f)
 	if phase==3 and not wrecked:
 		wrecked = true
 		mod.link = cfg.hard.link
@@ -155,6 +157,10 @@ func create_rig():
 	return P.new()
 
 func pose(f,_moving,death):
+	if rewind and stun and history and not death:
+		var frame = history[roundi((history.size()-1)*stun/rule.rewind)].duplicate()
+		frame.core = 1.0
+		return frame
 	return P.pose(self,f,death)
 
 func scenery(canvas,f):
@@ -162,6 +168,9 @@ func scenery(canvas,f):
 
 func omen(canvas,f):
 	var T = preload("res://telegraph.gd")
+	var left = int(rule.period)-f.time%int(rule.period)
+	if winding and left<=rule.warn:
+		T.paint(canvas,"white" if T.flash(left) else "green",Rect2(0,f.cfg.floor-rule.height,f.cfg.arena,rule.height),left,f.b,f.time,1-left/rule.warn)
 	var ready = 1-float(warn)/duration if warn else 1.0
 	match id:
 		"overload": T.circle(canvas,heart(),beat.radius,warn,duration,f.time)
@@ -175,3 +184,66 @@ func omen(canvas,f):
 				for ledge in f.cfg.ledges: T.crumble(canvas,ledge,ready,f.time)
 	if exposed(f) and hp>0:
 		FX.aim(canvas,heart()+Vector2(0,12),f.time,core_until-f.time if not stun else stun)
+
+var turns := 0
+var history := []
+var rewind := false
+var minute := -1
+var winding := false
+var struck := false
+
+func key_at():
+	return pos-Vector2(face*rule.key[0],rule.key[1])
+
+func contact(f,box):
+	if phase<2 or stun or f.p.y>key_at().y+rule.radius*2 or not box.grow(rule.radius).has_point(key_at()): return false
+	turns += 1
+	if turns>=rule.hits:
+		turns = 0
+		rewind = true
+		reward(f,"key","역회전  ·  4초 무방비")
+		gimmick_stun(f,rule.rewind)
+	return true
+
+func blade(f):
+	var x = f.cfg.arena*minute/rule.sweep
+	var h = rule.height+rule.key[1]*sin(PI*minute/rule.sweep)*0.65
+	return Rect2(x-rule.width/2,f.cfg.floor-roundf(h),rule.width,rule.height)
+
+func terrain(f):
+	if minute<0: return []
+	var r = blade(f)
+	return [[r.position.x,r.end.x,r.position.y]]
+
+func clockwork(f):
+	if not stun: rewind = false
+	if id:
+		if warn==duration: history.clear()
+		history.append(P.pose(self,f,0))
+	if intro or roar or stun:
+		minute = -1
+		winding = false
+		return
+	var t = f.time%int(rule.period)
+	if t==rule.period-rule.warn: winding = true
+	if t==0 and winding:
+		winding = false
+		minute = 0
+		struck = false
+	elif minute>=0:
+		var old = blade(f)
+		minute += 1
+		if minute>rule.sweep:
+			minute = -1
+			return
+		var r = blade(f)
+		if f.grounded and f.p.y==old.position.y and absf(f.p.x-old.get_center().x)<=rule.width/2:
+			f.p += r.position-old.position
+			f.p.x = f.bound(f.p.x,f.cfg.width)
+			if "ride" not in awards: reward(f,"ride","분침 탑승  ·  등 열쇠를 노리세요")
+		elif not struck and absf(f.p.x-r.get_center().x)<rule.width/2 and f.p.y>f.cfg.floor-rule.height:
+			struck = true
+			f.receive({"color":"green","damage":rule.damage,"parry":false})
+
+func decoration(c,f):
+	preload("res://orgon_fx.gd").gimmick(c,f)

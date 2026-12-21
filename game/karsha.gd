@@ -194,3 +194,52 @@ func omen(canvas,f):
 	if f.time<pull_until or id=="pit" and warn:
 		FX.funnel(canvas,Vector2(CENTRE,f.cfg.floor),ready if id=="pit" and warn else 1.0,f.time,T.COLORS.green)
 	if id=="arch" and warn: FX.path(canvas,Vector2(f.b.x,f.cfg.floor-60),Vector2(target,f.cfg.floor),ready,f.time)
+
+var belly := 0
+var blows := 0
+var pulse := -100
+
+func weight(item,f):
+	return super.weight(item,f)*(rule.weight if phase>=2 and "jaws" in item.beats else 1)
+
+func swallow(f,data):
+	if phase<2 or data!=cfg.beats.jaws: return false
+	belly = int(rule.duration)
+	blows = 0
+	shots.clear()
+	zones.clear()
+	f.weapon.hurt()
+	f.guard = -1
+	f.drink_until = 0
+	f.buffered = ""
+	f.hits += 1
+	f.combo = 0
+	return true
+
+func struggle(f,keys):
+	if not belly: return false
+	belly -= 1
+	if keys.has("light") or keys.has("heavy"):
+		pulse = f.time
+		blows += 1
+	if blows>=rule.hits or not belly:
+		if blows>=rule.hits:
+			hp = maxf(0,hp-rule.damage)
+			reward(f,"escape","위벽 파괴  ·  피해 %d" % rule.damage)
+			if belly>=rule.duration-rule.quick: reward(f,"quick","신속 탈출  ·  피해 %d" % rule.damage)
+			f.events.append("crack")
+		else:
+			f.last_hurt = cfg.beats.jaws.damage*mod.damage/f.gear.defense
+			f.hp = maxf(0,f.hp-f.last_hurt)
+			f.taken.jaws = f.taken.get("jaws",0)+f.last_hurt
+			f.events.append("hurt")
+		belly = 0
+		f.p = Vector2(f.bound(pos.x+face*cfg.engage,f.cfg.width),f.cfg.floor)
+		f.vy = 0
+		f.immune_until = f.time+int(f.cfg.immune)
+		reset_attack(f)
+		gap = mod.breather
+	return true
+
+func decoration(c,f):
+	preload("res://karsha_fx.gd").gimmick(c,f)

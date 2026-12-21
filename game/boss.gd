@@ -2,6 +2,10 @@ extends RefCounted
 # Shared boss flow: choose a pattern, warn, strike, rest. Bosses override the small hooks.
 
 const LEVELS = ["easy","normal","hard"]
+var awards := []
+var notice := ""
+var until := 0
+var rule := {}
 var cfg: Dictionary
 var mod: Dictionary
 var level := "normal"
@@ -65,6 +69,7 @@ func data_file():
 func _init(difficulty := "normal"):
 	level = difficulty
 	cfg = JSON.parse_string(FileAccess.get_file_as_string(data_file()))
+	rule = cfg.get("gimmick",{})
 	var scale = JSON.parse_string(FileAccess.get_file_as_string("res://data/difficulty.json"))[level]
 	mod = cfg.normal.duplicate()
 	for key in ["warning","damage","gap"]:
@@ -212,6 +217,25 @@ func buildup(f,amount):
 		reset_attack(f)
 		f.events.append("stun")
 
+func reward(f,key,message):
+	if key not in awards and awards.size()<2:
+		awards.append(key)
+	notice = message
+	until = f.time+int(f.cfg.notice_ticks)
+
+func gimmick_stun(f,ticks):
+	if not stun:
+		buildup(f,limit*beat.get("resist",1)/f.gear.breaks+1)
+	stun = int(ticks)
+
+func decoration(_canvas,_f): pass
+func perfect(_f,_data): pass
+func contact(_f,_box): return false
+func sheltered(_f,_data): return false
+func swallow(_f,_data): return false
+func struggle(_f,_keys): return false
+func terrain(_f): return []
+
 # Boss-specific hooks.
 func prepare(_f): pass
 func windup(_f,_t): pass
@@ -232,6 +256,7 @@ func exposed(_f): return stun>0
 func meets(f,box): return box.intersects(f.body(f.b,cfg))
 func spot(f): return f.b
 # Share of damage and of stagger a hit is worth where it landed.
+func armor(_f,_amount): return 1.0
 func worth(_f): return [1.0,1.0]
 # Where a player who knows this boss goes right now, or null.
 func lure(_f): return null
@@ -282,11 +307,14 @@ func reflect(f,data):
 	var at = f.p-Vector2(0,24)
 	shoot(at,at.direction_to(f.b-Vector2(0,cfg.height/2))*7,data,{"mine":true})
 
+func redirect(_f,_shot): return false
+
 func update_shots(f):
 	for shot in shots.duplicate():
 		if stun and not shot.get("mine",false):
 			continue
 		if shot.get("mine",false):
+			if redirect(f,shot): continue
 			if shot.get("wait",0)>0:
 				shot.wait -= 1
 			else:
@@ -430,6 +458,7 @@ func tick(f):
 			return
 		warn -= 1
 		windup(f,1.0-float(warn)/duration)
+		if stun: return
 		if warn:
 			return
 		f.events.append(id)

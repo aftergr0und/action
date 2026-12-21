@@ -13,6 +13,9 @@ var shaky := -1
 var broken := []
 
 func always(f):
+	if relight and f.time>=relight:
+		lit[lit.find(false)] = true
+		relight = f.time+int(rule.relight) if lit.has(false) else 0
 	for item in broken.duplicate():
 		if f.time>=item.until:
 			f.cfg.ledges.append(item.ledge)
@@ -183,7 +186,7 @@ func act(f):
 			casting = f.b-Vector2(0,cfg.height*0.6)
 			if active%int(beat.every)==1:
 				var count = active/int(beat.every)
-				for arm in int(beat.arms):
+				for arm in maxi(1,int(beat.arms)-lit.count(false)):
 					var dir = Vector2.RIGHT.rotated(deg_to_rad(count*beat.turn+arm*360.0/beat.arms))
 					var data = cfg.beats.homing if beat.has("mix") and (count*int(beat.arms)+arm)%int(beat.mix)==0 else beat
 					shoot(casting+dir*12,dir*beat.speed,data)
@@ -229,7 +232,7 @@ func act(f):
 			casting = f.b-Vector2(0,cfg.height*0.6)
 			if active%int(beat.every)==1 and active/int(beat.every)<beat.volleys:
 				# Odd and even volleys cover each other's gaps.
-				var count = int(beat.count)-(active/int(beat.every))%2
+				var count = maxi(1,int(beat.count)-(active/int(beat.every))%2-lit.count(false))
 				var aim = casting.direction_to(f.p-Vector2(0,18))
 				for i in count:
 					shoot(casting,aim.rotated(deg_to_rad((i-(count-1)/2.0)*beat.spread))*beat.speed,beat)
@@ -253,7 +256,7 @@ func act(f):
 				# One opening per ring, somewhere near the player.
 				var step = TAU/beat.count
 				var start = casting.direction_to(f.p-Vector2(0,18)).angle()+randf_range(-0.9,0.9)+step*(beat.open+1)/2.0
-				for i in int(beat.count)-int(beat.open):
+				for i in maxi(1,int(beat.count)-int(beat.open)-lit.count(false)):
 					var dir = Vector2.RIGHT.rotated(start+i*step)
 					shoot(casting+dir*10,dir*beat.speed,beat)
 	return active>=beat.active
@@ -298,3 +301,45 @@ func omen(canvas,f):
 				points.append((core+Vector2(r,0).rotated(arm*PI/2+i*0.22-f.time*0.13)*Vector2(1,0.45)).round())
 			canvas.draw_polyline(points,Color(c,0.75),2)
 		T.paint(canvas,"purple",Rect2(core-Vector2(beat.core/2,24),Vector2(beat.core,50)),warn,core,f.time)
+
+var lit := [true,true,true]
+var relight := 0
+
+func lamp(i):
+	return Vector2(rule.x[i],rule.y)
+
+func extinguish(f,i):
+	lit[i] = false
+	if not relight: relight = f.time+int(rule.relight)
+	if lit.has(true):
+		reward(f,"lamp","영혼 등불  ·  %d개 남음" % lit.count(true))
+	else:
+		reward(f,"dark","보호막 붕괴  ·  4초 그로기")
+		gimmick_stun(f,rule.stun)
+
+func contact(f,box):
+	if not f.grounded:
+		for i in 3:
+			if lit[i] and box.grow(rule.r).has_point(lamp(i)):
+				extinguish(f,i)
+				return true
+	return false
+
+func redirect(f,shot):
+	if phase<2 or shot.has("own") or shot.has("spent") or not lit.has(true): return false
+	var at = shot.rect.get_center()
+	var i = lit.find(true)
+	for n in 3:
+		if lit[n] and at.distance_to(lamp(n))<at.distance_to(lamp(i)): i = n
+	shot.velocity = at.direction_to(lamp(i))*7
+	shot.rect.position += shot.velocity
+	if at.distance_to(lamp(i))<=rule.r:
+		shot.spent = true
+		extinguish(f,i)
+	return true
+
+func worth(f):
+	return [1.0 if phase<2 or f.weapon.hit_kind=="reflect" else 1-rule.shield*lit.count(true),1.0]
+
+func decoration(c,f):
+	preload("res://iella_fx.gd").gimmick(c,f)
