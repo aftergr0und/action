@@ -203,7 +203,7 @@ func bow():
 		var x = f.p.x
 		var y = f.p.y
 		ticks(f,20,{"held":true,"left":true})
-		check(f.weapon.charging and is_equal_approx(x-f.p.x,20*f.cfg.speed*0.7/60),"draws on the move")
+		check(f.weapon.charging and is_equal_approx(x-f.p.x,20*f.cfg.speed*c.walk*(c.air_run if air else 1.0)/60),"draws on the move")
 		if air: check(not f.grounded and f.p.y<y+12,"hangs in the air")
 		ticks(f,int(c.charge)-18 if not air else 4,{"held":true})
 		f.step()
@@ -238,6 +238,25 @@ func bow():
 	var p = f.p
 	ticks(f,14)
 	check(not f.grounded and f.extra and f.p.x<p.x-10 and f.boss.hp<f.boss.cfg.hp,"kicks off the boss into the air")
+	# One more kick in the air, then not until the feet touch the ground; never out of sight.
+	var kicks = 0
+	var flights = []
+	var top = f.p.y
+	f = fresh(3,30)
+	for i in 900:
+		f.boss.gap = 9000
+		var was = f.weapon.move
+		f.step({"heavy":true,"jump":i%9==0,"right" if f.b.x>f.p.x else "left":true} if i%9==0 else {"heavy":true,"right" if f.b.x>f.p.x else "left":true})
+		if f.weapon.move=="kick" and was!="kick": kicks += 1
+		if f.grounded:
+			flights.append(kicks)
+			kicks = 0
+		top = minf(top,f.p.y)
+	check(flights.max()<=2 and flights.max()>=1,"one kick a flight, besides the one that starts it %s" % flights.max())
+	check(f.cfg.floor-top<140,"stays in sight %d" % (f.cfg.floor-top))
+	f = fresh(3,60)
+	f.step({"heavy":true})
+	check(f.weapon.move!="kick","too far for the kick")
 	var dealt = []
 	for distance in [40,150]:
 		f = fresh(3,distance)

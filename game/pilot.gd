@@ -256,7 +256,7 @@ func drive(a,slot):
 				a.pending.skill = true
 			elif w.move: pass
 			elif f.time<f.hush_until: pass
-			elif f.time<w.boost_until or w.gap(f)<=w.config.near and f.grounded and (g.stun or left(g)>12 or rng.randf()<0.4):
+			elif f.time<w.boost_until or w.gap(f)<=w.config.kick_near and f.grounded and (g.stun or left(g)>12 or rng.randf()<0.4):
 				a.pending.heavy = true
 			elif f.grounded and f.time-f.roll_at<f.cfg.roll+14 and rng.randf()<0.6: a.pending.heavy = true
 			elif (g.stun or left(g)>24 or w.gale()) and rng.randf()<0.45:

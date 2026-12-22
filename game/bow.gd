@@ -9,6 +9,11 @@ var arrows := []
 var airborne := false
 # Sideways speed of a leap, per tick.
 var drift := 0.0
+var fade := 1.0
+# Off the ground, where it last stood, and whether this flight's one kick is spent.
+var aloft := false
+var stood := 0.0
+var kicked := false
 # How far the body moved this tick; the legs run by it.
 var slide := 0.0
 var last_x = null
@@ -32,7 +37,7 @@ func gale(): return gale_until>now
 func share(): return energy/float(config.capacity)
 
 func movement():
-	var speed = config.gale_speed if gale() else 1.0
+	var speed = config.air_run if aloft else config.gale_speed if gale() else 1.0
 	if charging: return config.walk*speed
 	return 0.0 if move in ["kick","flip","downpour","pinwheel","gust","dart"] else speed
 
@@ -74,18 +79,21 @@ func start(f,id,rate=1.0):
 	super.start(f,id,rate)
 	glide = facing
 	match id:
+		"kick": kicked = not f.grounded
 		"flip":
 			f.vy = -config.flip
 			drift = facing*clampf((absf(f.b.x-f.p.x)+f.boss.cfg.width/2+50)/(2*config.flip/f.cfg.gravity*60),2.5,config.flip_speed)
+			fade = config.flip_fade
 			spring(f)
 		"pinwheel","downpour":
 			f.vy = -config.rise
 			spring(f)
 		"retreat": landing_shot = f.time
 
+# Off the ground there is still one jump left; in the air nothing gives a spent one back.
 func spring(f):
+	if f.grounded: f.extra = true
 	f.grounded = false
-	f.extra = true
 
 func roll_input(f,keys):
 	if keys.has("light") and not move: start(f,"retreat")
@@ -113,7 +121,7 @@ func input(f,keys):
 			landing_shot = -100
 			start(f,"snap")
 		elif f.grounded and after_roll(f): start(f,"flip")
-		elif gap(f)<=config.near: start(f,"kick")
+		elif gap(f)<=config.kick_near and not (kicked and not f.grounded): start(f,"kick")
 		elif volley>=3 and f.time<volley_until:
 			volley = 0
 			start(f,"scatter")
@@ -184,6 +192,7 @@ func attack(f):
 			super.attack(f)
 			f.vy = -config.kick_up
 			drift = -facing*config.kick_back
+			fade = config.fade
 			spring(f)
 		"retreat":
 			for turn in [-config.spread,0,config.spread]: loose(f,move,{"turn":turn})
@@ -202,8 +211,8 @@ func attack(f):
 				# The string throws the archer back up, once a jump.
 				bounce = false
 				f.vy = minf(f.vy,-config.kickback)
-				f.extra = true
 			drift = -facing*config.recoil if airborne else 0.0
+			fade = config.fade
 			if not airborne: f.p.x = f.bound(f.p.x-facing*config.recoil*3,f.cfg.width)
 		_: loose(f,move)
 	return true
@@ -212,13 +221,18 @@ func tick(f):
 	now = f.time
 	slide = f.p.x-last_x if last_x!=null else 0.0
 	last_x = f.p.x
+	aloft = not f.grounded
 	if f.grounded:
+		stood = f.p.y
+		kicked = false
 		bounce = true
 		spare = gale()
 		drift = 0.0
 	elif drift:
 		f.shove += drift
-		drift *= 0.985
+		drift *= fade
+	# However it got up there, the climb ends at a height the eye can follow.
+	if aloft and f.vy<0 and f.p.y<stood-config.ceiling: f.vy *= config.ceiling_drag
 	# Wind under the feet: one more jump.
 	if spare and not f.extra and f.flip_at==f.time:
 		spare = false
@@ -238,7 +252,7 @@ func tick(f):
 	if move in ["flip","gust","pinwheel","downpour"]:
 		facing = side(f)
 		f.face = facing
-	if config.glide.has(move) and age>=stats.wind and age<stats.wind+stats.active: f.shove += glide*config.glide[move]
+	if config.glide.has(move) and age>=stats.wind and age<stats.wind+stats.active: f.shove += glide*config.glide[move]*(config.air_glide if aloft else 1.0)
 	super.tick(f)
 	fly(f)
 

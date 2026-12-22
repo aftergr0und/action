@@ -90,11 +90,11 @@
   {"id":"rapid","name":"속사류","glyph":"rain","color":"a6e06a","tag":"달리며 연사 · 질풍","runes":["edge", "thread"],
    "text":"쉬지 않고 달리며 쏴서 바람을 채우고 질풍을 자주 연다","lean":{"tempo":3,"crit":1.5,"speed":1.5,"thread":2,"meteor":2},
    "steps":[
-    {"text":"맞힐 때마다 연사 1, 최대 12. 하나당 피해 +0.8%, 속도 +1%. 관통 화살과 반동 사격 -20%",
-     "moves":{"pierce sky":{"damage":0.8}},"stack":{"name":"연사","on":{"hit":1},"max":12,"keep":180,"damage":0.008,"speed":0.01}},
+    {"text":"맞힐 때마다 연사 1, 최대 12. 하나당 피해 +0.5%, 속도 +1%. 관통 화살과 반동 사격 -20%",
+     "moves":{"pierce sky":{"damage":0.8}},"stack":{"name":"연사","on":{"hit":1},"max":12,"keep":180,"damage":0.005,"speed":0.01}},
     {"text":"확산 사격과 공중 연사 피해 +20%","moves":{"scatter strafe":{"damage":1.2}}},
     {"text":"질풍이 1.25배 오래간다","config":{"gale":1.25}},
-    {"text":"연사가 가득하면 달리며 쏘는 화살이 20% 피해로 한 번 더 맞는다","echo":{"moves":"shot1 shot2 shot3 strafe","share":0.2,"full":true}}]},
+    {"text":"연사가 가득하면 달리며 쏘는 화살이 15% 피해로 한 번 더 맞는다","echo":{"moves":"shot1 shot2 shot3 strafe","share":0.15,"full":true}}]},
   {"id":"acrobat","name":"곡예류","glyph":"whirl","color":"8fe0d0","tag":"코앞 · 차고 구르기","runes":["gale","counter"],
    "text":"코앞에서 쏘고, 차고, 뒤집으며 빠져나온다","lean":{"counter":2,"air":2,"double":2,"streak":2},
    "steps":[
