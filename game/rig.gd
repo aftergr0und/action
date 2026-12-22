@@ -20,8 +20,11 @@ const CLOTH = {
 	"orgon":[[Color("2c5a57"),Color("4f9a8c"),Color("a4e0c8")],[Color("3d2f2b"),Color("6d4f30"),Color("96703f")]],
 	"karsha":[[Color("6d4632"),Color("b98250"),Color("efc98a")],[Color("4d2c33"),Color("7c4040"),Color("a8625a")]],
 	"marionetta":[[Color("4a2b52"),Color("8c2f4a"),Color("d06a78")],[Color("241a33"),Color("4a2b52"),Color("7a3d68")]],
-	"serin":[[Color("5f6da6"),Color("a9b9e6"),Color("eef4ff")],[Color("2f2c58"),Color("4a4785"),Color("7a78bd")]]}
-const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e"),"karsha":Color("ffc07a"),"marionetta":Color("ffb0c0"),"serin":Color("cfe0ff")}
+	"serin":[[Color("5f6da6"),Color("a9b9e6"),Color("eef4ff")],[Color("2f2c58"),Color("4a4785"),Color("7a78bd")]],
+	"nidgran":[[Color("2b4f82"),Color("5a9cc8"),Color("c4f0f7")],[Color("1c3350"),Color("2f5a80"),Color("5f93b4")]],
+	"astra":[[Color("43327c"),Color("7257b8"),Color("c9a8f5")],[Color("231a45"),Color("5d3a68"),Color("c08a4a")]],
+	"shade":[[Color("23222f"),Color("4a4a5c"),Color("b4b4c8")],[Color("15141f"),Color("2b2a3a"),Color("55546a")]]}
+const AURA = {"garon":Color("e08a4f"),"iella":Color("e8d79a"),"volkar":Color("a5e3ee"),"orgon":Color("ffb45e"),"karsha":Color("ffc07a"),"marionetta":Color("ffb0c0"),"serin":Color("cfe0ff"),"nidgran":Color("a8ecff"),"astra":Color("e0b8ff"),"shade":Color("ff7a92")}
 const PUMPS = ["dual","knuckle","charge","sickle","bow"]
 var wear := {}
 static var discs := {}
@@ -50,6 +53,7 @@ var joints := []
 var sway := Vector2.ZERO
 var bare := false
 var far_shoulder := Vector2.ZERO
+var crown := Vector2.ZERO
 
 func _init(knight := false):
 	big = knight
@@ -470,6 +474,7 @@ func bake(p,t,angle,drink,short_blade,sheathed=false,reach=0):
 	else:
 		page.blend_rect(atlas,region,Vector2i(head)-region.size/2)
 	if not big:
+		crown = head
 		helmet(head,spin-(PI/2 if lying else 0.0))
 		charm(hip)
 	if not big and not worn("helm") and not lying:
@@ -568,6 +573,28 @@ func helmet(head,angle):
 			for i in 9:
 				var bend = -2.9+i*0.46
 				disc(at.call(-7+cos(bend)*4,-10+sin(bend)*4),1.0,Color("eef4ff"))
+		"nidgran":
+			# Swept horns and a brow of scales.
+			for i in 2: spike(at.call(-2-i*2,-4+i*3),at.call(-15-i*1,-12+i*6),2.5,Color("eef8ff") if i==0 else Color("a9d8e8"))
+			polygon([at.call(-6,1),at.call(-5,-6),at.call(2,-8),at.call(8,-3),at.call(5,-1),at.call(-1,-3)],INK)
+			polygon([at.call(-5,0),at.call(-4,-5),at.call(2,-7),at.call(6,-3),at.call(-1,-4)],Color("4a8bbd"))
+			stroke(at.call(-3,-5),at.call(2,-6),0,Color("c4f0f7"))
+		"astra":
+			# A gold ring standing behind the head, with a star on the brow.
+			var past = at.call(9,-3)
+			for i in 19:
+				var bend = i*TAU/18
+				var q = at.call(-1+cos(bend)*10,-3+sin(bend)*10)
+				if i and sin(bend)<0.5: stroke(past,q,0,Color("e2b65f"))
+				past = q
+			polygon([at.call(-6,1),at.call(-5,-6),at.call(1,-8),at.call(6,-4),at.call(-2,-3)],Color("43327c"))
+			for i in 4: spike(at.call(3,-5),at.call(3+[4,0,-4,0][i],-5+[0,5,0,-6][i]),1.0,Color("fff0bd"))
+		"shade":
+			# A featureless mask with one cold line of light.
+			polygon([at.call(-6,2),at.call(-6,-5),at.call(0,-8),at.call(6,-5),at.call(7,1),at.call(3,6),at.call(-1,4)],INK)
+			polygon([at.call(-5,1),at.call(-5,-4),at.call(0,-7),at.call(5,-4),at.call(5,1),at.call(2,4)],Color("3a3a4a"))
+			stroke(at.call(1,-1),at.call(6,-1),0,Color("ff7a92"))
+			for i in 3: spike(at.call(-5,-3+i*3),at.call(-12-i%2*3-lag*0.3,-4+i*4),1.5,Color("23222f"))
 
 func charm(hip):
 	var at = hip+Vector2(-5,5).rotated(spin)
@@ -599,6 +626,16 @@ func charm(hip):
 			stroke(at,at+Vector2(-1-lag*0.3,10),0,Color("f4a9c8"))
 			disc(at+Vector2(0,3),3.0,INK)
 			disc(at+Vector2(0,3),2.0,Color("eef4ff"))
+		"nidgran":
+			for i in 2: spike(at+Vector2(i*3-1,0),at+Vector2(i*3-3-lag*0.3,9-i*2),1.5,Color("d8f7fb"))
+		"astra":
+			disc(at+Vector2(0,3),3.5,INK)
+			disc(at+Vector2(0,3),2.5,Color("e2b65f"))
+			disc(at+Vector2(0,3),1.0,Color("43327c"))
+			disc(at+Vector2(4-lag*0.2,5),1.0,Color("f59ac1"))
+		"shade":
+			polygon([at,at+Vector2(3,3),at+Vector2(-1-lag*0.3,11),at+Vector2(-3,4)],INK)
+			stroke((at+Vector2(0,2)).round(),(at+Vector2(-1,7)).round(),0,Color("d9d3ff"))
 
 # Toes drop while a trailing foot is in the air and rise just before a heel strike.
 func foot_pitch(x,lift,lying):

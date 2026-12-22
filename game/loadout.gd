@@ -157,8 +157,8 @@ const GAUGE = [
 	"흐름: 맞히거나 자세를 바꾸면 찬다. 가득 차면 전환기가 빠르고 세진다",
 	"압력: 기본 공격·완벽 회피·완벽 패링으로 찬다. 충전 단계의 연료"
 ]
-const BOSSES = [preload("res://patterns.gd"),preload("res://iella.gd"),preload("res://volkar.gd"),preload("res://orgon.gd"),preload("res://karsha.gd"),preload("res://marionetta.gd"),preload("res://serin.gd")]
-const BOSS_NAMES = ["녹슨 기사 가론","등불 마녀 이엘라","천둥 짐승 볼카르","태엽 거신 오르곤","사구의 포식자 카르샤","실의 인형사 마리오네타","달그림자 검무희 세린"]
+const BOSSES = [preload("res://patterns.gd"),preload("res://iella.gd"),preload("res://volkar.gd"),preload("res://orgon.gd"),preload("res://karsha.gd"),preload("res://marionetta.gd"),preload("res://serin.gd"),preload("res://nidgran.gd"),preload("res://astra.gd"),preload("res://shade.gd")]
+const BOSS_NAMES = ["녹슨 기사 가론","등불 마녀 이엘라","천둥 짐승 볼카르","태엽 거신 오르곤","사구의 포식자 카르샤","실의 인형사 마리오네타","달그림자 검무희 세린","서리 날개 니드그란","별을 세는 자 아스트라","이름 없는 그림자"]
 const LEVEL_NAMES = ["쉬움","보통","어려움","악몽","심연"]
 # Set by the camp: the arena then builds its fight from the saved equipment.
 static var go := false

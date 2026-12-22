@@ -10,7 +10,8 @@ var cast = preload("res://cast.gd").new()
 # Equipment totals; profile.gd fills these from the saved loadout.
 var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
 	"crit":0.0,"counter":0.0,"double":0.0,"air":0.0,"vow":0.0,"guard":0.0,"heal":0,"ember":0,"lantern":0,
-	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0,"echo":0,"moon":0.0,"spike":0,"thread":0}
+	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0,"echo":0,"moon":0.0,"spike":0,"thread":0,
+	"chill":0,"shatter":0.0,"leech":0,"meteor":0,"arcane":0.0,"twin":0.0,"critical":0.0}
 const SKILLS = ["flash","quake","flurry"]
 var riposte_until := 0
 var leap_until := 0
@@ -21,8 +22,12 @@ var plate_until := 0
 var moon_until := 0
 var echo_at := -1
 var echo_ready := 0
-const OWN = ["reflect","rune","storm","echo","spike","thread"]
+const OWN = ["reflect","rune","storm","echo","spike","thread","meteor","twin"]
 var spike_at := 0
+var chill_at := 0
+# Damage given since the last sip of life, and hits since the shadow last repeated one.
+var drawn := 0.0
+var landed_hits := 0
 var weapon
 var p := Vector2(cfg.spawn, cfg.floor)
 var b: Vector2:
@@ -160,6 +165,7 @@ func strike(amount, buildup):
 		return
 	if weapon.hit_kind not in OWN and boss.deflect(self, buildup):
 		return
+	var raw = amount
 	var tier = combo_tier()
 	combo += 1
 	combo_until = time + int(cfg.combo_time)
@@ -170,8 +176,10 @@ func strike(amount, buildup):
 		amount *= cast.factor(self)
 	var heavy = buildup >= 4 and weapon.hit_kind not in OWN
 	amount *= gear.attack * weapon.config.get("might", 1) * (1 + conditional())
+	if time < boss.slow_until:
+		amount *= 1 + gear.shatter
 	if gear.crit and randf() < gear.crit:
-		amount *= 1.5
+		amount *= 1.5 + gear.critical
 		events.append("critical")
 	if boss.exposed(self):
 		amount *= 1 + gear.crush
@@ -188,6 +196,11 @@ func strike(amount, buildup):
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	var previous_hp = boss.hp
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else give))
+	if gear.leech:
+		drawn += previous_hp - boss.hp
+		while drawn >= 800:
+			drawn -= 800
+			hp = minf(max_hp, hp + gear.leech)
 	if weapon.hit_kind in ["piston","cannon","nova","crater","reactor_blast","pressure_echo"]:
 		charged_damage += previous_hp-boss.hp
 	events.append("strike")
@@ -208,6 +221,20 @@ func strike(amount, buildup):
 		strike(gear.spike, 2)
 		weapon.hit_kind = kind
 		events.append("spike")
+	if gear.meteor and combo%15==0 and weapon.hit_kind not in OWN:
+		var kind = weapon.hit_kind
+		weapon.hit_kind = "meteor"
+		strike(gear.meteor, 3)
+		weapon.hit_kind = kind
+		events.append("meteor")
+	if gear.twin and weapon.hit_kind not in OWN:
+		landed_hits += 1
+		if landed_hits%5==0:
+			var kind = weapon.hit_kind
+			weapon.hit_kind = "twin"
+			strike(raw*gear.twin, 0)
+			weapon.hit_kind = kind
+			events.append("twin")
 	if gear.thread and combo%8==0 and weapon.hit_kind not in OWN:
 		var kind = weapon.hit_kind
 		weapon.hit_kind = "thread"
@@ -235,6 +262,10 @@ func conditional():
 # A perfect dodge or parry leaves a moonlit double that cuts a moment later.
 func shine():
 	moon_until = time + 180
+	if gear.chill and time >= chill_at:
+		chill_at = time + 360
+		boss.slow_until = maxi(boss.slow_until, time + int(gear.chill))
+		events.append("chill")
 	if gear.echo and time >= echo_ready and absf(b.x-p.x) < boss.cfg.width/2+110:
 		echo_at = time + 12
 		echo_ready = time + 45

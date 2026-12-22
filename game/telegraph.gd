@@ -119,6 +119,13 @@ static func zone(canvas,item,tick):
 		"net":
 			preload("res://marionetta_fx.gd").mesh(canvas,r,c,tick,age)
 			return
+		"ice":
+			preload("res://nidgran_fx.gd").spikes(canvas,r,c,age)
+			return
+		"beam":
+			preload("res://astra_fx.gd").beam(canvas,r,c,8-age)
+			return
+		"echo": return
 		"blade":
 			var up = 1-0.5*float(maxi(0,4-age))/4
 			for i in 3:
@@ -327,6 +334,9 @@ static func shot(canvas,item,tick):
 			preload("res://marionetta_fx.gd").flying(canvas,item,tick,c)
 			if kind=="yellow": star(canvas,at+Vector2(r+2,-r-2),Color.WHITE,4+int(tick/5.0)%3)
 		"moon": preload("res://serin_fx.gd").flying(canvas,at,v,item.rect.size.y,tick,c)
+		"icicle","shard","frost","snow","comet","planet","star","arrow":
+			(preload("res://shade_fx.gd") if look=="arrow" else preload("res://astra_fx.gd") if look in ["comet","planet","star"] else preload("res://nidgran_fx.gd")).flying(canvas,item,tick,c)
+			if kind=="yellow": star(canvas,at+Vector2(r+2,-r-2),Color.WHITE,4+int(tick/5.0)%3)
 		"petal":
 			var spin_ = tick*0.13+at.x
 			for k in [[8.5,dark],[7.0,c],[4.0,Color("ffd9e8")]]:

@@ -101,6 +101,9 @@ func drive(a,slot):
 		for n in 3:
 			if g.lit[n] and absf(f.p.x-g.lamp(n).x)<absf(f.p.x-g.lamp(i).x): i = n
 		if absf(f.p.x-g.lamp(i).x)<85: object = g.lamp(i)
+	elif g.has_method("prize"):
+		var gold = g.prize(f)
+		if gold!=null and g.duration-g.warn>=REACTION: object = gold
 	elif g.has_method("ground_dive"):
 		var rod = g.rule.rods[0 if f.p.x<f.cfg.arena/2 else 1]
 		if g.id=="dive" and g.warn or not g.stun and absf(rod-f.b.x)<105 and g.gap and absf(rod-f.p.x)>g.rule.radius:

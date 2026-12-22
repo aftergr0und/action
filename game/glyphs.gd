@@ -48,7 +48,7 @@ const MAP = {
 "empty":["........","........","........","...++...","...++...","........","........","........"]
 }
 const WEAPON = {"katana":"sword","hammer":"hammer","dual":"dual","bow":"bow","great":"great","sickle":"sickle","knuckle":"fist","staff":"staff","charge":"cell"}
-const RUNE = {"counter":"counter","wall":"shield","ember":"flame","mana":"drop","gale":"gale","thunder":"bolt","crush":"smash","fang":"fang","thread":"thread","moon":"crescent","power":"sword","life":"heart"}
+const RUNE = {"counter":"counter","wall":"shield","ember":"flame","mana":"drop","gale":"gale","thunder":"bolt","crush":"smash","fang":"fang","thread":"thread","moon":"crescent","rime":"frost","star":"sun","edge":"slashes","power":"sword","life":"heart"}
 const ELEMENT = {"fire":"flame","water":"drop","poison":"venom","wind":"gale","bolt":"bolt","ice":"frost","holy":"sun"}
 const SKILL = [["dash","crescent","fall","slashes"],["quake","whirl","smash","throw"],["slashes","storm","mark","dash"],["rain","mark","whirl","dash"],["rift","whirl","fall","burst"],["storm","fall","lock","throw"],["slashes","counter","quake","fist"],["whirl","fall","triple","storm"],["bolt","fist","shield","burst"]]
 const NODE = ["sword","reach","haste"]

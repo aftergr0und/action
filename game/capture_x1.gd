@@ -28,7 +28,7 @@ func capture():
 	DirAccess.make_dir_recursive_absolute(path)
 	rich()
 	var part = OS.get_cmdline_user_args()
-	for one in ["menus","result"]:
+	for one in ["menus","result","bosses"]:
 		if not part or one in part: await call(one)
 	quit()
 
@@ -57,3 +57,32 @@ func result():
 	a.advance_frame()
 	for i in 160: a._physics_process(0)
 	await shot("result")
+
+# One moment of a beat: ticks before the blow, or after it when negative.
+func moment(boss,beat,when,name_,x=170.0,phase=1):
+	L.boss = boss
+	L.level = 2
+	L.go = true
+	await go("arena")
+	var a = current_scene
+	a.set_physics_process(false)
+	var g = a.f.boss
+	g.intro = 0
+	g.phase = phase
+	g.phases = []
+	a.f.p.x = x
+	if when==null:
+		for i in 50: a.advance_frame({})
+	else:
+		g.pattern = {"name":"?","phase":1,"weight":1,"gap":40,"beats":[beat]}
+		for i in 400:
+			a.f.hp = a.f.max_hp
+			if when>=0 and g.id==beat and g.warn==when or when<0 and g.id==beat and not g.warn and g.active>=-when: break
+			a.advance_frame({})
+	await shot(name_)
+
+func bosses():
+	for m in [[7,"claw",null],[7,"dive",10],[7,"breath",-6],[7,"blizzard",30],[7,"icicles",-30],
+			[8,"staff",null],[8,"chart",24],[8,"well",10],[8,"planets",-30],[8,"meteor",12],
+			[9,"cut",null],[9,"echo",-60],[9,"garon",14],[9,"orgon",20],[9,"iella",12],[9,"serin",10],[9,"volkar",-24],[9,"draw",-3],[9,"cleave",-2]]:
+		await moment(m[0],m[1],m[2],"%s_%s" % [P.G.bosses[m[0]],m[1] if m[2]!=null else "stage"])

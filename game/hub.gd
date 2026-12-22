@@ -356,7 +356,7 @@ func gate(at,t):
 		tile(q.x-5,q.y-4,10,9,Color("5d6277") if i%2 else Color("4b4f63"))
 	for i in P.G.bosses.size():
 		var lit = P.open(P.G.bosses[i])
-		var q = at+Vector2((i-(P.G.bosses.size()-1)/2.0)*12,-104)
+		var q = at+Vector2((i-(P.G.bosses.size()-1)/2.0)*mini(12,84/P.G.bosses.size()),-104-3*sin(PI*i/(P.G.bosses.size()-1.0)))
 		draw_circle(q,4,NIGHT[0])
 		draw_circle(q,2.5,Color("d8c27a") if lit else Color("4b4f63"))
 		if lit:
@@ -373,8 +373,8 @@ func portrait(i,at,shut,width=68):
 			var rig = g.create_rig()
 			rig.bake(g.pose(f,false,0),0,0,false,false)
 			portraits.append(ImageTexture.create_from_image(rig.page))
-	var source = [Rect2(94,66,68,92),Rect2(98,66,68,92),Rect2(148,76,68,84),Rect2(94,66,68,92),Rect2(94,50,68,108),Rect2(94,50,68,110),Rect2(98,80,68,84)][i].grow_individual((width-68)/2.0,0,(width-68)/2.0,0)
-	overlay.draw_texture_rect_region(portraits[i],Rect2((at-Vector2(width/2.0,source.size.y)).round(),source.size),source,Color(0.08,0.08,0.12) if shut else Color.WHITE)
+	var source = [Rect2(94,66,68,92),Rect2(98,66,68,92),Rect2(148,76,68,84),Rect2(94,66,68,92),Rect2(94,50,68,108),Rect2(94,50,68,110),Rect2(98,80,68,84),Rect2(118,40,68,118),Rect2(94,56,68,102),Rect2(94,84,68,76)][i].grow_individual((width-68)/2.0,0,(width-68)/2.0,0)
+	overlay.draw_texture_rect_region(portraits[i],Rect2((at-Vector2(width/2.0,source.size.y)).round(),source.size),source,Color(0.08,0.08,0.12) if shut else Color(0.42,0.38,0.62) if P.G.bosses[i]=="shade" else Color.WHITE)
 
 func hud():
 	if menu:

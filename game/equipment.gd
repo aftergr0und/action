@@ -76,6 +76,17 @@ func slab_mark(root,edge,n,family):
 			for i in 13:
 				var a = -2.4+i*0.36
 				disc(root+edge*(34+cos(a)*6)+n*sin(a)*5,1.0,glow)
+		"nidgran":
+			for i in 5: spike(root+edge*(8+i*11)-n*5,root+edge*(13+i*11)-n*(12-i),2.0,Color("d8f7fb"))
+			stroke((root+edge*6).round(),(root+edge*50).round(),0,glow)
+		"astra":
+			for i in 5:
+				var star_ = root+edge*(9+i*10)+n*(3 if i%2 else -3)
+				disc(star_,1.5,glow)
+				if i: stroke((root+edge*(9+(i-1)*10)+n*(-3 if i%2 else 3)).round(),star_.round(),0,Color("e2c889"))
+		"shade":
+			stroke((root+edge*5).round(),(root+edge*52).round(),1,INK)
+			stroke((root+edge*5).round(),(root+edge*52).round(),0,glow)
 		_:
 			for i in 6: stroke((root+edge*(6+i*9)-n*3).round(),(root+edge*(10+i*9)+n*3).round(),0,glow)
 

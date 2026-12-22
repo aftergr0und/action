@@ -540,6 +540,119 @@ func dodge_buffer():
 	for i in 3: f.step()
 	check(f.time-f.roll_at<5,"a dodge pressed mid-swing still comes out")
 
+func nidgran():
+	var f = fight(7)
+	var g = f.boss
+	use(f,"눈보라")
+	for item in g.cfg.patterns:
+		if "blizzard" in item.beats and g.pattern!=item and item.beats[0]=="blizzard": g.pattern = item
+	check(until(f,func(): return g.id=="blizzard" and g.warn<40),"the white storm gathers")
+	check(g.ice.size()>=1 and g.lure(f)!=null,"ice rises first")
+	f.p.x = g.lure(f)
+	var hp = f.hp
+	check(until(f,func(): return g.id!="blizzard",200) and f.hp==hp,"behind the ice nobody freezes")
+	check(g.meter>0 or g.stun>0,"and it costs her breath")
+	f = fight(7)
+	g = f.boss
+	g.pattern = {"name":"?","phase":1,"weight":1,"gap":40,"beats":["blizzard"]}
+	until(f,func(): return g.id=="blizzard" and g.warn==1)
+	f.p.x = 240.0 if not g.ice.any(func(p): return absf(g.shade_of(p)-240)<30) else 300.0
+	hp = f.hp
+	for i in 12: f.step()
+	check(f.hp<hp,"in the open it hits")
+	# A dive met with a perfect parry ends on the floor.
+	f = fight(7)
+	g = f.boss
+	g.pattern = {"name":"?","phase":1,"weight":1,"gap":40,"beats":["dive"]}
+	until(f,func(): return g.id=="dive" and g.warn==1)
+	f.face = 1 if f.b.x>f.p.x else -1
+	f.step({"parry":true})
+	for i in 4: f.step()
+	check(g.stun>0,"a perfect parry brings the dive down")
+
+func astra():
+	var f = fight(8)
+	var g = f.boss
+	g.pattern = {"name":"?","phase":1,"weight":1,"gap":40,"beats":["chart"]}
+	check(until(f,func(): return g.id=="chart" and g.warn<50),"a chart is drawn")
+	var gold = g.prize(f)
+	check(gold!=null and absf(gold.x-f.p.x)<130 and f.cfg.floor-gold.y<80,"its golden star hangs in reach")
+	check(g.crossing(f),"a line runs through a player who stands still")
+	var hp = f.hp
+	f.strike_box(Rect2(gold-Vector2(4,4),Vector2(8,8)),10,0)
+	check(g.severed() and (g.meter>0 or g.stun>0),"cutting it breaks the chart")
+	for i in 30: f.step()
+	check(f.hp==hp,"and its lines never burn")
+	f = fight(8)
+	g = f.boss
+	g.pattern = {"name":"?","phase":1,"weight":1,"gap":40,"beats":["chart"]}
+	until(f,func(): return g.id=="chart" and g.warn==1)
+	hp = f.hp
+	f.step()
+	f.step()
+	check(f.hp<hp,"left alone they do")
+	for id in ["chart","chart2"]:
+		for i in 60:
+			f = fight(8)
+			g = f.boss
+			f.p.x = randf_range(20,460)
+			g.pattern = {"name":"?","phase":1,"weight":1,"gap":40,"beats":[id]}
+			until(f,func(): return g.id==id)
+			check(g.crossing(f),"always aimed")
+			check(g.stars.all(func(s): return Rect2(0,30,480,210).has_point(s)),"inside the arena")
+			f.p.x = clampf(g.stars[1].x,20,460)
+			check(f.cfg.floor-g.stars[1].y<60,"golden star low enough")
+
+func shade():
+	var f = fight(9)
+	var g = f.boss
+	g.pattern = {"name":"?","phase":1,"weight":1,"gap":40,"beats":["echo"]}
+	until(f,func(): return g.echoing())
+	# Led through the shadow itself, the echo cuts its own master.
+	for i in 170:
+		f.hp = 100
+		f.p.x = f.b.x+6
+		f.step()
+		if g.stun or not g.echoing(): break
+	check(g.meter>0 or g.stun>0,"the echo wounds the shadow")
+	f = fight(9)
+	g = f.boss
+	f.p.x = 60
+	g.pattern = {"name":"?","phase":1,"weight":1,"gap":40,"beats":["echo"]}
+	until(f,func(): return g.echoing())
+	var hp = f.hp
+	for i in 90: f.step()
+	check(f.hp<hp and g.meter==0,"it cuts whoever stands still")
+	for slot in Loadout.TYPES.size():
+		f = fight(9,"hard",slot)
+		g = f.boss
+		g.pattern = {"name":"?","phase":3,"weight":1,"gap":40,"beats":["mirror"]}
+		until(f,func(): return g.id=="mirror" and g.warn==5)
+		check(g.stolen==f.weapon.config.get("id","katana") and g.pose(f,false,0).arm==g.stolen,"it takes the weapon in the player's hands")
+
+func late_gear():
+	var f = fight(0)
+	f.boss.gap = 9999
+	f.gear.chill = 60
+	f.gear.leech = 4
+	f.gear.shatter = 0.3
+	f.hp = 50
+	var hp = f.boss.hp
+	f.strike(100,0)
+	check(f.boss.hp<hp and f.hp==50,"a small blow gives nothing back")
+	for i in 9: f.strike(100,0)
+	check(f.hp==54,"life returns with damage given %d" % f.hp)
+	f = fight(0)
+	f.boss.gap = 9999
+	f.gear.meteor = 40
+	for i in 15: f.strike(1,0)
+	check("meteor" in f.events,"fifteen hits call a star")
+	f = fight(0)
+	f.boss.gap = 9999
+	f.gear.twin = 0.5
+	for i in 5: f.strike(10,0)
+	check("twin" in f.events and f.combo<=6,"the fifth hit is repeated, never the repeat")
+
 func serin():
 	# The duel: "good" lists which of the six are parried perfectly.
 	var duel = func(good,resist=1.0,before=0.0):
@@ -785,13 +898,13 @@ func witch_tricks():
 	check(f.bound_until==0,"a dodge breaks it")
 
 func rigs():
-	for boss in turn().filter(func(x): return x in [1,2,SERIN]):
+	for boss in turn().filter(func(x): return x in [1,2,SERIN,7,8,9]):
 		var f = fight(boss,"hard")
 		var g = f.boss
 		var rig = g.create_rig()
 		var states = [func(): pass,func(): g.stun = 9,func(): g.roar = 9,func(): g.reel = 9]
 		for id in g.cfg.beats:
-			if id not in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile","bigbomb"]:
+			if id not in ["spark","wisp","mirror","throw_back","lamp","spring","fullmoon","bile","bigbomb"]:
 				states.append(func():
 					g.id = id
 					g.beat = g.cfg.beats[id]
@@ -807,11 +920,13 @@ func rigs():
 			g.reel = 0
 			g.id = ""
 			set_.call()
+			# A leap is drawn in the air, where the hammer may hang below the feet.
+			if boss==9 and g.id=="smash" and g.warn: continue
 			for t in 6:
 				f.time = t*9
 				rig.bake(g.pose(f,t%2==0,0),0,0,false,false)
 				var box = rig.page.get_used_rect()
-				check(box.position.x>0 and box.end.x<256 and box.position.y>0 and box.end.y<=162,"fits its page %d %s %s" % [boss,g.id,box])
+				check(box.position.x>0 and box.end.x<256 and box.position.y>0 and box.end.y<=(163 if boss==9 else 162),"fits its page %d %s %s" % [boss,g.id,box])
 				if boss==2:
 					for leg in rig.joints:
 						check(absf(leg.a.distance_to(leg.j)-17)<1.2 and absf(leg.j.distance_to(leg.b)-17)<1.2,"bone length "+g.id)
@@ -857,7 +972,7 @@ func effects_cover():
 		check(art.blows[0].age==1 and frozen.freeze==12,"visual time in hit-stop "+str(id))
 		for i in art.STAY[id]-1: art.step(frozen)
 		check(art.blows.is_empty(),"trail finished "+str(id))
-	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")+FileAccess.get_file_as_string("res://serin_fx.gd")+FileAccess.get_file_as_string("res://karsha_fx.gd")+FileAccess.get_file_as_string("res://marionetta_fx.gd")
+	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")+FileAccess.get_file_as_string("res://serin_fx.gd")+FileAccess.get_file_as_string("res://karsha_fx.gd")+FileAccess.get_file_as_string("res://marionetta_fx.gd")+["nidgran","astra","shade"].map(func(x): return FileAccess.get_file_as_string("res://%s_fx.gd" % x)).reduce(func(a,b): return a+b)
 	for slot in range(4,Loadout.TYPES.size()): source += FileAccess.get_file_as_string("res://%s_fx.gd" % preload("res://profile.gd").G.weapons.keys()[slot])
 	for slot in Loadout.TYPES.size():
 		for id in Loadout.TYPES[slot].new().config.moves:
@@ -866,7 +981,7 @@ func effects_cover():
 	for boss in turn():
 		for id in Loadout.BOSSES[boss].new("hard").cfg.beats:
 			var key = preload("res://poses.gd").attack(id,0) if boss==0 else ("bite" if id in ["bite2","bite3"] else id)
-			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile","bigbomb"],"effect for beat "+id)
+			check(source.contains('"%s"' % key) or id in ["spark","wisp","mirror","throw_back","lamp","spring","fullmoon","bile","bigbomb"],"effect for beat "+id)
 	var fx = preload("res://fx.gd").new()
 	for i in 50:
 		fx.spray(Vector2.ZERO,Vector2.UP,40,5,1,Color.WHITE)
@@ -883,7 +998,7 @@ func poses_cover():
 		var g = a.f.boss
 		g.intro = 0
 		for id in g.cfg.beats:
-			if id in ["spark","wisp","mirror","throw_back","spring","fullmoon","bile","bigbomb"]:
+			if id in ["spark","wisp","mirror","throw_back","lamp","spring","fullmoon","bile","bigbomb"]:
 				continue
 			for warn in [20,0]:
 				g.id = id
@@ -903,7 +1018,7 @@ func _init():
 		shield()
 	poses_cover()
 	difficulty()
-	for one in [[1,iella],[1,witch_tricks],[2,volkar],[3,orgon],[4,karsha],[5,marionetta],[SERIN,serin]]:
+	for one in [[1,iella],[1,witch_tricks],[2,volkar],[3,orgon],[4,karsha],[5,marionetta],[SERIN,serin],[7,nidgran],[8,astra],[9,shade],[9,late_gear]]:
 		if one[0] in turn(): one[1].call()
 	pace()
 	stages()

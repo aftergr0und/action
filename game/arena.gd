@@ -277,6 +277,15 @@ func advance_frame(held := {}):
 				sound_requested.emit("snap")
 				jolt("medium",Vector2.UP)
 				preload("res://marionetta_fx.gd").snapped(fx,Vector2(f.boss.cut[1],f.cfg.floor),f.boss.cut[2])
+			"chill":
+				sound_requested.emit("petal")
+				fx.ring(f.b-Vector2(0,30),60,SKY,20,1.0,4)
+				for i in 6: fx.spray(f.b-Vector2(0,i*9),Vector2.RIGHT.rotated(i),4,4,1.2,Color("cfeeff"),"chip",30)
+			"meteor":
+				sound_requested.emit("bolt")
+				effects.append({"kind":"meteor","at":f.b-Vector2(0,minf(40,f.boss.cfg.height*0.5)),"life":14,"duration":14})
+			"twin":
+				effects.append({"kind":"twin","at":f.b-Vector2(0,minf(40,f.boss.cfg.height*0.5)),"life":12,"duration":12,"dir":-f.face})
 			"thread":
 				sound_requested.emit("silk")
 				var chest_ = f.b-Vector2(0,minf(40,f.boss.cfg.height*0.5))
@@ -607,7 +616,7 @@ func apart(a,b):
 	if a is Dictionary:
 		var out = {}
 		for key in b:
-			if key!="hide" and a.has(key) and not b[key] is bool:
+			if key!="hide" and a.has(key) and not b[key] is bool and not b[key] is String:
 				out[key] = apart(a[key],b[key])
 		return out
 	if a is Array:
@@ -761,6 +770,17 @@ func feedback():
 				self.fx.sweep(self,at,Vector2(40*x_,30),-2.4,3.4,minf(1,0.5+u),u,13,Color("cfe0ff"),1-u)
 				self.fx.sweep(self,at,Vector2(34*x_,36),1.4,-3.2,minf(1,0.4+u),u*0.8,9,Color("9a86e8"),1-u)
 				hero.paint(self,Vector2(at.x-x_*(26-u*20),f.p.y),x_,Color(0.8,1.0,2.2,0.6*(1-u)))
+			"meteor":
+				var u = age/14.0
+				var from_ = at+Vector2(-70,-150)
+				art.streak(self,from_.lerp(at,maxf(0,u*1.6-0.6)),from_.lerp(at,minf(1,u*2.4)),13*(1-u),Color("d9b6ff"),1-u*u)
+				if u>0.35:
+					T.star(self,at,Color.WHITE,int(18*(1-u)))
+					draw_arc(at,30*u,0,TAU,30,Color(Color("ffe9a8"),1-u),2)
+			"twin":
+				var u = age/12.0
+				self.fx.sweep(self,at,Vector2(38*fx.dir,34),-2.2,3.2,minf(1,0.4+u*1.4),u,11,Color("20202e"),1-u)
+				hero.paint(self,Vector2(at.x-fx.dir*(30-u*14),f.p.y),fx.dir,Color(0.12,0.1,0.2,0.75*(1-u)))
 			"dust","slam": particles(at,age,14,SKY,fx.kind)
 			"hurt": particles(at,age,11,Color("b33831"),"hurt")
 			"hit","heavy":

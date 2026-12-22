@@ -34,7 +34,7 @@ func threats(f):
 		out.append({"key":"blast%d" % (f.time+g.warn),"eta":g.warn,"color":"purple","id":"blast"})
 	if g.id=="chain" and g.warn:
 		out.append({"key":"chain%d" % (f.time+g.warn),"eta":g.warn,"color":"purple","id":"chain"})
-	if g.id=="dive":
+	if g.id=="dive" and g.get("mark")!=null:
 		var dist = g.pos.distance_to(f.p)-40
 		if absf(g.mark.x-f.p.x)<60:
 			out.append({"key":"dive%d" % (f.time+g.warn-g.active),"eta":g.warn+maxf(0,dist)/g.beat.speed,"color":"purple","id":"dive"})

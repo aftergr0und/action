@@ -37,7 +37,7 @@ func factor(f):
 	var r = f.build
 	var gain = f.build.ranks[4]*K.attack
 	if f.build.active>=0 and (f.is_skill(f.weapon.hit_kind) or f.weapon.hit_kind=="art"):
-		gain += (f.build.ranks[f.build.active]-1)*K.power
+		gain += (f.build.ranks[f.build.active]-1)*K.power+f.gear.arcane
 	var g = f.boss
 	if r.slot==3 and (f.time<g.slow_until or f.time<f.hush_until): gain += K.focus_slow*r.ranks[7]
 	if r.has("fire"): g.burn = f.time+int(E.duration)
@@ -141,7 +141,7 @@ func harm(f,e,amount):
 	var g = f.boss
 	if g.hp<=0 or g.roar or g.intro: return
 	if e in ["bolt","ice"] and g.wet>f.time: amount *= E.conduct
-	g.hp = maxf(0,g.hp-amount*f.build.power(e)*f.gear.attack)
+	g.hp = maxf(0,g.hp-amount*f.build.power(e)*f.gear.attack*(1+f.gear.arcane))
 
 func elements(f,keys):
 	var r = f.build
