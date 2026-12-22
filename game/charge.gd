@@ -194,7 +194,7 @@ func tick(f):
 	super.tick(f)
 
 func attack(f):
-	stats.gain = config.heat if move in JABS else 0
+	stats.gain = config.heat if move in JABS else stats.get("gain",0)
 	var hp = f.boss.hp
 	if not super.attack(f): return false
 	if f.boss.hp<hp:

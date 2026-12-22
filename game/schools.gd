@@ -7,6 +7,9 @@ const D = preload("res://data/schools.json").data
 const NEAR = 40
 const FAR = 60
 var id := ""
+var type := ""
+var index := 0
+var level := 0
 var glyph := ""
 var tint := Color.WHITE
 var when := []
@@ -28,7 +31,10 @@ static func all(type): return D[type]
 
 static func opened(level): return D.steps.filter(func(n): return level>=n).size()
 
-func _init(type,index,level):
+func _init(weapon,which,mastery):
+	type = weapon
+	index = which
+	level = mastery
 	var data = D[type][index]
 	id = data.id
 	glyph = data.glyph
@@ -43,6 +49,7 @@ func _init(type,index,level):
 
 func apply(f):
 	f.school = self
+	teach(f.weapon)
 	var w = f.weapon.config
 	for step in changes:
 		for names in step.get("moves",{}):
@@ -56,6 +63,9 @@ func apply(f):
 		for key in step.get("plus",{}): w[key] += step.plus[key]
 		for key in step.get("set",{}): w[key] = step.set[key]
 		for key in step.get("gear",{}): f.gear[key] += step.gear[key]
+
+# The links of this school. They come before the growth that changes every move alike.
+func teach(w): w.links.learn(w,w.links.taught(type,index,level))
 
 func full(): return stack!={} and stacks>=int(stack.max)
 
@@ -107,7 +117,7 @@ func tick(f):
 		w.stats.wind = ceili(w.stats.wind/rate)
 		w.stats.end = floori(w.stats.end/rate)
 		if "next_hit" in w: w.next_hit = w.stats.wind
-	if w.move in spending:
+	if stack.has("burst") and (w.move in spending or w.links.spends(w)):
 		burst = {w.move:1+stacks*stack.burst}
 		burst_until = f.time+240
 		if stacks:

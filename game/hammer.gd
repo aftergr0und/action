@@ -7,6 +7,9 @@ var crush_until := 0
 func _init():
 	super("hammer")
 
+func answering(f,keys):
+	return super(f,keys) or keys.has("heavy") and (energy==config.capacity or f.time<boost_until)
+
 func evaded(f):
 	boost_until = f.time+int(config.boost)
 

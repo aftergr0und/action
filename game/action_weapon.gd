@@ -13,6 +13,7 @@ const Motion = preload("res://weapon_motion.gd")
 
 func _init(id):
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/"+id+".json"))
+	links.learn(self,links.basics(id))
 	tint = {"hammer":Motion.FIRE,"dual":Motion.JADE,"bow":Motion.LIME,"great":Color("ffd36b"),"sickle":Color("f59ac1"),"knuckle":Color("8fb8ff"),"staff":Color("f0cf9a"),"charge":Color("9ff4ff")}[id]
 
 func create_rig():

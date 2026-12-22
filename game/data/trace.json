@@ -1,0 +1,12 @@
+{
+ "rows": 3, "caps": 5,
+ "wait": 50, "join": 60, "long": 14, "keep": 170, "fade": 40, "old": 0.6,
+ "names": {
+  "hammer": {"smash1":"차지 1단","smash2":"차지 2단","smash3":"차지 3단"},
+  "bow": {"pierce":"관통 화살"},
+  "great": {"slash1":"차지 1단","slash2":"차지 2단"},
+  "sickle": {"yank":"휘감아 끌기"},
+  "staff": {"plant":"지 자세로","shield":"인 자세로","pole_whirl":"인 자세로","pole_rise":"천 자세로","slide":"지 자세로"},
+  "charge": {"e1":"잽","e2":"스트레이트","e3":"훅","e4":"어퍼","reactor_blast":"임계 방출"}
+ }
+}

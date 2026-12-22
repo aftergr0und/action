@@ -62,6 +62,8 @@ func spirit(f,amount):
 func fill(f,amount): spirit(f,amount)
 func brimming(): return frenzied
 
+func answering(f,keys): return super(f,keys) or f.time<counter_until
+
 func evaded(f):
 	counter_until = f.time+int(config.counter)
 	spirit(f,config.evade)

@@ -276,3 +276,5 @@ func foreground():
 	if not f.build or menu:
 		return
 	skill_line(f.potions)
+	# While the first-fight guide fills the bottom, only the newest line fits above it.
+	trace_hud(235 if novice else 266,1 if novice else 3)

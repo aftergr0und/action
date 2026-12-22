@@ -1,0 +1,399 @@
+{
+ "window":16,"flow":3,
+ "katana":{
+  "basic":[
+   {"id":"k_moon","name":"낙월","say":"낙월, 뛰어올라 내려베기","keys":"{light} {light} {heavy} {light}","after":"upper","press":"light",
+    "move":{"wind":6,"active":4,"end":14,"reach":58,"damage":22,"breaks":7,"both":true,"travel":0},"do":{"leap":44,"fall":520,"chase":4},"body":[6,0,0],"feel":"heavy",
+    "pose":[[20,-9,-10,39,-232,-6,36,7,6,-9,8],[12,13,17,14,30,13,14,16,0,-15,0],[11,15,4,9,112,3,10,16,0,-14,0]],
+    "look":[["arc",0,-36,1,66,-2.5,3.5,20,"own",0,0],["fall",90,8,"own"],["slam",0.6,22,"own"]]},
+   {"id":"k_leave","name":"물러 베기","say":"베고 물러나기","keys":"{heavy} {light}","after":"draw charged","press":"light",
+    "move":{"wind":3,"active":5,"end":10,"reach":70,"damage":18,"breaks":5,"travel":0},"do":{"travel":-46,"turn":true},"body":[-4,4,0],"feel":"finisher",
+    "pose":[[14,14,-4,20,-232,-7,19,16,0,-13,0],[17,-4,16,29,-18,-9,24,12,3,-12,0],[18,-6,13,34,20,-5,28,10,0,-10,0]],
+    "look":[["arc",0,-32,1,40,-2.6,3.0,16,"own",0,0],["line",-0.5,-20,1,-30,5,"white"],["spray",0,0,1,-0.3,9,5,"dust","smoke"]]}
+  ],
+  "schools":[
+   [
+    {"id":"k_wedge","name":"쐐기 찌르기","say":"쐐기 찌르기","keys":"섬보·반격·역린 뒤 {light}","after":"step counter scale","press":"light","step":0,
+     "move":{"wind":4,"active":4,"end":9,"reach":74,"damage":24,"breaks":18,"travel":0},"do":{"travel":26,"turn":true},"body":[14,0,0],"feel":"heavy",
+     "pose":[[17,-5,-13,26,-4,10,24,9,0,-12,0],[13,13,24,25,-1,-6,22,17,0,-16,0]],
+     "look":[["line",-0.3,-26,1.25,-26,15,"own"],["line",0,-32,1,-28,4,"white"],["ring",1,-26,30,"own"]]},
+    {"id":"k_verdict","name":"간파 참","say":"간파 참, 간파 소모","keys":"이어서 {heavy}","after":"k_wedge","press":"heavy","step":2,
+     "move":{"wind":8,"active":5,"end":18,"reach":82,"damage":40,"breaks":22,"travel":0},"do":{"spend":true,"travel":20},"body":[16,8,0],"feel":"grand",
+     "pose":[[20,-9,-12,41,-250,-5,39,8,0,-10,0],[12,14,17,13,28,13,13,17,0,-16,0],[12,16,-3,9,132,-4,10,16,0,-14,0]],
+     "look":[["arc",0,-36,1,70,-2.7,3.7,28,"gold",0,0],["arc",0,-36,0.8,52,-2.5,3.4,12,"white",0.15,0],["line",-0.8,-10,1.2,-56,8,"own"],["flare",0.7,-30,80,"gold"],["slam",0.7,30,"gold"]]}
+   ],
+   [
+    {"id":"k_storm","name":"난풍 베기","say":"난풍 베기","keys":"{light} {light} {light} {light}","after":"j3","press":"light","step":0,
+     "move":{"wind":4,"active":12,"end":8,"reach":56,"damage":8,"breaks":1,"hits":3,"travel":0},"do":{"travel":22},"body":[12,0,0],"feel":"light",
+     "pose":[[14,10,-10,15,164,-7,15,13,0,-13,0],[17,3,16,28,-30,9,26,14,0,-13,0]],
+     "look":[["cuts",0.75,-30,70,12,"own"],["spray",0.7,-28,0.6,-0.5,6,6,"own","spark"]]},
+    {"id":"k_gale","name":"회오리 참","say":"회오리 참","keys":"{light} {light} {light} {light} {heavy}","after":"k_storm","press":"heavy","step":2,
+     "move":{"wind":6,"active":10,"end":12,"reach":66,"damage":17,"breaks":4,"hits":2,"both":true,"travel":0,"spins":2},"do":{"travel":16},"body":[8,4,0],"feel":"finisher",
+     "pose":[[15,6,-12,20,-178,-2,20,14,0,-14,0],[15,6,19,23,2,-9,22,14,0,-14,0]],
+     "look":[["spin",-30,1,24,0.62,20,"own"],["spin",-22,0.8,18,0.62,9,"white"],["spray",0,0,0,-1,8,6,"dust","smoke"]]}
+   ],
+   [
+    {"id":"k_second","name":"이중 발도","say":"이중 발도, 뚫고 지나간다","keys":"발도 뒤 {heavy}","after":"draw charged","press":"heavy","step":0,
+     "move":{"wind":5,"active":4,"end":12,"reach":72,"damage":24,"breaks":9,"instant":true,"travel":0},"do":{"travel":104,"through":true,"turn":true,"safe":9},"body":[14,0,0],"feel":"heavy",
+     "pose":[[15,8,4,17,-196,1,16,13,0,-11,0],[13,12,21,19,-8,-5,16,17,0,-16,0],[13,15,-5,19,-234,-8,18,17,0,-14,0]],
+     "look":[["line",-1.2,-30,1.1,-22,14,"own"],["line",-1,-16,1,-36,6,"white"],["ghost",3,24]]},
+    {"id":"k_return","name":"귀환 일섬","say":"귀환 일섬, 기가 한 칸 찬다","keys":"이어서 {light}","after":"k_second","press":"light","step":2,
+     "move":{"wind":5,"active":4,"end":14,"reach":74,"damage":30,"breaks":12,"travel":0},"do":{"travel":70,"turn":true,"fill":1},"body":[12,0,0],"feel":"grand",
+     "pose":[[14,8,3,14,-189,0,13,13,0,-14,0],[13,12,20,21,-4,-6,13,17,0,-16,0],[15,6,10,26,-30,-6,20,14,0,-12,0]],
+     "look":[["line",-1.6,-25,1.1,-25,18,"own"],["line",-1.1,-38,0.9,-30,5,"white"],["line",-1.1,-12,0.9,-20,5,"white"],["flare",0.5,-28,60,"own"]]}
+   ]
+  ]
+ },
+ "hammer":{
+  "basic":[
+   {"id":"h_back","name":"되올려치기","say":"되올려치기","keys":"{heavy} {light}","after":"tap smash1 smash2 smash3","press":"light",
+    "move":{"wind":8,"active":6,"end":14,"reach":64,"damage":25,"breaks":9,"tall":2,"gain":12},"do":{},"body":[10,6,0],"feel":"heavy",
+    "pose":[[12,12,-9,11,160,-5,10,15,0,-14,0],[21,-4,12,40,-60,6,36,8,0,-9,3],[22,-8,-6,44,-190,-3,40,8,2,-7,7]],
+    "look":[["arc",0,-40,1,72,1.5,-3.3,24,"own",0,0],["arc",0,-40,0.7,50,1.4,-3,9,"white",0.15,0],["spray",0.5,0,0.2,-1,12,8,"stone","chip"]]},
+   {"id":"h_fall","name":"도약 내리찍기","say":"도약 내리찍기","keys":"올려치기 뒤 {heavy}","after":"uplift","press":"heavy",
+    "move":{"wind":6,"active":6,"end":18,"reach":62,"damage":34,"breaks":18,"both":true,"gain":18},"do":{"leap":56,"fall":570,"chase":4.5},"body":[4,0,0],"feel":"slam",
+    "pose":[[20,-7,-8,42,-230,-4,40,10,10,-7,12],[12,12,13,12,26,9,11,15,0,-14,0]],
+    "look":[["fall",120,12,"own"],["slam",0.35,34,"own"],["flare",0.3,-10,60,"own"]]}
+  ],
+  "schools":[
+   [
+    {"id":"h_stake","name":"말뚝 박기","say":"말뚝 박기, 큰 그로기","keys":"{heavy} {light} {heavy}","after":"h_back","press":"heavy","step":0,
+     "move":{"wind":8,"active":14,"end":14,"reach":62,"damage":15,"breaks":13,"hits":2,"gain":8},"do":{"travel":14},"body":[10,0,0],"feel":"heavy",
+     "pose":[[19,-6,-8,42,-226,-4,38,8,0,-12,0],[13,11,17,14,20,11,14,15,0,-14,0]],
+     "look":[["cuts",0.6,-20,60,14,"own"],["spray",0.6,0,0,-1,12,7,"stone","chip"]]},
+    {"id":"h_quarry","name":"암반 붕괴","say":"암반 붕괴","keys":"{heavy} {light} {heavy} {heavy}","after":"h_stake","press":"heavy","step":2,
+     "move":{"wind":12,"active":8,"end":24,"reach":92,"damage":54,"breaks":34,"both":true,"ground":true,"gain":20},"do":{"travel":10},"body":[12,14,0],"feel":"grand",
+     "pose":[[21,-8,-8,45,-236,-4,42,7,0,-9,0],[12,13,12,12,40,9,11,16,0,-15,0]],
+     "look":[["arc",0,-34,0.8,70,-2.6,3.2,30,"own",0,0],["slam",0.4,52,"own"],["spikes",6,52,"stone"],["flare",0.4,-16,90,"own"]]}
+   ],
+   [
+    {"id":"h_whirl","name":"회전 타격","say":"회전 타격","keys":"{light} {light} {light}","after":"h2","press":"light","step":0,
+     "move":{"wind":7,"active":14,"end":10,"reach":66,"damage":13,"breaks":4,"hits":2,"both":true,"gain":12,"spins":2},"do":{"travel":16},"body":[8,0,0],"feel":"finisher",
+     "pose":[[15,6,-12,22,-178,-2,20,14,0,-13,0],[15,6,18,23,4,10,20,14,0,-13,0]],
+     "look":[["spin",-26,1,22,0.5,24,"own"],["spin",-26,0.8,16,0.5,9,"white"]]},
+    {"id":"h_triple","name":"삼연 망치질","say":"삼연 망치질, 열기 충전","keys":"{light} {light} {light} {light}","after":"h_whirl","press":"light","step":2,
+     "move":{"wind":6,"active":18,"end":14,"reach":64,"damage":14,"breaks":6,"hits":3,"gain":10},"do":{"travel":20},"body":[10,0,0],"feel":"finisher",
+     "pose":[[18,-5,-8,40,-220,-4,36,9,0,-11,0],[13,11,17,15,18,10,14,15,0,-14,0]],
+     "look":[["cuts",0.65,-24,62,16,"own"],["spray",0.65,0,0.2,-1,8,7,"stone","chip"],["ring",0.65,-10,34,"own"]]}
+   ],
+   [
+    {"id":"h_shove","name":"철벽 밀치기","say":"철벽 밀치기, 맞아도 버틴다","keys":"{light} {light} {light}","after":"h2","press":"light","step":0,
+     "move":{"wind":8,"active":7,"end":12,"reach":58,"damage":24,"breaks":16,"gain":14},"do":{"travel":34,"armor":0.5},"body":[16,0,0],"feel":"heavy",
+     "pose":[[15,-5,-10,26,-120,4,24,10,0,-12,0],[13,14,18,26,-70,14,20,16,0,-14,0]],
+     "look":[["line",-0.3,-24,1.1,-26,20,"azure"],["ring",0.9,-26,42,"azure"],["spray",0.8,-20,1,-0.3,12,7,"azure","spark"]]},
+    {"id":"h_payback","name":"되갚는 망치","say":"되갚는 망치, 인내 소모","keys":"{light} {light} {light} {heavy}","after":"h_shove","press":"heavy","step":2,
+     "move":{"wind":12,"active":8,"end":22,"reach":78,"damage":54,"breaks":26,"tall":1.6,"gain":20},"do":{"armor":0.5,"spend":true},"body":[14,8,0],"feel":"grand",
+     "pose":[[19,-9,-9,43,-238,-4,41,10,0,-10,0],[12,13,17,13,22,10,13,16,0,-15,0]],
+     "look":[["arc",0,-36,1,74,-2.7,3.3,32,"own",0,0],["arc",0,-36,0.8,56,-2.5,3,12,"white",0.12,0],["slam",0.65,44,"own"],["flare",0.6,-20,84,"azure"]]}
+   ]
+  ]
+ },
+ "dual":{
+  "basic":[
+   {"id":"d_fang","name":"쌍아 찌르기","say":"쌍아 찌르기, 파고든다","keys":"{light} {light} {light} {light} {light} {heavy}","after":"d5","press":"heavy",
+    "move":{"wind":4,"active":5,"end":9,"reach":60,"damage":15,"breaks":4},"do":{"travel":36},"body":[14,0,0],"feel":"finisher",
+    "pose":[[14,8,-11,20,176,-9,24,13,0,-14,0],[13,14,23,25,-2,16,21,17,0,-17,0]],
+    "look":[["line",-0.6,-30,1.15,-27,11,"own"],["line",-0.6,-20,1.1,-23,11,"own"],["ring",1,-25,28,"own"]]},
+   {"id":"d_reap","name":"걷어 베기","say":"걷어 베고 물러나기","keys":"{heavy} {light}","after":"spin","press":"light",
+    "move":{"wind":3,"active":8,"end":6,"reach":54,"damage":6.5,"breaks":1.5,"hits":2},"do":{"travel":-44,"turn":true},"body":[-4,5,0],"feel":"finisher",
+    "pose":[[15,9,-9,15,152,-13,28,13,0,-13,0],[18,-3,15,32,-44,14,20,12,4,-11,0]],
+    "look":[["arc",0,-32,1,46,1.2,-3,13,"own",0,0],["arc",0,-32,0.8,38,-2,2.8,8,"white",0.2,0]]}
+  ],
+  "schools":[
+   [
+    {"id":"d_blaze","name":"열풍 난도","say":"열풍 난도","keys":"{light} {light} {light} {light} {light} {light}","after":"d5","press":"light","step":0,
+     "move":{"wind":2,"active":20,"end":5,"reach":48,"damage":3.4,"breaks":0.6,"hits":5},"do":{"travel":16},"body":[10,0,0],"feel":"light",
+     "pose":[[15,9,-8,16,150,-13,28,14,0,-13,0],[15,8,18,26,-30,17,18,14,0,-14,0]],
+     "look":[["cuts",0.7,-28,54,9,"own"],["spray",0.7,-28,0.5,-0.5,4,6,"own","spark"]]},
+    {"id":"d_burst","name":"화염 회전","say":"화염 회전","keys":"{light} {light} {light} {light} {light} {light} {heavy}","after":"d_blaze","press":"heavy","step":2,
+     "move":{"wind":4,"active":15,"end":8,"reach":58,"damage":6.5,"breaks":1.4,"hits":4,"both":true,"spins":3},"do":{"travel":10},"body":[0,5,0],"feel":"finisher",
+     "pose":[[14,3,10,18,-47,1,14,11,0,-14,0],[16,0,19,24,0,-18,22,11,0,-11,0]],
+     "look":[["spin",-28,1,26,0.8,15,"fire"],["spin",-20,0.85,20,0.8,9,"own"],["spin",-34,0.7,16,0.8,6,"white"],["spray",0,-20,0,-1,5,5,"fire","ember"]]}
+   ],
+   [
+    {"id":"d_kite","name":"소용돌이 난무","say":"소용돌이 난무","keys":"공중 {light} 다섯 번","after":"a4","press":"light","step":0,"air":true,
+     "move":{"wind":2,"active":18,"end":4,"reach":54,"damage":4.2,"breaks":0.8,"hits":5,"both":true,"low":26,"spins":3},"do":{"lift":130,"float":0.35},"body":[4,0,0],"feel":"light",
+     "pose":[[16,-2,-12,28,-208,14,26,10,7,-6,5],[16,4,19,24,2,-17,22,10,8,-9,4]],
+     "look":[["spin",-24,1,22,0.85,12,"own"],["spin",-32,0.8,18,0.85,7,"white"]]},
+    {"id":"d_heaven","name":"천공 낙화","say":"천공 낙화, 바람 소모","keys":"이어서 {heavy}","after":"d_kite","press":"heavy","step":2,"air":true,
+     "move":{"wind":3,"active":6,"end":12,"reach":60,"damage":19,"breaks":6,"both":true},"do":{"fall":620,"chase":5,"spend":true},"body":[0,0,0],"feel":"slam",
+     "pose":[[19,-3,14,41,-70,-9,37,8,9,-7,11],[12,12,17,11,34,14,12,15,0,-14,0]],
+     "look":[["fall",150,9,"own"],["fall",90,5,"white"],["slam",0.1,30,"own"],["spin",-6,1.1,14,0.4,10,"own"]]}
+   ],
+   [
+    {"id":"d_back","name":"암습 찌르기","say":"암습 찌르기, 관통","keys":"그림자·교차 뒤 {light}","after":"shadow cross","press":"light","step":0,
+     "move":{"wind":3,"active":5,"end":7,"reach":58,"damage":16,"breaks":3},"do":{"travel":92,"through":true,"turn":true,"safe":8},"body":[12,0,0],"feel":"heavy",
+     "pose":[[13,10,-10,16,168,-11,20,14,0,-14,0],[13,14,22,23,2,14,20,17,0,-17,0]],
+     "look":[["line",-1.4,-26,1,-24,13,"violet"],["line",-1,-34,0.9,-28,4,"white"],["ghost",3,20]]},
+    {"id":"d_execute","name":"그림자 처형","say":"그림자 처형","keys":"이어서 {heavy}","after":"d_back","press":"heavy","step":2,
+     "move":{"wind":5,"active":14,"end":10,"reach":60,"damage":10,"breaks":2.5,"hits":3},"do":{"travel":18,"turn":true},"body":[10,4,0],"feel":"skill",
+     "pose":[[18,-6,-11,38,-228,-12,34,8,0,-11,0],[13,13,18,17,28,16,20,16,0,-15,0]],
+     "look":[["cuts",0.7,-30,92,13,"violet"],["flare",0.7,-30,54,"violet"],["spray",0.7,-30,0.3,-0.6,7,7,"violet","spark"]]}
+   ]
+  ]
+ },
+ "bow":{
+  "basic":[
+   {"id":"b_push","name":"밀쳐내는 화살","say":"쏘고 물러나기","keys":"{light} {light} {light} {heavy} {heavy}","after":"scatter","press":"heavy",
+    "move":{"wind":4,"active":5,"end":11,"reach":0,"damage":20,"breaks":6},"do":{"fan":[0],"travel":-40},"body":[-14,8,0],"feel":"heavy",
+    "pose":[[18,2,17,32,0,-6,31,10,0,-8,0],[17,-5,17,32,-2,-10,30,14,0,-12,0]],
+    "look":[["ring",0.0,-32,30,"own"],["line",0,-32,60,-32,7,"own"],["spray",0,0,1,-0.2,9,5,"dust","smoke"]]},
+   {"id":"b_twin","name":"착지 쌍발","say":"착지 쌍발","keys":"공중제비 사격 뒤 {light}","after":"flip","press":"light",
+    "move":{"wind":2,"active":8,"end":7,"reach":0,"damage":8,"breaks":1.2,"hits":2},"do":{"fan":[-4,4]},"body":[-6,0,0],"feel":"light",
+    "pose":[[18,5,17,28,4,4,26,10,0,-9,0],[16,-3,18,30,0,-9,28,14,0,-12,0]],
+    "look":[["ring",0,-32,18,"own"]]}
+  ],
+  "schools":[
+   [
+    {"id":"b_mark","name":"겨냥 화살","say":"겨냥 화살","keys":"{heavy} 길게 {light}","after":"pierce sky","press":"light","step":0,
+     "move":{"wind":3,"active":4,"end":7,"reach":0,"damage":12,"breaks":2},"do":{"fan":[0]},"body":[-6,0,0],"feel":"finisher",
+     "pose":[[19,3,16,32,0,-4,32,9,0,-6,0],[17,-4,17,32,0,-10,30,12,0,-10,0]],
+     "look":[["ring",0,-32,20,"gold"],["line",0,-32,50,-32,3,"gold"]]},
+    {"id":"b_star","name":"꿰뚫는 별","say":"꿰뚫는 별, 바람이 찬다","keys":"이어서 {heavy}","after":"b_mark","press":"heavy","step":2,
+     "move":{"wind":10,"active":6,"end":16,"reach":0,"damage":38,"breaks":11},"do":{"fan":[0],"pierce":true,"fill":12},"body":[-16,8,0],"feel":"grand",
+     "pose":[[18,-4,15,33,0,-14,31,14,0,-11,0],[17,-6,16,32,-2,-11,30,14,0,-12,0]],
+     "look":[["flare",0,-32,70,"gold"],["ring",0,-32,44,"gold"],["line",0,-33,120,-33,12,"gold"],["line",-20,-26,90,-31,4,"white"]]}
+   ],
+   [
+    {"id":"b_flood","name":"속사 난사","say":"속사 난사","keys":"{light} {light} {light} {heavy} {light}","after":"scatter","press":"light","step":0,
+     "move":{"wind":2,"active":20,"end":6,"reach":0,"damage":4.2,"breaks":0.6,"hits":5},"do":{"fan":[0]},"body":[-5,0,0],"feel":"light",
+     "pose":[[18,4,16,30,3,1,28,10,0,-8,0],[16,-2,18,30,-2,-10,29,13,0,-11,0]],
+     "look":[["ring",0,-32,16,"own"],["spray",12,-32,1,0,2,5,"own","spark"]]},
+    {"id":"b_gust","name":"부채 돌풍","say":"부채 돌풍, 바람이 찬다","keys":"{light} {light} {light} {heavy} {light} {heavy}","after":"b_flood","press":"heavy","step":2,
+     "move":{"wind":5,"active":6,"end":12,"reach":0,"damage":7.5,"breaks":1.5},"do":{"fan":[-24,-12,-4,4,12,24],"fill":10,"travel":-24},"body":[-15,9,0],"feel":"light",
+     "pose":[[14,8,18,24,10,-2,22,14,0,-13,0],[17,-6,16,32,-6,-10,28,14,0,-12,0]],
+     "look":[["ring",0,-32,46,"own"],["flare",0,-32,50,"own"],["spray",16,-32,1,0,14,8,"own","spark"]]}
+   ],
+   [
+    {"id":"b_over","name":"거꾸로 쏘기","say":"거꾸로 쏘기","keys":"활대 차기 뒤 {light}","after":"kick","press":"light","step":0,
+     "move":{"wind":2,"active":10,"end":4,"reach":0,"damage":8.5,"breaks":1.2,"hits":2},"do":{"fan":[-5,5],"float":0.5,"lift":40},"body":[0,0,0],"feel":"light",
+     "pose":[[17,-5,14,34,-40,-3,28,12,12,-8,9],[15,12,19,20,34,2,25,10,10,-13,8]],
+     "look":[["ring",8,-28,18,"own"]]},
+    {"id":"b_stomp","name":"내리꽂는 발","say":"내리꽂는 발, 묘기 소모","keys":"이어서 {heavy}","after":"b_over","press":"heavy","step":2,"air":true,
+     "move":{"wind":3,"active":6,"end":12,"reach":50,"damage":26,"breaks":9,"both":true},"do":{"spend":true,"melee":true,"fall":560,"chase":6},"body":[0,0,0],"feel":"slam",
+     "pose":[[16,-8,10,34,-60,-8,27,14,16,-8,4],[13,8,14,22,-20,-8,18,15,0,-13,0]],
+     "look":[["fall",110,9,"own"],["slam",0.2,28,"own"],["flare",0.2,-8,50,"own"]]}
+   ]
+  ]
+ },
+ "great":{
+  "basic":[
+   {"id":"g_pommel","name":"칼자루 치기","say":"칼자루 치기, 그로기 누적","keys":"{heavy} {light}","after":"tap slash1 slash2","press":"light",
+    "move":{"wind":4,"active":5,"end":10,"reach":52,"damage":17,"breaks":14,"gain":10},"do":{"travel":22},"body":[16,0,0],"feel":"heavy",
+    "pose":[[15,-3,-6,28,-150,4,26,11,0,-12,0],[13,13,16,29,-128,20,24,17,0,-15,0]],
+    "look":[["line",-0.2,-28,1.1,-28,16,"own"],["ring",1,-28,36,"white"],["spray",1,-28,0.8,-0.4,10,6,"own","spark"]]},
+   {"id":"g_plunge","name":"낙하 대참","say":"낙하 대참","keys":"{light} {light} {heavy} {heavy}","after":"rise","press":"heavy",
+    "move":{"wind":4,"active":8,"end":19,"reach":82,"damage":42,"breaks":14,"both":true,"gain":16,"tall":1.4},"do":{"leap":20,"fall":600,"chase":6},"body":[2,0,0],"feel":"slam",
+    "pose":[[19,-8,-8,42,-232,-2,37,9,10,-7,12],[12,13,17,12,34,12,12,16,0,-15,0]],
+    "look":[["fall",140,16,"own"],["arc",0,-34,1,70,-2.4,3,30,"own",0,0],["slam",0.4,42,"own"],["flare",0.4,-16,76,"own"]]}
+  ],
+  "schools":[
+   [
+    {"id":"g_wave","name":"검압 파","say":"검압 파, 멀리 닿는다","keys":"되베기 뒤 {light}","after":"backcut","press":"light","step":0,
+     "move":{"wind":9,"active":8,"end":14,"reach":150,"damage":34,"breaks":9,"gain":12},"do":{},"body":[12,0,0],"feel":"heavy",
+     "pose":[[15,8,-12,17,-184,-5,18,14,0,-14,0],[14,11,19,26,-6,11,21,17,0,-15,0],[14,12,-5,14,152,-9,13,15,0,-12,0]],
+     "look":[["arc",0,-32,0.6,46,-2.5,3.2,30,"own",0,0],["line",0.1,-28,1.1,-28,26,"own"],["line",0.2,-28,1,-28,9,"white"],["spray",0.6,0,1,-0.4,12,7,"stone","chip"]]},
+    {"id":"g_sunder","name":"산 가르기","say":"산 가르기, 검압 소모","keys":"이어서 {heavy}","after":"g_wave","press":"heavy","step":2,
+     "move":{"wind":14,"active":10,"end":28,"reach":112,"damage":82,"breaks":26,"gain":26,"tall":2.4},"do":{"spend":true},"body":[16,14,0],"feel":"grand",
+     "pose":[[16,-11,-10,42,-240,-4,37,14,0,-15,0],[12,14,20,9,24,13,11,18,0,-16,0]],
+     "look":[["arc",0,-34,1,104,-2.6,3.1,44,"own",0,0],["arc",0,-34,0.85,86,-2.5,2.9,16,"white",0.12,0],["slam",0.6,56,"own"],["spikes",7,84,"own"],["flare",0.6,-24,120,"own"]]}
+   ],
+   [
+    {"id":"g_third","name":"흘려 베기","say":"흘려 베기","keys":"{light} {light} {light}","after":"g2","press":"light","step":0,
+     "move":{"wind":8,"active":6,"end":9,"reach":76,"damage":21,"breaks":4,"gain":8},"do":{"travel":22},"body":[14,0,0],"feel":"finisher",
+     "pose":[[14,12,-10,12,162,-6,12,14,0,-14,0],[17,3,17,29,-22,9,26,14,0,-13,0],[19,-5,-8,39,-204,-4,36,10,0,-11,0]],
+     "look":[["arc",0,-32,1,42,0.9,-3.6,24,"own",0,0],["arc",0,-32,0.85,34,0.8,-3.4,9,"white",0.15,0]]},
+    {"id":"g_wheel","name":"풍차 대검","say":"풍차 대검","keys":"{light} {light} {light} {light}","after":"g_third","press":"light","step":2,
+     "move":{"wind":8,"active":16,"end":14,"reach":84,"damage":20,"breaks":5,"hits":2,"both":true,"gain":10,"spins":2},"do":{"travel":20},"body":[10,0,0],"feel":"finisher",
+     "pose":[[15,6,-11,20,-178,-2,20,14,0,-14,0],[15,4,18,23,0,10,21,14,0,-14,0]],
+     "look":[["spin",-28,1,26,0.5,28,"own"],["spin",-20,0.85,20,0.5,11,"white"],["spray",0,0,0,-1,9,5,"dust","smoke"]]}
+   ],
+   [
+    {"id":"g_shoulder","name":"어깨 돌진","say":"어깨 돌진, 맞아도 버틴다","keys":"{light} {heavy}","after":"g1","press":"heavy","step":0,
+     "move":{"wind":6,"active":8,"end":9,"reach":46,"damage":20,"breaks":14,"gain":12},"do":{"travel":76,"armor":0.45},"body":[14,0,0],"feel":"heavy",
+     "pose":[[12,6,3,20,-168,8,18,14,0,-15,0],[13,14,5,20,-158,12,22,16,0,-14,0]],
+     "look":[["line",-1.6,-30,0.9,-30,18,"fire"],["line",-1.4,-16,0.8,-18,8,"own"],["ring",0.9,-26,44,"own"],["ghost",2,22]]},
+    {"id":"g_breach","name":"돌파 참","say":"돌파 참, 돌파 소모","keys":"{light} {heavy} {heavy}","after":"g_shoulder","press":"heavy","step":2,
+     "move":{"wind":9,"active":8,"end":20,"reach":88,"damage":48,"breaks":14,"gain":18,"tall":1.6},"do":{"spend":true,"armor":0.6,"travel":20},"body":[16,8,0],"feel":"grand",
+     "pose":[[13,11,-11,10,164,-5,10,15,0,-15,0],[21,-4,12,41,-60,6,36,9,3,-8,7],[22,-8,-6,45,-196,-3,40,8,5,-7,9]],
+     "look":[["arc",0,-46,1,92,1.5,-3.5,36,"fire",0,0],["arc",0,-46,0.75,70,1.4,-3.2,13,"white",0.12,0],["spikes",4,60,"own"],["flare",0.6,-40,84,"fire"]]}
+   ]
+  ]
+ },
+ "sickle":{
+  "basic":[
+   {"id":"s_drag","name":"당겨 베기","say":"당겨 베기","keys":"채찍·낫 끝에 {heavy}","after":"w3 s2","press":"heavy",
+    "move":{"wind":5,"active":12,"end":8,"reach":132,"damage":11,"breaks":2.5,"hits":2,"tall":1.4},"do":{"thrown":true},"body":[-6,0,0],"feel":"finisher",
+    "pose":[[15,12,20,24,6,-9,20,16,0,-13,0],[17,-7,-7,30,-168,10,25,12,0,-13,0]],
+    "look":[["chain",0.5,-2.6,40],["arc",0,-28,0.5,34,0.6,-3,12,"own",0,0]]},
+   {"id":"s_rise","name":"솟구쳐 베기","say":"솟구쳐 베기, 떠오른다","keys":"회전 낫 뒤 {heavy}","after":"wheel","press":"heavy",
+    "move":{"wind":4,"active":7,"end":6,"reach":62,"damage":19,"breaks":4.5,"tall":2.3,"low":10},"do":{"leap":64},"body":[6,0,0],"feel":"heavy",
+    "pose":[[13,11,-10,12,158,-9,13,15,0,-14,0],[20,-4,13,41,-74,-9,34,8,6,-7,10],[20,-6,-6,43,-196,-10,32,8,7,-7,10]],
+    "look":[["arc",0,-44,1,76,1.4,-3.3,19,"own",0,0],["arc",0,-44,0.75,56,1.3,-3,8,"white",0.15,0],["spray",0.4,0,0.1,-1,10,7,"own","spark"]]}
+  ],
+  "schools":[
+   [
+    {"id":"s_dragon","name":"용권 채찍","say":"용권 채찍","keys":"{light} {light} {light} {light}","after":"w3 s2","press":"light","step":0,
+     "move":{"wind":6,"active":18,"end":8,"reach":138,"damage":6.8,"breaks":1.4,"hits":4,"both":true,"tall":1.5},"do":{"thrown":true},"body":[0,0,0],"feel":"light",
+     "pose":[[15,6,-10,28,-170,9,26,12,0,-12,0],[16,2,12,40,-60,-6,32,12,0,-12,0]],
+     "look":[["chain",-3.0,6.0,30],["spin",-34,0.8,26,0.55,13,"own"]]},
+    {"id":"s_crack","name":"끝자락 채찍","say":"끝자락 채찍, 아주 길다","keys":"{light} {light} {light} {light} {heavy}","after":"s_dragon","press":"heavy","step":2,
+     "move":{"wind":9,"active":5,"end":11,"reach":184,"damage":29,"breaks":6,"tall":1.2},"do":{"thrown":true},"body":[14,0,0],"feel":"grand",
+     "pose":[[18,-8,-12,38,-226,8,30,10,0,-12,0],[14,13,22,24,2,-9,20,16,0,-14,0]],
+     "look":[["chain",-1.6,1.6,30],["line",0.3,-26,1.05,-26,13,"own"],["ring",1,-26,40,"own"],["flare",1,-26,56,"own"],["spray",1,-26,1,-0.2,12,8,"own","spark"]]}
+   ],
+   [
+    {"id":"s_glide","name":"활공 낫","say":"활공 낫, 공중에 머문다","keys":"공중 {light} 네 번","after":"a3","press":"light","step":0,"air":true,
+     "move":{"wind":3,"active":16,"end":5,"reach":70,"damage":6.5,"breaks":1.5,"hits":3,"both":true,"low":40,"spins":3},"do":{"lift":140,"float":0.35,"travel":30},"body":[4,0,0],"feel":"light",
+     "pose":[[17,-3,-11,30,-210,8,26,9,6,-8,6],[17,6,18,24,4,-12,22,9,8,-10,5]],
+     "look":[["spin",-22,1,24,0.8,15,"own"],["spin",-30,0.75,18,0.8,7,"white"]]},
+    {"id":"s_comet","name":"유성 낙하","say":"유성 낙하","keys":"이어서 {heavy}","after":"s_glide","press":"heavy","step":2,"air":true,
+     "move":{"wind":3,"active":7,"end":13,"reach":76,"damage":32,"breaks":9,"both":true},"do":{"fall":620,"chase":7},"body":[0,0,0],"feel":"slam",
+     "pose":[[18,-6,1,43,-96,4,38,8,9,-8,9],[11,13,16,8,64,10,11,15,0,-14,0]],
+     "look":[["fall",170,14,"own"],["fall",100,7,"white"],["slam",0.2,40,"own"],["flare",0.2,-14,70,"own"]]}
+   ],
+   [
+    {"id":"s_slam","name":"휘감아 메치기","say":"휘감아 메치기","keys":"사슬 연타 뒤 {heavy}","after":"lash","press":"heavy","step":0,
+     "move":{"wind":8,"active":6,"end":13,"reach":190,"damage":28,"breaks":12,"tall":1.8},"do":{"thrown":true,"slow":60},"body":[-10,0,0],"feel":"grand",
+     "pose":[[15,11,19,20,24,14,16,16,0,-14,0],[17,-9,-10,34,-190,-4,32,14,0,-13,0]],
+     "look":[["chain",0.2,-2.4,64],["boss_slam",34]]},
+    {"id":"s_noose","name":"사슬 조르기","say":"사슬 조르기, 더 느려진다","keys":"이어서 {light}","after":"s_slam","press":"light","step":2,
+     "move":{"wind":4,"active":20,"end":9,"reach":190,"damage":7,"breaks":2,"hits":4,"tall":1.8},"do":{"thrown":true,"slow":130},"body":[-6,0,0],"feel":"light",
+     "pose":[[17,-5,-6,32,-150,-2,28,13,0,-13,0],[15,-8,8,27,-120,12,24,15,0,-14,0]],
+     "look":[["tie"],["boss_cuts",50,10]]}
+   ]
+  ]
+ },
+ "knuckle":{
+  "basic":[
+   {"id":"n_body","name":"몸통 훅","say":"몸통 훅","keys":"{light} {light} {heavy}","after":"p2","press":"heavy",
+    "move":{"wind":4,"active":4,"end":9,"reach":42,"damage":19,"breaks":8,"gain":6},"do":{"travel":12},"body":[12,0,0],"feel":"heavy",
+    "pose":[[13,-3,-12,18,-10,17,26,14,0,-13,0],[12,14,25,19,-8,-2,24,17,0,-14,0]],
+    "look":[["arc",0,-20,1,20,2.2,-3.2,15,"own",0,0],["ring",0.9,-22,28,"own"]]},
+   {"id":"n_upper","name":"잇는 어퍼","say":"잇는 어퍼","keys":"강펀치 뒤 {light}","after":"blow iron","press":"light",
+    "move":{"wind":4,"active":6,"end":9,"reach":40,"damage":20,"breaks":8,"tall":2,"gain":6},"do":{"travel":10},"body":[8,8,0],"feel":"heavy",
+    "pose":[[11,12,8,12,30,14,18,15,0,-14,0],[20,-3,14,45,-72,-4,27,8,2,-8,8]],
+    "look":[["arc",0,-38,1,58,1.4,-2.9,16,"own",0,0],["line",0.4,0,0.7,-80,8,"white"],["spray",0.5,0,0.2,-1,8,7,"own","spark"]]}
+  ],
+  "schools":[
+   [
+    {"id":"n_hook","name":"되받아 훅","say":"되받아 훅","keys":"카운터 뒤 {heavy}","after":"cjab cblow flow rush","press":"heavy","step":0,
+     "move":{"wind":5,"active":5,"end":10,"reach":46,"damage":32,"breaks":12,"gain":8},"do":{"travel":16,"turn":true},"body":[14,0,0],"feel":"grand",
+     "pose":[[14,-6,-14,24,-10,19,26,14,0,-14,0],[13,14,23,31,12,-8,25,17,0,-15,0],[13,14,8,24,90,-10,25,17,0,-14,0]],
+     "look":[["arc",0,-30,1.1,26,-2.4,3.4,20,"own",0,0],["ring",0.9,-30,42,"gold"],["flare",0.8,-30,56,"gold"]]},
+    {"id":"n_pound","name":"빈틈 난타","say":"빈틈 난타","keys":"이어서 {light}","after":"n_hook","press":"light","step":2,
+     "move":{"wind":3,"active":20,"end":8,"reach":46,"damage":9,"breaks":3,"hits":5,"gain":2},"do":{"travel":14,"armor":0.6},"body":[10,0,0],"feel":"light",
+     "pose":[[14,4,-4,25,0,17,28,15,0,-13,0],[13,13,29,28,0,3,25,16,0,-14,0]],
+     "look":[["cuts",0.8,-28,30,13,"own"],["beat_ring",0.9,-28,22]]}
+   ],
+   [
+    {"id":"n_gun","name":"기관 연타","say":"기관 연타","keys":"{light} 다섯 번","after":"p4","press":"light","step":0,
+     "move":{"wind":2,"active":20,"end":5,"reach":42,"damage":6.2,"breaks":1.6,"hits":6,"gain":2},"do":{"travel":12},"body":[8,0,0],"feel":"light",
+     "pose":[[15,3,-2,27,0,17,28,14,0,-13,0],[14,12,28,29,0,3,26,16,0,-14,0]],
+     "look":[["cuts",0.8,-30,26,11,"own"],["beat_ring",0.9,-30,16]]},
+    {"id":"n_blast","name":"폭발 정권","say":"폭발 정권","keys":"이어서 {heavy}","after":"n_gun","press":"heavy","step":2,
+     "move":{"wind":8,"active":5,"end":12,"reach":58,"damage":44,"breaks":13,"gain":8},"do":{"travel":20},"body":[18,0,0],"feel":"grand",
+     "pose":[[13,-7,-16,24,0,20,28,14,0,-15,0],[12,17,33,26,0,-9,23,18,0,-16,0]],
+     "look":[["line",-0.4,-27,1.6,-27,20,"fire"],["ring",1.1,-27,54,"fire"],["flare",1.1,-27,76,"fire"],["spray",1,-27,1,-0.2,16,8,"fire","ember"]]}
+   ],
+   [
+    {"id":"n_double","name":"쌍철권","say":"쌍철권, 맞아도 버틴다","keys":"철권 뒤 {heavy}","after":"iron","press":"heavy","step":0,
+     "move":{"wind":9,"active":5,"end":14,"reach":48,"damage":38,"breaks":14,"gain":9},"do":{"travel":18,"armor":0.5},"body":[16,0,0],"feel":"grand",
+     "pose":[[13,4,8,24,0,-15,24,16,0,-14,0],[12,16,-6,26,0,33,26,18,0,-16,0]],
+     "look":[["line",-0.5,-27,1.3,-27,20,"own"],["ring",1,-27,48,"own"],["flare",1,-27,60,"own"]]},
+    {"id":"n_quake","name":"지축 권","say":"지축 권, 맞아도 버틴다","keys":"이어서 {heavy}","after":"n_double","press":"heavy","step":2,
+     "move":{"wind":12,"active":7,"end":20,"reach":78,"damage":46,"breaks":26,"both":true,"ground":true,"gain":10},"do":{"armor":0.5},"body":[8,12,0],"feel":"grand",
+     "pose":[[20,-5,2,44,-60,-5,42,10,4,-9,2],[11,14,18,8,60,12,9,16,0,-14,0]],
+     "look":[["slam",0.2,50,"own"],["spikes",6,46,"stone"],["ring",0.2,-8,70,"own"],["flare",0.2,-12,90,"own"]]}
+   ]
+  ]
+ },
+ "staff":{
+  "basic":[
+   {"id":"t_gyre","name":"봉 휘돌리기","say":"봉 휘돌리기","keys":"천·지 {light} 끝 {heavy}","after":"t4 low3","press":"heavy",
+    "move":{"wind":5,"active":16,"end":9,"reach":62,"damage":9,"breaks":2.5,"hits":3,"both":true,"spins":2},"do":{"fill":6},"body":[6,0,0],"feel":"finisher",
+    "pose":[[15,5,-4,24,-180,-9,22,12,0,-12,0],[16,2,16,25,0,8,24,11,0,-11,0]],
+    "look":[["spin",-28,1,24,0.6,17,"own"],["spin",-28,0.8,18,0.6,8,"white"]]},
+   {"id":"t_flick","name":"튕겨 올리기","say":"튕겨 올리기","keys":"도약 찍기 뒤 {light}","after":"pole_plunge","press":"light",
+    "move":{"wind":4,"active":6,"end":8,"reach":64,"damage":21,"breaks":6,"tall":1.9},"do":{"travel":10},"body":[8,5,0],"feel":"heavy",
+    "pose":[[12,12,12,14,120,6,18,14,0,-13,0],[19,-2,14,35,-44,4,28,9,0,-10,3],[20,-5,4,39,-124,-3,32,9,0,-9,3]],
+    "look":[["arc",0,-40,1,62,1.4,-3,17,"own",0,0],["spray",0.6,0,0.2,-1,9,7,"stone","chip"]]}
+  ],
+  "schools":[
+   [
+    {"id":"t_stream","name":"물길 가르기","say":"물길 가르기","keys":"전환 뒤 {light}","after":"plant shield pole_rise pole_whirl slide alight","press":"light","step":0,
+     "move":{"wind":3,"active":5,"end":5,"reach":72,"damage":16,"breaks":3.5},"do":{"travel":24,"fill":3},"body":[12,0,0],"feel":"finisher",
+     "pose":[[15,4,-4,24,-176,-8,22,12,0,-12,0],[14,11,19,24,6,8,23,15,0,-13,0],[15,8,8,22,96,2,20,14,0,-12,0]],
+     "look":[["arc",0,-28,1,34,-2.6,3.2,17,"azure",0,0],["line",-0.4,-20,1.1,-24,6,"white"]]},
+    {"id":"t_tide","name":"파도 휘돌이","say":"파도 휘돌이, 흐름이 찬다","keys":"이어서 {heavy}","after":"t_stream","press":"heavy","step":2,
+     "move":{"wind":5,"active":18,"end":7,"reach":70,"damage":11,"breaks":2.5,"hits":4,"both":true,"spins":3},"do":{"travel":18,"fill":10},"body":[8,5,0],"feel":"finisher",
+     "pose":[[16,2,-6,27,-200,-9,24,12,0,-12,0],[16,2,17,26,0,8,24,12,0,-12,0]],
+     "look":[["spin",-34,1,30,0.62,20,"azure"],["spin",-24,0.9,22,0.62,12,"own"],["spin",-16,0.75,14,0.62,7,"white"],["spray",0,-6,0,-1,5,5,"azure","spark"]]}
+   ],
+   [
+    {"id":"t_wheel","name":"지탱 회축","say":"지탱 회축, 양쪽을 찬다","keys":"지 {heavy} 네 번","after":"v3","press":"heavy","step":0,
+     "move":{"wind":6,"active":18,"end":8,"reach":60,"damage":12,"breaks":4,"hits":3,"both":true},"do":{"planted":true},"body":[4,0,0],"feel":"finisher",
+     "pose":[[23,-9,3,35,90,2,27,17,16,12,10],[24,-13,2,36,90,1,28,19,24,16,18]],
+     "look":[["spin",-34,1,18,0.62,18,"own"],["spin",-34,0.8,13,0.62,8,"white"]]},
+    {"id":"t_axe","name":"천근 차기","say":"천근 차기, 탄력 소모","keys":"이어서 {heavy}","after":"t_wheel","press":"heavy","step":2,
+     "move":{"wind":4,"active":6,"end":15,"reach":56,"damage":40,"breaks":14,"both":true},"do":{"leap":60,"fall":580,"chase":5,"spend":true},"body":[2,0,0],"feel":"slam",
+     "pose":[[20,-9,-4,35,-142,-10,28,16,28,-9,6],[13,3,2,20,-172,-6,18,17,0,-13,0]],
+     "look":[["fall",120,13,"own"],["slam",0.3,38,"own"],["flare",0.3,-10,66,"own"]]}
+   ],
+   [
+    {"id":"t_reach","name":"여의 뻗기","say":"여의 뻗기, 멀리 닿는다","keys":"인 {light} 여섯 번","after":"jab5","press":"light","step":0,
+     "move":{"wind":5,"active":5,"end":9,"reach":128,"damage":21,"breaks":5},"do":{},"body":[14,0,0],"feel":"heavy",
+     "pose":[[16,-4,-3,24,0,-9,23,11,0,-13,0],[13,13,22,25,0,12,24,16,0,-14,0]],
+     "look":[["line",0,-26,1.05,-25,13,"own"],["line",0.2,-30,1,-26,4,"white"],["ring",1,-25,28,"own"]]},
+    {"id":"t_hurl","name":"꿰어 내던지기","say":"꿰어 내던지기","keys":"이어서 {heavy}","after":"t_reach","press":"heavy","step":2,
+     "move":{"wind":8,"active":6,"end":16,"reach":104,"damage":36,"breaks":13,"tall":1.8},"do":{},"body":[-6,0,0],"feel":"grand",
+     "pose":[[15,12,18,16,28,9,16,16,0,-14,0],[18,-8,-7,38,-196,-6,33,13,0,-13,0]],
+     "look":[["arc",0,-34,1,78,0.5,-3.2,24,"own",0,0],["arc",0,-34,0.8,60,0.4,-2.9,9,"white",0.15,0],["boss_slam",36]]}
+   ]
+  ]
+ },
+ "charge":{
+  "basic":[
+   {"id":"c_lift","name":"밀어 올리기","say":"밀어 올리기","keys":"{heavy} 탭 {light}","after":"tackle","press":"light",
+    "move":{"wind":3,"active":5,"end":7,"reach":46,"damage":13,"breaks":5,"tall":1.7,"gain":30},"do":{"travel":10},"body":[10,5,0],"feel":"finisher",
+    "pose":[[11,13,8,14,20,14,18,15,0,-14,0],[17,2,19,38,-50,4,23,11,0,-11,3]],
+    "look":[["arc",0,-34,1,48,1.3,-2.8,15,"own",0,0],["ring",0.8,-40,26,"own"]]},
+   {"id":"c_body","name":"연속 바디블로","say":"연속 바디블로","keys":"회피 후 {light} {light}","after":"bodyblow","press":"light",
+    "move":{"wind":3,"active":10,"end":6,"reach":48,"damage":7,"breaks":2.5,"hits":2,"gain":30},"do":{"travel":12},"body":[10,0,0],"feel":"finisher",
+    "pose":[[10,6,2,16,0,16,20,14,0,-14,0],[10,14,27,17,0,8,20,16,0,-15,0]],
+    "look":[["cuts",0.8,-18,30,13,"own"],["beat_ring",0.9,-18,20]]}
+  ],
+  "schools":[
+   [
+    {"id":"c_jabs","name":"잔압 연타","say":"잔압 연타","keys":"1단·2단 방출 뒤 {light}","after":"piston cannon","press":"light","step":0,
+     "move":{"wind":2,"active":14,"end":4,"reach":46,"damage":4,"breaks":1,"hits":4,"gain":18},"do":{"travel":22},"body":[10,0,0],"feel":"light",
+     "pose":[[15,5,0,20,0,14,24,13,0,-13,0],[14,11,27,24,0,4,22,15,0,-14,0]],
+     "look":[["cuts",0.8,-26,28,11,"own"],["beat_ring",0.9,-26,16]]},
+    {"id":"c_cycle","name":"환류 스트레이트","say":"환류 스트레이트","keys":"이어서 {light}","after":"c_jabs","press":"light","step":2,
+     "move":{"wind":4,"active":5,"end":8,"reach":60,"damage":18,"breaks":5,"gain":40},"do":{"travel":20},"body":[16,0,0],"feel":"heavy",
+     "pose":[[13,-5,-14,22,0,18,27,13,0,-14,0],[11,16,32,24,0,-7,21,17,0,-16,0]],
+     "look":[["line",-0.4,-25,1.2,-25,17,"own"],["ring",1,-25,40,"own"],["flare",1,-25,50,"own"]]}
+   ],
+   [
+    {"id":"c_vent","name":"배기 폭발","say":"배기 폭발","keys":"3단·임계 방출 뒤 {light}","after":"nova crater reactor_blast","press":"light","step":0,
+     "move":{"wind":4,"active":7,"end":10,"reach":84,"damage":24,"breaks":10,"both":true,"tall":1.5},"do":{},"body":[0,4,0],"feel":"heavy",
+     "pose":[[12,10,6,16,20,8,16,13,0,-13,0],[16,-5,12,34,-60,-12,32,13,0,-13,0]],
+     "look":[["ring",0,-24,80,"white"],["ring",0,-24,60,"own"],["spray",0,-24,1,-0.3,14,7,"dust","smoke"],["spray",0,-24,-1,-0.3,14,7,"dust","smoke"]]},
+    {"id":"c_cool","name":"냉각 강타","say":"냉각 강타, 압력 한 칸","keys":"이어서 {light}","after":"c_vent","press":"light","step":2,
+     "move":{"wind":7,"active":6,"end":13,"reach":56,"damage":34,"breaks":14,"gain":100},"do":{"travel":16},"body":[14,6,0],"feel":"grand",
+     "pose":[[18,-6,-6,42,-110,-4,30,10,0,-10,0],[12,15,19,12,70,-9,22,16,0,-15,0]],
+     "look":[["arc",0,-32,1,60,-2.5,3,24,"own",0,0],["slam",0.7,34,"own"],["flare",0.7,-20,70,"own"]]}
+   ],
+   [
+    {"id":"c_guard","name":"반동 밀치기","say":"반동 밀치기, 버틴다","keys":"{light} 다섯 번","after":"e4","press":"light","step":0,
+     "move":{"wind":4,"active":6,"end":7,"reach":48,"damage":14,"breaks":6,"gain":30},"do":{"travel":26,"armor":0.5},"body":[14,0,0],"feel":"finisher",
+     "pose":[[13,-2,-6,24,0,2,24,13,0,-13,0],[12,14,26,27,0,24,20,17,0,-15,0]],
+     "look":[["line",-0.3,-28,1.1,-28,12,"azure"],["line",-0.3,-20,1.1,-20,12,"azure"],["ring",1,-24,38,"azure"]]},
+    {"id":"c_flood","name":"역류 방출","say":"역류 방출, 역류 소모","keys":"이어서 {light}","after":"c_guard","press":"light","step":2,
+     "move":{"wind":8,"active":7,"end":14,"reach":92,"damage":40,"breaks":14,"tall":1.4},"do":{"spend":true},"body":[-6,0,0],"feel":"grand",
+     "pose":[[12,-5,-12,20,0,-6,27,12,0,-15,0],[12,13,28,26,0,26,21,17,0,-15,0],[14,-4,14,29,0,12,26,14,0,-13,0]],
+     "look":[["line",0.1,-26,1.1,-26,30,"azure"],["line",0.1,-26,1,-26,12,"white"],["ring",0.3,-26,40,"own"],["ring",1,-26,56,"azure"],["flare",0.5,-26,80,"own"]]}
+   ]
+  ]
+ }
+}

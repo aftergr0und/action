@@ -22,6 +22,7 @@ static func strength(id,level):
 func apply(f):
 	f.build = self
 	var w = f.weapon.config
+	if school: school.teach(f.weapon)
 	for move in w.moves.values():
 		if move.has("reach"): move.reach *= 1+ranks[5]*K.reach
 		for id in ["wind","end"]:

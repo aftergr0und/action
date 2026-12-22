@@ -265,6 +265,7 @@ func strike(amount, buildup):
 		school.event(self,"hit")
 		if not grounded: school.event(self,"air")
 		school.event(self,kind)
+	if weapon.hit_kind not in OWN: weapon.links.landed(self,weapon.hit_kind)
 	if gear.thread and combo%8==0 and weapon.hit_kind not in OWN:
 		var kind = weapon.hit_kind
 		weapon.hit_kind = "thread"
@@ -327,7 +328,7 @@ func poison(amount):
 		taken["poison"] = taken.get("poison", 0.0) + amount
 
 func receive(data):
-	if time < immune_until or hp <= 0 or weapon.invulnerable():
+	if time < immune_until or hp <= 0 or weapon.invulnerable() or weapon.links.safe(weapon):
 		return
 	if dodge_grade() and data.color != "green":
 		if dodge_grade() == 2:
@@ -381,7 +382,7 @@ func receive(data):
 				hp = maxf(0, hp - damage * minf(weapon.config.get("block",cfg.block_scale), 1 - gear.guard))
 				p.x = bound(p.x + direction * cfg.block_push, cfg.width)
 		return
-	var brace = weapon.config.armor if cast.armor>time else weapon.brace()
+	var brace = weapon.config.armor if cast.armor>time else minf(weapon.brace(),weapon.links.brace(weapon))
 	var armored = brace<1
 	damage *= brace
 	if time < miss_until:
@@ -418,7 +419,7 @@ func receive(data):
 	if boss.curses: boss.Curses.wound(boss, self)
 	drink_until = 0
 	roll_at = -1000
-	weapon.hurt()
+	if weapon.links.brace(weapon) >= 1: weapon.hurt()
 	immune_until = time + int(cfg.immune)
 	if gear.thorns:
 		var kind = weapon.hit_kind
@@ -464,7 +465,7 @@ func motion(axis, jump, down):
 			floor_y = ledge[2]
 	for ledge in boss.terrain(self):
 		if p.x>=ledge[0] and p.x<=ledge[1] and p.y<=ledge[2]: floor_y = minf(floor_y,ledge[2])
-	var gravity = cfg.gravity * weapon.gravity(self)
+	var gravity = cfg.gravity * weapon.gravity(self) * weapon.links.gravity(weapon)
 	p.y += (vy + gravity / 120.0) / 60.0
 	vy += gravity / 60.0
 	if not grounded and p.y >= floor_y:
@@ -583,7 +584,7 @@ func step(keys := {}):
 			potions -= 1
 			drink_until = time + int(cfg.drink)
 		else:
-			weapon.input(self, keys)
+			if not weapon.links.input(self, keys): weapon.input(self, keys)
 			if keys.has("jump") and not keys.has("down") and weapon.leap(self):
 				jump = false
 				jump_at = -1000
@@ -591,6 +592,7 @@ func step(keys := {}):
 		buffered = ""
 	if school: school.tick(self)
 	motion(axis, jump, keys.has("down"))
+	weapon.links.tick(self)
 	weapon.tick(self)
 	if weapon.ready_at > ready and gear.cooldown < 1:
 		weapon.ready_at = time + roundi((weapon.ready_at - time) * gear.cooldown)

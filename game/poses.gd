@@ -91,7 +91,7 @@ static func carry(w):
 	if w.move in Frames.KEYS: return [Frames.sample(w,true),0.0,0.0]
 	if not w.move or w.move in ["fly","swing"]: return [0.0,0.0,0.0]
 	var s = w.stats
-	var own = BODY[id].get(w.move,[0,0,0])
+	var own = w.links.of(w).get("body",BODY[id].get(w.move,[0,0,0]))
 	var k = w.age-s.wind
 	var load_ = smoothstep(0,1,float(w.age)/maxf(1,s.wind-1))
 	var drive = smoothstep(-minf(2,s.wind),1.0,float(k))
@@ -370,10 +370,11 @@ static func stance(f,moving,death,hurt,guarding):
 	var t = f.time
 	if death:
 		return fall(REST,death)
-	if hurt and w.brace()>=1:
+	if hurt and minf(w.brace(),w.links.brace(w))>=1:
 		return mix_pose(REST,[16,-10,2,34,-114,-15,21,10,0,-6,3],ceil(hurt/4.0)/3)
 	if f.miss_until > t:
 		return mix_pose(REST,[15,12,14,9,52,-2,27,14,0,-5,4],ceil((f.miss_until-t)/6.0)/4)
+	if w.links.known.has(w.move): return w.links.pose(w,f)
 	if w.move in Frames.KEYS:
 		var p = Frames.sample(w)
 		return preload("res://weapon_motion.gd").run_under(w,f,p) if w.config.get("id")=="bow" else p

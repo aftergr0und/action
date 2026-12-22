@@ -356,6 +356,9 @@ func paint(c,s):
 	if s.who=="boss":
 		boss_swing(c,s,arc,line,first,live,ground,r,face,o,fade,out)
 		return
+	if c.f.weapon.links.known.has(s.id):
+		preload("res://links_fx.gd").paint(self,c,s,arc,line,first,live,ground,r,face,o,fade,out)
+		return
 	var own = c.f.weapon.get("FX")
 	if own and own.paint(self,c,s,arc,line,first,live,ground,r,face,o,fade,out): return
 	match s.id:

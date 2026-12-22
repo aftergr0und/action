@@ -15,6 +15,10 @@ var facing := 1
 
 func _init():
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/katana.json"))
+	links.learn(self,links.basics("katana"))
+
+func answering(f,_keys):
+	return f.time<counter_until
 
 func cancel():
 	super.cancel()

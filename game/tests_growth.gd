@@ -404,6 +404,11 @@ func great():
 	while f.weapon.move=="rise": f.step()
 	check(not f.grounded,"is in the air")
 	f.step({"heavy":true})
+	lands(f,"g_plunge",42,f.boss.hp)
+	f = arena(4)
+	f.step({"jump":true})
+	wait(f,6)
+	f.step({"heavy":true})
 	lands(f,"cleave",28,f.boss.hp)
 	f = arena(4)
 	parried(f,1)
@@ -719,6 +724,7 @@ func staff():
 			idle(f)
 			check(f.boss.hp<before,"hit "+id)
 		check(f.weapon.energy==f.weapon.chain,"same stance trickle")
+		wait(f,20) # past the link that would follow the string
 		await staff_press(a,f,[KEY_D,KEY_K])
 		check(f.weapon.move==["pole_plunge","v1","ward"][source],"walking K never vaults")
 		var hp_k = f.boss.hp

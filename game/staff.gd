@@ -245,6 +245,7 @@ func attack(f):
 # 1: the lower end stands on the floor. 2: the staff stands under the feet.
 func planted():
 	if move in PERCHED: return 2
+	if links.trait_of(self,"planted",false) and age>=stats.wind and age<stats.wind+stats.active: return 1
 	if move in PLANTED or move=="plant" and age>=stats.wind or move=="vault" and age<=stats.wind+5: return 1
 	return 0
 

@@ -18,7 +18,7 @@ func check(ok,msg):
 
 func listed(slot):
 	var out = {}
-	for entry in L.CONTROLS[slot][0]+L.CONTROLS[slot][1]:
+	for entry in L.CONTROLS[slot][0]+L.CONTROLS[slot][1]+L.told(L.Links.basics(P.G.weapons.keys()[slot])):
 		for id in entry[2].split(" ",false): out[id] = true
 	return out
 
@@ -83,7 +83,9 @@ func wander(slot,ticks):
 			f.boss.gap = 9999
 			f.boss.meter = 0
 			f.boss.hp = f.boss.cfg.hp
-			f.step({} if f.weapon.charging and f.weapon.level==3 else {"heavy":true,"held":true} if not f.weapon.charging else {"held":true})
+			# Half of the time the full blow is answered by a light one.
+			if t<600 and f.weapon.move=="slash3" : f.step({"light":true} if f.weapon.age>f.weapon.stats.wind+f.weapon.stats.active+f.weapon.config.flow else {})
+			else: f.step({} if f.weapon.charging and f.weapon.level==3 else {"heavy":true,"held":true} if not f.weapon.charging else {"held":true})
 			if f.weapon.move: seen[f.weapon.move] = true
 	return seen
 
@@ -104,7 +106,7 @@ func tables():
 		var wide = 0.0
 		for entry in L.controls(slot): wide = maxf(wide,preload("res://arena.gd").TEXT.get_string_size(entry[0]+entry[1],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+6)
 		check(wide<=208,"%s row too wide %d" % [id,wide])
-		check(ceili((L.controls(slot).size()+2)/2.0)<=11,id+" fits two columns")
+		check(ceili((L.controls(slot).size()+5)/2.0)<=12,id+" fits two columns")
 		check(P.K.text[slot].size()==4 and P.K.text[slot].all(func(x): return x!=""),id+" skill texts")
 		var words = "".join(L.controls(slot).map(func(x): return x[1]))+L.GAUGE[slot]+L.INFO[slot]+"".join(P.K.text[slot])
 		for bad in ["%","초 ","0.","배 피해"]: check(not words.contains(bad),id+" text has a number: "+bad)

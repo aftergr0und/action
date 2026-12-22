@@ -411,4 +411,4 @@ func visuals():
 			for i in beats.size():
 				check(f.boss.poses.has(pose.attack(beats[i],i)),"beat pose")
 	for id in f.weapon.config.moves:
-		check(f.weapon.poses.has(id),"move pose "+id)
+		check(f.weapon.poses.has(id) or f.weapon.links.known.has(id),"move pose "+id)

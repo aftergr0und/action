@@ -59,6 +59,8 @@ func brace():
 func movement():
 	return config.walk if charging and now>=ram_until else super.movement()
 
+func answering(f,keys): return keys.has("heavy") and (f.time<boost_until or f.time<primed_until)
+
 func evaded(f):
 	boost_until = f.time+int(config.boost)
 

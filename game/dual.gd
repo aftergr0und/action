@@ -9,6 +9,9 @@ func _init():
 func rate():
 	return config.speed[2 if energy==config.capacity else (1 if energy>=config.threshold else 0)]
 
+func answering(f,keys):
+	return super(f,keys) or keys.has("light") and f.time<boost_until
+
 func movement():
 	return super.movement()*(config.run if energy==config.capacity else 1.0)
 
