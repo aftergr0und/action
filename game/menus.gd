@@ -98,13 +98,11 @@ func arranged(all):
 	var keys = {}
 	var by = SORTS[kind][order[kind]]
 	var arms = P.G.weapons.keys()
-	# A piece not made yet starts at the same level as any other of its slot.
-	var begun = P.begun(all[0]) if all else 0
 	for id in all:
 		var info = P.info(id)
 		var place_ = P.G.bosses.find(info.boss)*100+(arms.find(info.type)-(50 if not "_" in id else 0) if tab==0 else 0)
 		match by:
-			"전투력순": place_ -= worth(id,begun)*1000
+			"전투력순": place_ -= worth(id)*1000
 			"강화순": place_ -= P.data.items.get(id,{"level":0}).level*1000
 			"제작 가능순": place_ += 20000 if P.owned(id) else 0 if P.affordable(P.craft_cost(id)) else 10000
 		keys[id] = place_
@@ -141,20 +139,25 @@ func goods():
 
 # While a frame is drawn the list is worked out once; keys and clicks always get a fresh one.
 var kept = null
-# Own strength, looked up once a frame for the same reason.
-var own := 0
-# What each piece is worth, by its upgrades and runes: only a changed piece is worked out again.
-var worths := {}
+# Answers that depend on nothing but what the player owns. All are dropped as soon as anything in the save changes.
+var answers := {}
+var asked_of := 0
 
-func worth(id,begun):
-	var state = P.data.items[id].hash() if P.owned(id) else begun
-	var known = worths.get(id)
-	if not known or known[0]!=state:
-		known = [state,P.item_power(id)]
-		worths[id] = known
-	return known[1]
+func recall(what,work):
+	var now = P.data.hash()
+	if now!=asked_of:
+		asked_of = now
+		answers.clear()
+	if not answers.has(what): answers[what] = work.call()
+	return answers[what]
 
-func rows(): return kept if kept!=null else listed()
+func own(): return recall("own",func(): return P.power())
+func worth(id): return recall("worth "+id,func(): return P.item_power(id))
+func hope(id): return recall("hope "+id,func(): return P.power_with(id))
+
+func rows():
+	if kept!=null: return kept
+	return recall([kind,tab,only,order[kind]],listed) if sorted() else listed()
 
 func listed():
 	if item or (kind=="rack" and tab==4): return runes_for()
@@ -814,11 +817,11 @@ func tag(id):
 			return ["보상",GOLD,true] if Board.done(id) else ["%d/%d" % [Board.progress(id),id.count],DIM,false]
 		"forge":
 			if P.owned(id): return ["착용",GOLD,false] if id in P.data.equipped.values() else ["보유",DIM,false]
-			return [str(P.item_power(id)),PALE,P.affordable(P.craft_cost(id))]
+			return [str(worth(id)),PALE,P.affordable(P.craft_cost(id))]
 		"rack":
-			if id in P.data.equipped.values(): return ["착용  %d" % P.item_power(id),GOLD,false]
-			var diff = P.power_with(id)-(own if kept!=null else P.power())
-			return ["%s  %d" % ["▲%d" % diff if diff>0 else "▼%d" % -diff if diff else "=",P.item_power(id)],UP if diff>0 else DOWN if diff else DIM,false]
+			if id in P.data.equipped.values(): return ["착용  %d" % worth(id),GOLD,false]
+			var diff = hope(id)-own()
+			return ["%s  %d" % ["▲%d" % diff if diff>0 else "▼%d" % -diff if diff else "=",worth(id)],UP if diff>0 else DOWN if diff else DIM,false]
 		"anvil":
 			var level = P.data.items[id].level
 			return ["+%d" % level,GOLD if level else DIM,tab==0 and level<P.G.upgrade.max and P.affordable(P.upgrade_cost(id))]
@@ -883,8 +886,7 @@ func action():
 	return ["확인",true]
 
 func draw():
-	kept = listed()
-	own = P.power()
+	kept = rows()
 	paint()
 	kept = null
 
@@ -1206,9 +1208,10 @@ func brief(id):
 
 # Totals now, and with this item worn.
 func changes(id):
-	var worn = P.data.equipped.duplicate()
-	worn[P.info(id).slot] = id
-	return [P.totals(),P.totals(worn,P.suited(worn))]
+	return recall("changes "+id,func():
+		var worn = P.data.equipped.duplicate()
+		worn[P.info(id).slot] = id
+		return [P.totals(),P.totals(worn,P.suited(worn))])
 
 func stat_lines(o,y,pair,most=7):
 	var shown = 0
@@ -1266,9 +1269,9 @@ func gear_detail(o,id):
 	var old = P.data.equipped[info.slot]
 	var versus = "지금 착용 중" if old==id else ("착용 중인 "+P.info(old).name+"와 비교" if old else "지금은 빈 자리")
 	heading(o,id,info.name+("  +%d" % level if level else ""),versus,UP if old==id else DIM)
-	var now = P.power()
-	var then = P.power_with(id)
-	right(462,53,str(P.item_power(id)),GOLD)
+	var now = own()
+	var then = hope(id)
+	right(462,53,str(worth(id)),GOLD)
 	var y = strength(88,now,then)
 	if info.slot=="weapon":
 		y = para(218,y,info.text,236)+2

@@ -608,9 +608,16 @@ static func lore_share(boss): return lore(boss)[0]*(1+totals().get("lore",0.0))
 # The strongest kit from what is owned, for the weapon type in hand: climbs from the worn kit and from every full set.
 static func best_kit():
 	lean = leaning()
-	var out = _best_kit()
+	# Closing a menu asks this again; the search runs only when something it looks at has changed.
+	var state = [data.items,data.equipped,data.charmed,data.relics,data.hunter.ranks,lean].hash()
+	if state!=kit_of:
+		kit_of = state
+		kit_ = _best_kit()
 	lean = {}
-	return out
+	return kit_.duplicate()
+
+static var kit_of := 0
+static var kit_ := {}
 
 static func _best_kit():
 	var type = info(data.equipped.weapon).type
@@ -622,10 +629,16 @@ static func _best_kit():
 			var kit = data.equipped.duplicate()
 			for part in G.parts: kit[part] = kind+"_"+part
 			starts.append(kit)
+	# The climbs cross the same kits many times: each one is worked out once.
+	var known = {}
+	var rate = func(kit):
+		var key = kit.values()
+		if not known.has(key): known[key] = strength(totals(kit,suited(kit)))
+		return known[key]
 	var top = starts[0]
-	var most = strength(totals(top,suited(top)))
+	var most = rate.call(top)
 	for kit in starts:
-		var now = strength(totals(kit,suited(kit)))
+		var now = rate.call(kit)
 		var better = true
 		while better:
 			better = false
@@ -633,7 +646,7 @@ static func _best_kit():
 				for id in mine[slot]:
 					var other = kit.duplicate()
 					other[slot] = id
-					var then = strength(totals(other,suited(other)))
+					var then = rate.call(other)
 					if then>now+0.01:
 						kit = other
 						now = then
