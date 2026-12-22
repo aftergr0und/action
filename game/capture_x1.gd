@@ -23,17 +23,21 @@ func rich():
 	P.data.worn = ["fire","bolt"]
 	P.data.new.clear()
 	P.data.tower.best = 12
+	P.data.hunter = {"level":14,"xp":60,"ranks":[5,2,4,0]}
+	P.temper("katana_orgon",0,0)
+	P.temper("katana_orgon",1,1)
+	P.temper("orgon_helm",0,0)
 	P.data.relics = {"flask":2,"giant":3,"boots":1,"grail":1,"eye":2,"hourglass":1}
 	P.data.charmed = ["giant","eye"]
 	P.data.tally = {"wins":23,"parries":120,"dodges":88,"gimmicks":4,"flawless":1}
 	seed(5)
 
 func capture():
-	path = ProjectSettings.globalize_path("res://../docs/reports/media/X1/")
+	path = ProjectSettings.globalize_path("res://../docs/reports/media/X2/")
 	DirAccess.make_dir_recursive_absolute(path)
 	rich()
 	var part = OS.get_cmdline_user_args()
-	for one in ["menus","result","bosses"]:
+	for one in ["menus","result","bosses","buffs"]:
 		if not part or one in part: await call(one)
 	quit()
 
@@ -46,7 +50,7 @@ func menus():
 	current_scene.f.p.x = 540
 	for i in 30: current_scene.walk({})
 	await shot("hub_east")
-	for s in [["door",6,4],["door",2,3],["forge",0,3],["anvil",0,0],["altar",4,0],["rack",1,0],["dojo",0,0],["mage",1,0],["bag",0,0],["pause",0,1],["tower",0,11],["tower",0,29],["board",0,0],["board",1,0],["rack",5,0],["door",9,4]]:
+	for s in [["door",6,4],["door",2,3],["forge",0,3],["anvil",0,0],["altar",4,0],["rack",1,0],["dojo",0,0],["mage",1,0],["bag",0,0],["pause",0,1],["tower",0,11],["tower",0,29],["board",0,0],["board",1,0],["rack",5,0],["door",9,4],["door",2,1],["anvil",2,1],["anvil",1,0],["altar",2,0],["altar",3,3],["mage",2,4],["dojo",9,0],["dojo",9,2]]:
 		open(s[0],s[1],s[2])
 		await shot("%s_%d_%d" % s)
 	open("anvil",1,0).confirm()
@@ -65,6 +69,22 @@ func result():
 	a.advance_frame()
 	for i in 160: a._physics_process(0)
 	await shot("result")
+
+# Everything that can burn on the hero's side at once.
+func buffs():
+	L.boss = 0
+	L.level = 3
+	L.go = true
+	await go("arena")
+	var a = current_scene
+	a.set_physics_process(false)
+	a.f.boss.intro = 0
+	for i in 20: a.advance_frame({})
+	a.f.gear.merge({"streak":0.03,"aegis":1},true)
+	a.f.surge_until = a.f.time+200
+	a.f.feast_until = a.f.time+400
+	a.f.flawless = 3
+	await shot("buffs")
 
 # One moment of a beat: ticks before the blow, or after it when negative.
 func moment(boss,beat,when,name_,x=170.0,phase=1):

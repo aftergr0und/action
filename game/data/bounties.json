@@ -56,6 +56,14 @@
   {"id":"pw300","name":"전투력 300","text":"전투력 300에 이른다","kind":"power","count":300,"reward":{"steel":40,"night":3}},
   {"id":"pw400","name":"전투력 400","text":"전투력 400에 이른다","kind":"power","count":400,"reward":{"night":6,"seal":3}},
   {"id":"pw500","name":"전투력 500","text":"전투력 500에 이른다","kind":"power","count":500,"reward":{"night":8,"abyss":6}},
-  {"id":"pw600","name":"전투력 600","text":"전투력 600에 이른다","kind":"power","count":600,"reward":{"night":15,"abyss":15,"seal":10}}
+  {"id":"pw600","name":"전투력 600","text":"전투력 600에 이른다","kind":"power","count":600,"reward":{"night":15,"abyss":15,"seal":10}},
+  {"id":"h5","name":"길을 걷는 자","text":"사냥꾼 레벨 5에 이른다","kind":"hunter","count":5,"reward":{"steel":30}},
+  {"id":"h17","name":"길의 끝","text":"사냥꾼 레벨 17에 이른다","kind":"hunter","count":17,"reward":{"night":10,"abyss":5}},
+  {"id":"t2","name":"첫 단련","text":"착용한 장비에 단련을 2개 고른다","kind":"tempered","count":2,"reward":{"steel":25}},
+  {"id":"t8","name":"장인의 손길","text":"착용한 장비에 단련을 8개 고른다","kind":"tempered","count":8,"reward":{"steel":50,"night":6}},
+  {"id":"o1","name":"룬의 말","text":"룬 조합을 1개 완성한다","kind":"words","count":1,"reward":{"steel":25}},
+  {"id":"o4","name":"룬을 읽는 자","text":"착용한 장비에 룬 조합을 4개 완성한다","kind":"words","count":4,"reward":{"night":8,"seal":3}},
+  {"id":"l1","name":"적을 아는 자","text":"한 보스의 연구를 3단계까지 올린다","kind":"lore","count":3,"reward":{"steel":40,"night":2}},
+  {"id":"l5","name":"연구의 완성","text":"한 보스의 연구를 5단계까지 올린다","kind":"lore","count":5,"reward":{"night":8,"abyss":4}}
  ]
 }

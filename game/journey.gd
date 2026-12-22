@@ -29,6 +29,7 @@ func grow():
 				break
 		for kind in P.G.runes: spent = carve(kind,worn) or spent
 		for id in P.data.charmed: spent = P.raise_relic(id) or spent
+		for way in 4: spent = P.walk(way) or spent
 		if not spent: break
 	P.dress_up()
 
@@ -71,10 +72,12 @@ func _init():
 		if P.power()>=GOAL: break
 		wins += 1
 		if Tower.opened() and Tower.want(Tower.best()+1)<=P.power()*REACH:
+			P.hunt(Tower.level(Tower.best()+1),true,1)
 			Tower.win(Tower.best()+1,120,6,20,20)
 			continue
 		var hunt = next()
 		P.win(hunt[0],hunt[1],120,6,20,20,1)
+		P.hunt(hunt[1],true,1)
 		Board.settle({"boss":hunt[0],"level":hunt[1],"arm":"katana","hits":6,"seconds":120.0,"potions":1,"awards":1,"parries":8,"dodges":6})
 	print("end | power %d | wins %d | tower %d | %s" % [P.power(),wins,Tower.best(),P.data.equipped])
 	quit()

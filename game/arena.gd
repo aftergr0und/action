@@ -287,6 +287,11 @@ func advance_frame(held := {}):
 			"thorns":
 				sound_requested.emit("snap")
 				for i in 10: fx.spray(f.p-Vector2(0,20),Vector2.RIGHT.rotated(i*TAU/10),2,7,0.2,Color("c9b48a"),"chip",20)
+			"aegis":
+				sound_requested.emit("clank")
+				fx.ring(f.p-Vector2(0,22),34,Color("9fc8ff"),16,1.0,4)
+			"breather":
+				for i in 8: fx.spray(f.p-Vector2(i%4*5-8,4),Vector2.UP,2,3,0.4,Color("8fe0b0"),"spark",26)
 			"phoenix":
 				sound_requested.emit("combo_milestone")
 				jolt("strong")
@@ -910,7 +915,18 @@ func hud():
 		var curse = boss.Curses.K[boss.curses[i]]
 		Glyph.tile(overlay,curse.glyph,Vector2(466-i*21,46),Color(curse.color))
 		if f.time<f.cfg.hint_ticks or paused:
-			label(452-(boss.curses.size()-1)*21-TEXT.get_string_size(curse.name,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,50+i*14,curse.name,12,Color(curse.color))
+			label(474-TEXT.get_string_size(curse.name,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,70+i*14,curse.name,12,Color(curse.color))
+	# What burns on the hero's side for the moment.
+	if not result:
+		var lit = []
+		if f.time<f.surge_until: lit.append(["burst",GOLD,(f.surge_until-f.time)/300.0])
+		if f.time<f.feast_until: lit.append(["venom",Color("8fe0b0"),(f.feast_until-f.time)/600.0])
+		if f.gear.streak and f.flawless: lit.append(["sun",Color("c9a6ff"),f.flawless/5.0])
+		if f.gear.aegis and f.time>=f.aegis_at: lit.append(["shield",Color("9fc8ff"),1.0])
+		for i in lit.size():
+			Glyph.tile(overlay,lit[i][0],Vector2(14+i*21,68),lit[i][1])
+			overlay.draw_rect(Rect2(6+i*21,78,17,3),INK)
+			overlay.draw_rect(Rect2(7+i*21,79,roundf(15*lit[i][2]),1),lit[i][1])
 	bar(280,25,194,5,boss.meter/boss.limit,Color.WHITE if boss.stun and f.time%10 < 5 else GOLD)
 	if not f.build and not w.config.has("id") and w.ready_at > f.time:
 		label(134,31,"KQ %.1f" % ((w.ready_at-f.time)/60.0))

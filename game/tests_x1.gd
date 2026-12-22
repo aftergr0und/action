@@ -87,7 +87,7 @@ func tower():
 		for which in one.bosses.size():
 			var g = Tower.enemy(n,which)
 			check(g.hp==g.cfg.hp and g.hp>0 and g.curses==one.curses,"enemy of floor %d" % n)
-	check(Tower.want(1)<200 and absf(Tower.want(30)-620)<5,"the climb spans the whole growth")
+	check(Tower.want(1)<200 and absf(Tower.want(30)-700)<5,"the climb spans the whole growth")
 	check(P.R.kinds.size()==15 and P.R.kinds.keys().all(func(id): return Tower.relic(int(P.R.kinds[id].floor))==id),"one relic per floor")
 	for n in range(1,31):
 		var before = P.data.relics.size()

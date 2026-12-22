@@ -1,0 +1,43 @@
+{
+ "levels":[5,10,15,20],
+ "weapon":[
+  [{"name":"예리한 날","glyph":"slashes","gear":{"crit":0.05},"text":"치명타 확률 +5%"},
+   {"name":"무거운 날","glyph":"hammer","gear":{"breaks":0.08},"text":"그로기 축적 +8%"}],
+  [{"name":"처형","glyph":"mark","gear":{"execute":0.15},"text":"보스 체력이 30% 아래일 때 피해 +15%"},
+   {"name":"연타","glyph":"triple","gear":{"tempo":0.03},"text":"콤보 20마다 피해 +3%, 최대 네 번"}],
+  [{"name":"급소","glyph":"focus","gear":{"critical":0.2},"text":"치명타 피해 +20%"},
+   {"name":"약점 파기","glyph":"smash","gear":{"crush":0.08},"text":"그로기·약점 노출 중 피해 +8%"}],
+  [{"name":"연무","glyph":"burst","gear":{"surge":0.2},"text":"무기 스킬을 쓴 뒤 5초간 피해 +20%"},
+   {"name":"무아지경","glyph":"sun","gear":{"streak":0.03},"text":"완벽 회피·패링마다 피해 +3%, 최대 다섯 번. 맞으면 사라진다"}]
+ ],
+ "helm":[
+  [{"name":"맑은 정신","glyph":"drop","gear":{"cooldown":0.04},"text":"스킬 대기 -4%"},
+   {"name":"두꺼운 투구","glyph":"helm","gear":{"defense":0.04},"text":"방어력 +4%"}],
+  [{"name":"주문 각인","glyph":"burst","gear":{"arcane":0.08},"text":"무기 스킬과 속성 스킬 피해 +8%"},
+   {"name":"빠른 판단","glyph":"haste","gear":{"rush":30},"text":"완벽 회피·패링마다 스킬 대기 0.5초 감소"}],
+  [{"name":"집중","glyph":"crescent","gear":{"moon":0.06},"text":"완벽 회피·패링 후 3초간 공격 +6%"},
+   {"name":"반격 본능","glyph":"counter","gear":{"counter":0.12},"text":"패링 후 첫 공격 피해 +12%"}],
+  [{"name":"별빛","glyph":"storm","gear":{"meteor":25},"text":"콤보 15번째 적중마다 별똥별 (피해 25)"},
+   {"name":"냉정","glyph":"frost","gear":{"chill":48},"text":"완벽 회피·패링 시 보스가 0.8초 느려진다 (6초마다)"}]
+ ],
+ "armor":[
+  [{"name":"질긴 가죽","glyph":"heart","gear":{"health":5},"text":"최대 체력 +5"},
+   {"name":"단단한 판","glyph":"armor","gear":{"defense":0.05},"text":"방어력 +5%"}],
+  [{"name":"방패막","glyph":"shield","gear":{"aegis":1},"text":"20초마다 한 번, 받는 피해가 절반"},
+   {"name":"배수진","glyph":"lock","gear":{"grit":0.15},"text":"체력이 40% 아래일 때 받는 피해 -15%"}],
+  [{"name":"숨 고르기","glyph":"drop","gear":{"breather":4},"text":"보스가 주저앉을 때 체력 4 회복"},
+   {"name":"가시","glyph":"fang","gear":{"thorns":50},"text":"맞는 순간 보스에게 피해 50을 되돌린다"}],
+  [{"name":"불굴","glyph":"flame","gear":{"phoenix":0.15},"text":"쓰러지면 한 번, 체력 15%로 일어선다"},
+   {"name":"강골","glyph":"fist","gear":{"health":8,"defense":0.05},"text":"최대 체력 +8, 방어력 +5%"}]
+ ],
+ "charm":[
+  [{"name":"가벼운 발","glyph":"dash","gear":{"speed":0.04},"text":"이동 속도 +4%"},
+   {"name":"힘줄","glyph":"sword","gear":{"might":0.02},"text":"공격력 +2%"}],
+  [{"name":"축배","glyph":"venom","gear":{"feast":0.15},"text":"물약을 마신 뒤 10초간 피해 +15%"},
+   {"name":"알뜰함","glyph":"heart","gear":{"salve":0.12},"text":"물약 회복량 +12%"}],
+  [{"name":"흡수","glyph":"drop","gear":{"leech":2},"text":"피해를 800 줄 때마다 체력 2 회복"},
+   {"name":"하늘 걸음","glyph":"gale","gear":{"air":0.08,"double":0.1},"text":"공중 공격 피해 +8%, 이중점프 후 첫 공격 +10%"}],
+  [{"name":"쌍둥이 그림자","glyph":"dual","gear":{"twin":0.25},"text":"5번째 적중마다 그림자가 같은 공격을 25%로 반복"},
+   {"name":"완벽주의","glyph":"sun","gear":{"crown":0.1},"text":"10초 동안 맞지 않으면 피해 +10%"}]
+ ]
+}

@@ -12,7 +12,9 @@ var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"c
 	"crit":0.0,"counter":0.0,"double":0.0,"air":0.0,"vow":0.0,"guard":0.0,"heal":0,"ember":0,"lantern":0,
 	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0,"echo":0,"moon":0.0,"spike":0,"thread":0,
 	"chill":0,"shatter":0.0,"leech":0,"meteor":0,"arcane":0.0,"twin":0.0,"critical":0.0,
-	"phoenix":0.0,"thorns":0,"flask":0,"salve":0.0,"candle":0.0,"crown":0.0}
+	"phoenix":0.0,"thorns":0,"flask":0,"salve":0.0,"candle":0.0,"crown":0.0,
+	"execute":0.0,"tempo":0.0,"surge":0.0,"streak":0.0,"aegis":0,"grit":0.0,"breather":0,"rush":0,"feast":0.0,"research":0.0}
+const LORE = preload("res://data/hunter.json").data.lore
 const SKILLS = ["flash","quake","flurry"]
 var riposte_until := 0
 var leap_until := 0
@@ -31,6 +33,12 @@ var drawn := 0.0
 var landed_hits := 0
 var reborn := false
 var last_hit := 0
+# After a skill, after a potion, perfect answers in a row, the next free guard, and whether the boss sat down already.
+var surge_until := 0
+var feast_until := 0
+var flawless := 0
+var aegis_at := 0
+var seated := false
 var weapon
 var p := Vector2(cfg.spawn, cfg.floor)
 var b: Vector2:
@@ -179,7 +187,7 @@ func strike(amount, buildup):
 	if build:
 		amount *= cast.factor(self)
 	var heavy = buildup >= 4 and weapon.hit_kind not in OWN
-	amount *= gear.attack * weapon.config.get("might", 1) * (1 + conditional())
+	amount *= (1 + gear.research*LORE.damage) * gear.attack * weapon.config.get("might", 1) * (1 + conditional())
 	if time < boss.slow_until:
 		amount *= 1 + gear.shatter
 	if gear.crit and randf() < gear.crit:
@@ -246,7 +254,7 @@ func strike(amount, buildup):
 		weapon.hit_kind = kind
 		events.append("thread")
 
-# Situational damage bonuses, together never above +60%. Shots of one's own do not use them up.
+# Situational damage bonuses, together never above +80%. Shots of one's own do not use them up.
 func conditional():
 	if weapon.hit_kind in OWN:
 		return 0.0
@@ -265,11 +273,21 @@ func conditional():
 		bonus += gear.candle
 	if time - last_hit >= 600:
 		bonus += gear.crown
-	return minf(bonus, 0.6)
+	if boss.hp < boss.cfg.hp*0.3:
+		bonus += gear.execute
+	if time < surge_until:
+		bonus += gear.surge
+	if time < feast_until:
+		bonus += gear.feast
+	bonus += gear.streak*flawless + gear.tempo*mini(4, combo/20)
+	return minf(bonus, 0.8)
 
 # A perfect dodge or parry leaves a moonlit double that cuts a moment later.
 func shine():
 	moon_until = time + 180
+	flawless = mini(5, flawless+1)
+	if gear.rush and weapon.ready_at > time:
+		weapon.ready_at = maxi(time, weapon.ready_at - int(gear.rush))
 	if gear.chill and time >= chill_at:
 		chill_at = time + 360
 		boss.slow_until = maxi(boss.slow_until, time + int(gear.chill))
@@ -347,6 +365,13 @@ func receive(data):
 	if ward:
 		damage *= 0.5
 		ward = false
+	damage *= 1 - gear.research*LORE.guard
+	if hp < max_hp*0.4:
+		damage *= 1 - gear.grit
+	if gear.aegis and time >= aegis_at:
+		damage *= 0.5
+		aegis_at = time + int(1200/gear.aegis)
+		events.append("aegis")
 	if time < plate_until:
 		damage *= 1 - gear.plate
 		plate_until = 0
@@ -355,6 +380,7 @@ func receive(data):
 	hits += 1
 	last_hit = time
 	combo = 0
+	flawless = 0
 	last_hurt = damage
 	for key in boss.cfg.beats:
 		if boss.cfg.beats[key] == data:
@@ -469,6 +495,7 @@ func step(keys := {}):
 		miss(weapon.config.failure)
 	if drink_until and time >= drink_until:
 		hp = minf(max_hp, hp + cfg.heal * (1 + gear.salve))
+		if gear.feast: feast_until = time + 600
 		drink_until = 0
 	keys = buffer(keys)
 	var before = weapon.move
@@ -515,6 +542,14 @@ func step(keys := {}):
 	if gear.skill_lanterns and weapon.move != before and is_skill(weapon.move):
 		lanterns(gear.skill_lanterns, 10)
 	if build: cast.tick(self,keys)
+	if gear.surge and (weapon.ready_at > ready or weapon.move != before and is_skill(weapon.move)):
+		surge_until = time + 300
+	# Once each time the boss sits down.
+	var sits = boss.winded or boss.stun>0
+	if sits and not seated and gear.breather and hp>0:
+		hp = minf(max_hp, hp + gear.breather)
+		events.append("breather")
+	seated = sits
 	if boss.hp>0 and (time>=hush_until or time%5<2) and (time>=boss.slow_until or boss.warn or time%3):
 		boss.tick(self)
 	if hp<=0 and gear.phoenix and not reborn:

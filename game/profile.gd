@@ -6,6 +6,9 @@ const K = Build.K
 const E = Build.E
 static var G: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/growth.json"))
 const R = preload("res://data/relics.json").data
+const T = preload("res://data/temper.json").data
+const W = preload("res://data/words.json").data
+const H = preload("res://data/hunter.json").data
 static var path := ""
 static var data: Dictionary = fresh()
 
@@ -17,7 +20,7 @@ static func fresh():
 	for type in G.weapons:
 		mastery[type] = {"level":1,"xp":0,"ranks":[0,0,0,0,0,0,0,0],"active":-1}
 	return {"version":2,"veteran":false,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{},"mastery":mastery,"elements":{},"worn":["",""],"new":[],
-		"tower":{"best":0},"relics":{},"charmed":[],"tally":{},"claimed":[],"contracts":[]}
+		"tower":{"best":0},"relics":{},"charmed":[],"tally":{},"claimed":[],"contracts":[],"hunter":{"level":1,"xp":0,"ranks":[0,0,0,0]}}
 
 # --- Items. A weapon is "katana" or "katana_garon", armour is "garon_helm".
 static func info(id):
@@ -135,8 +138,8 @@ static func suited(kit,items=data.items):
 				if mine.runes.size()+gift.size()<sockets(mine.level) and not mine.runes.any(func(x): return x.left(-1)==rune.left(-1)): gift.append(rune)
 		if out.has(id) and not gift: continue
 		if is_same(out,items): out = items.duplicate()
-		out[id] = {"level":mine.level,"runes":mine.runes+gift}
-		if gift: out[old] = {"level":out[old].level,"runes":out[old].runes.filter(func(x): return x not in gift)}
+		out[id] = mine.merged({"runes":mine.runes+gift},true)
+		if gift: out[old] = out[old].merged({"runes":out[old].runes.filter(func(x): return x not in gift)},true)
 	return out
 
 # --- Runes. "counter2" is the middle grade of the counter rune.
@@ -254,6 +257,7 @@ static func train(type,level,won,rank,share):
 		m.level += 1
 	if m.level>=K.mastery.max: m.xp = 0
 	out.to = m.level
+	out.hunter = hunt(level,won,share)
 	store()
 	return out
 
@@ -323,7 +327,7 @@ static func grown(level):
 static func ceiling(key,over):
 	return G.caps[key]+G.beyond.get(key,0.0)*over/((G.upgrade.max-G.upgrade.plain)*4.0)
 
-# Relics count only for the real kit, never for one made up to compare or to balance.
+# Relics and the hunter's paths count only for the real kit, never for one made up to compare or to balance.
 static func totals(equipped=data.equipped,items=data.items,relics=null):
 	var sum = {}
 	var add = func(key,value):
@@ -345,7 +349,13 @@ static func totals(equipped=data.equipped,items=data.items,relics=null):
 		for rune in items[id].runes:
 			var r = rune_info(rune)
 			add.call(r.key,r.value)
-	if relics==null: relics = data.charmed
+		for way in tempered(id,items[id])+words(items[id].runes):
+			for key in way.gear: add.call(key,way.gear[key])
+	if relics==null:
+		relics = data.charmed
+		for i in H.paths.size():
+			for k in int(data.hunter.ranks[i]):
+				for key in H.paths[i].steps[k].gear: add.call(key,H.paths[i].steps[k].gear[key])
 	for id in relics:
 		for key in R.kinds[id].gear: add.call(key,R.kinds[id].gear[key][int(data.relics.get(id,1))-1])
 	var sets = pieces(equipped)
@@ -357,8 +367,10 @@ static func totals(equipped=data.equipped,items=data.items,relics=null):
 	for key in sum:
 		if G.caps.has(key):
 			sum[key] = minf(sum[key],ceiling(key,over))
-	sum.attack = minf(ceiling("attack",over),weapon*(1+sum.get("power",0.0)))
+	# "might" comes on top of the ceiling, so it never goes to waste.
+	sum.attack = minf(ceiling("attack",over),weapon*(1+sum.get("power",0.0)))*(1+sum.get("might",0.0))
 	sum.erase("power")
+	sum.erase("might")
 	for key in ["defense","breaks","reflect","speed"]:
 		sum[key] = 1+sum.get(key,0.0)
 	sum.cooldown = 1-sum.get("cooldown",0.0)
@@ -449,6 +461,100 @@ static func charm(id):
 	store()
 	return true
 
+# --- Tempering: at +5, +10, +15 and +20 a piece takes one of two ways, free to change at any time.
+static func tempered(id,item):
+	var out = []
+	var picks = item.get("ways",[])
+	for i in picks.size():
+		if picks[i]>=0 and item.level>=T.levels[i]: out.append(T[info(id).slot][i][picks[i]])
+	return out
+
+static func way(id,i):
+	var picks = data.items[id].get("ways",[])
+	return int(picks[i]) if i<picks.size() else -1
+
+static func temper(id,i,pick):
+	if not owned(id) or data.items[id].level<T.levels[i] or pick not in [0,1]: return false
+	var picks = data.items[id].get("ways",[]).duplicate()
+	while picks.size()<=i: picks.append(-1)
+	picks[i] = pick
+	data.items[id].ways = picks
+	store()
+	return true
+
+# Worn pieces with a choice still open: [item, step].
+static func untempered():
+	var out = []
+	for id in data.equipped.values():
+		if id:
+			for i in T.levels.size():
+				if data.items[id].level>=T.levels[i] and way(id,i)<0: out.append([id,i])
+	return out
+
+# --- Rune words: certain runes together in one piece do something more.
+static func words(runes):
+	if runes.size()<2: return []
+	var kinds = runes.map(func(x): return x.left(-1))
+	return W.words.filter(func(w): return w.runes.all(func(x): return x in kinds))
+
+# --- Exchange: three of a kind from the fullest pouches, and some steel, for the one wanted.
+static func swap_cost(id):
+	var grade = int(G.materials[id].grade)
+	var left = 3
+	var cost = {"steel":grade*6}
+	var pool_ = G.bosses.map(func(b): return b+str(grade)).filter(func(x): return x!=id)
+	pool_.sort_custom(func(a,b): return amount(a)>amount(b))
+	# Taken evenly from the three fullest, or all from fewer when they run short.
+	for step in 3:
+		var best = ""
+		for x in pool_:
+			if amount(x)-cost.get(x,0)>(amount(best)-cost.get(best,0) if best else 0): best = x
+		if best:
+			cost[best] = cost.get(best,0)+1
+			left -= 1
+	if left: cost[pool_[0]] = cost.get(pool_[0],0)+left
+	return cost
+
+static func swap(id):
+	if not pay(swap_cost(id)): return false
+	give({id:1})
+	store()
+	return true
+
+# --- The hunter: grows with every fight, whatever the weapon, and walks four paths step by step.
+static func hunter_need(level): return int(H.base+H.slope*level)
+
+static func hunter_points(): return int(data.hunter.level)-1-data.hunter.ranks.reduce(func(a,b): return a+int(b),0)
+
+static func hunt(level,won,share):
+	var h = data.hunter
+	var from = h.level
+	if h.level<H.max: h.xp += roundi(H.win[level]*(1.0 if won else H.loss+H.share*share))
+	while h.level<H.max and h.xp>=hunter_need(h.level):
+		h.xp -= hunter_need(h.level)
+		h.level += 1
+	if h.level>=H.max: h.xp = 0
+	return int(h.level-from)
+
+static func walk(i):
+	if hunter_points()<1 or data.hunter.ranks[i]>=H.paths[i].steps.size(): return false
+	data.hunter.ranks[i] += 1
+	store()
+	return true
+
+static func forget():
+	data.hunter.ranks = [0,0,0,0]
+	store()
+
+# What fighting one boss again and again teaches: [step, points, points for the next step].
+static func lore(boss):
+	var sum = 0
+	for level in data.records.get(boss,{}): sum += int(data.records[boss][level].clears*H.lore.weight[level])
+	var step = H.lore.steps.filter(func(n): return sum>=n).size()
+	return [step,sum,int(H.lore.steps[mini(step,H.lore.steps.size()-1)])]
+
+static func lore_share(boss): return lore(boss)[0]*(1+totals().get("lore",0.0))
+
 # --- Conveniences.
 # The strongest kit from what is owned, for the weapon type in hand: climbs from the worn kit and from every full set.
 static func best_kit():
@@ -503,6 +609,13 @@ static func dress_up():
 			if not pick: break
 			data.items[id].runes.append(pick)
 			data.runes[pick] -= 1
+	# Open choices are made too; what the player chose stays.
+	for one in untempered():
+		var best = [-1.0,0]
+		for pick in 2:
+			temper(one[0],one[1],pick)
+			if strength(totals())>best[0]+0.01: best = [strength(totals()),pick]
+		temper(one[0],one[1],best[1])
 	store()
 	return power()-before
 
@@ -529,6 +642,8 @@ static func advice():
 	var ranks = data.mastery[type].ranks
 	if range(8).any(func(i): return ranks[i]<K.mastery.rank and Build.available(ranks,i) and points(type)>=K.mastery.cost[ranks[i]]):
 		return ["숙련 점수로 무기 기술 익히기","dojo"]
+	if hunter_points(): return ["사냥꾼의 길 나아가기","dojo"]
+	if unlocked("anvil") and untempered(): return ["장비 단련 고르기","anvil"]
 	if unlocked("anvil"):
 		for id in data.equipped.values():
 			if id and data.items[id].level<G.upgrade.max and affordable(upgrade_cost(id)): return ["착용 장비 강화하기","anvil"]
@@ -574,12 +689,21 @@ static func grade(boss,seconds,hits,skills,combo):
 			return rank[0]
 	return "C"
 
+static func bountiful(out):
+	var more = 1+totals().get("bounty",0.0)
+	for id in out:
+		if G.materials[id].grade<2: out[id] = roundi(out[id]*more)
+
 static func loot(boss,level,rank):
 	var scale = G.first if record(boss,level).is_empty() else 1
 	var cost = []
 	for i in G.loot[level].size():
 		cost.append(G.loot[level][i]*scale+(G.bonus[rank][i] if i<4 else 0))
-	return bill(cost,boss)
+	var out = bill(cost,boss)
+	# Research and the hunter's path add to the common finds.
+	bountiful(out)
+	if lore(boss)[0]>=H.lore.extra: out[boss+"1"] = out.get(boss+"1",0)+1
+	return out
 
 const PLACES = {"anvil":"강화 모루","rack":"장비 거치대","mage":"떠돌이 마법사","board":"의뢰 게시판","tower":"심연의 탑"}
 
@@ -666,6 +790,9 @@ static func checked(raw):
 			var worn = raw.items[id].get("runes")
 			if worn is Array:
 				out.items[id].runes = worn.filter(func(x): return x in runes).slice(0,G.upgrade.slots.size())
+			var ways = raw.items[id].get("ways")
+			if ways is Array and ways:
+				out.items[id].ways = ways.slice(0,T.levels.size()).map(func(x): return int(x) if (x is float or x is int) and int(x) in [0,1] else -1)
 	if raw.get("new") is Array:
 		out.new = raw.new.filter(func(x): return x is String and out.items.has(x))
 	for slot in out.equipped:
@@ -693,6 +820,21 @@ static func checked(raw):
 		for one in raw.contracts.slice(0,3):
 			if one is Dictionary and one.get("boss") in G.bosses and one.get("level") in G.levels and one.get("kind") is String and kinds.has(one.kind) and (one.kind!="weapon" or one.get("arm") is String and G.weapons.has(one.arm)):
 				out.contracts.append({"boss":one.boss,"level":one.level,"kind":one.kind,"count":whole(one.get("count")),"arm":one.get("arm","") if one.get("arm") is String else ""})
+	if raw.get("hunter") is Dictionary:
+		var h = raw.hunter
+		out.hunter.level = clampi(whole(h.get("level")),1,int(H.max))
+		out.hunter.xp = mini(whole(h.get("xp")),hunter_need(out.hunter.level)-1)
+		if h.get("ranks") is Array and h.ranks.size()==4:
+			var ranks = range(4).map(func(i): return mini(whole(h.ranks[i]),H.paths[i].steps.size()))
+			if ranks.reduce(func(a,b): return a+b,0)<out.hunter.level: out.hunter.ranks = ranks
+	else:
+		# Older saves are paid for the wins already behind them.
+		for boss in out.records:
+			for level in out.records[boss]: out.hunter.xp += int(H.win[level]*out.records[boss][level].clears)
+		while out.hunter.level<H.max and out.hunter.xp>=hunter_need(out.hunter.level):
+			out.hunter.xp -= hunter_need(out.hunter.level)
+			out.hunter.level += 1
+		if out.hunter.level>=H.max: out.hunter.xp = 0
 	# Who beat Orgon before the desert and the theatre existed had Serin open: all doors stay open.
 	out.veteran = raw.get("veteran") is bool and raw.veteran or whole(raw.get("version"))<2 and not out.records.get("orgon",{}).is_empty()
 	for type in part.call("mastery"):

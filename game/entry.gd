@@ -82,6 +82,7 @@ func concluded():
 	if not won:
 		lesson = P.train(type,L.level_id(),false,"C",1-f.boss.hp/f.boss.cfg.hp)
 		return
+	var studied = P.lore(L.boss_id())[0]
 	if L.climb: prize = Tower.win(L.climb,elapsed/60.0,f.hits,f.parries+f.dodges,f.best_combo)
 	else: prize = P.win(L.boss_id(),L.level_id(),elapsed/60.0,f.hits,f.parries+f.dodges,f.best_combo,f.boss.awards.size())
 	var more_ = Board.settle({"boss":L.boss_id(),"level":L.level_id(),"arm":type,"hits":f.hits,"seconds":elapsed/60.0,"potions":int(f.cfg.potions)+int(f.gear.flask)-f.potions,"awards":f.boss.awards.size(),"parries":f.parries,"dodges":f.dodges})
@@ -89,6 +90,8 @@ func concluded():
 	for id in more_.loot: prize.loot[id] = prize.loot.get(id,0)+more_.loot[id]
 	if Board.ready(): prize.news.append("의뢰 보상 %d개 도착" % Board.ready().size())
 	lesson = P.train(type,L.level_id(),true,prize.grade,1.0)
+	if lesson.hunter: prize.news.push_front("사냥꾼 레벨 %d, 새 점수" % P.data.hunter.level)
+	if P.lore(L.boss_id())[0]>studied: prize.news.push_front("보스 연구 %d단계" % P.lore(L.boss_id())[0])
 	for id in prize.loot:
 		for i in mini(6,prize.loot[id]):
 			drops.append({"id":id,"vx":randf_range(-2.1,2.1),"vy":randf_range(-5.2,-2.6),"wait":drops.size()%9*2})

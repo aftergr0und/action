@@ -162,7 +162,7 @@ func combat():
 	f.grounded = false
 	f.leap_until = 99
 	f.riposte_until = 99
-	check(is_equal_approx(wound(f),16.0),"situational bonuses stop at +60%")
+	check(is_equal_approx(wound(f),18.0),"situational bonuses stop at +80%")
 
 	f = duel({"storm":18})
 	f.grounded = false

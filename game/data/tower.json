@@ -1,6 +1,6 @@
 {
  "open":"orgon",
- "from":170,"step":15.5,"deeper":14,"pair":0.62,"rest":0.35,
+ "from":170,"step":18.3,"deeper":14,"pair":0.62,"rest":0.35,
  "levels":[[5,"normal"],[12,"hard"],[20,"night"],[9999,"abyss"]],
  "floors":[
   {"boss":["garon"],"curses":[]},
@@ -25,7 +25,7 @@
   {"boss":["serin","astra"],"curses":["glass"]},
   {"boss":["shade"],"ease":1.17,"curses":[]},
   {"boss":["karsha"],"ease":0.86,"curses":["embers","venom"]},
-  {"boss":["orgon"],"curses":["plate","bolt"]},
+  {"boss":["orgon"],"ease":0.94,"curses":["plate","bolt"]},
   {"boss":["marionetta"],"ease":1.2,"curses":["haste","hunter"]},
   {"boss":["volkar"],"curses":["rage","embers"]},
   {"boss":["iella"],"ease":0.84,"curses":["bolt","glass","haste"]},

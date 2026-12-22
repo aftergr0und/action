@@ -57,6 +57,7 @@ static func loot(n):
 	var first = n>best()
 	var cost = P.G.loot[data.level]
 	var out = P.bill(cost.map(func(x): return ceili(x*(1.5 if first else 0.6)*(1.4 if data.bosses.size()>1 else 1.0))),data.bosses[-1])
+	P.bountiful(out)
 	out.seal = (2+n/5+(5 if n%10==0 else 0)) if first else 1
 	return out
 

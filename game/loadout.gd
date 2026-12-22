@@ -194,6 +194,7 @@ const Profile = preload("res://profile.gd")
 # Read the saved equipment into the next fight.
 static func suit_up(f):
 	f.outfit(Profile.totals())
+	f.gear.research = Profile.lore_share(boss_id())
 	build().apply(f)
 
 # The saved tree of this weapon and the worn elements.

@@ -33,6 +33,10 @@ static func progress(quest):
 		"elements": return d.elements.size()
 		"tower": return int(d.tower.best)
 		"relics": return d.relics.size()
+		"hunter": return int(d.hunter.level)
+		"tempered": return d.equipped.values().reduce(func(sum,id): return sum+(P.tempered(id,d.items[id]).size() if id else 0),0)
+		"words": return d.equipped.values().reduce(func(sum,id): return sum+(P.words(d.items[id].runes).size() if id else 0),0)
+		"lore": return P.G.bosses.map(func(x): return P.lore(x)[0]).max()
 		"power": return P.power()
 	return 0
 

@@ -369,7 +369,8 @@ func mage(at,t):
 # Something waits to be spent here.
 func waiting(kind):
 	match kind:
-		"dojo": return P.points(P.G.weapons.keys()[L.slot])>0 and P.data.mastery[P.G.weapons.keys()[L.slot]].ranks.any(func(x): return x<1)
+		"dojo": return P.hunter_points()>0 or P.points(P.G.weapons.keys()[L.slot])>0 and P.data.mastery[P.G.weapons.keys()[L.slot]].ranks.any(func(x): return x<1)
+		"anvil": return P.unlocked("anvil") and not P.untempered().is_empty()
 		"mage": return P.unlocked("mage") and P.grantable()
 		"board": return P.unlocked("board") and not Board.ready().is_empty()
 	return false

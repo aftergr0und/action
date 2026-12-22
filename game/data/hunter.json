@@ -1,0 +1,39 @@
+{
+ "max":17,
+ "base":34,
+ "slope":19,
+ "win":{"easy":10,"normal":16,"hard":24,"night":34,"abyss":46},
+ "loss":0.2,
+ "share":0.5,
+ "lore":{"steps":[3,8,16,28,45],"weight":{"easy":1,"normal":2,"hard":3,"night":4,"abyss":5},"damage":0.03,"guard":0.02,"extra":3},
+ "paths":[
+  {"id":"fury","name":"투지","glyph":"sword","color":"ff8a6a","text":"공격을 몰아치는 길","steps":[
+   {"gear":{"might":0.02},"text":"공격력 +2%"},
+   {"gear":{"crit":0.03},"text":"치명타 확률 +3%"},
+   {"gear":{"execute":0.1},"text":"보스 체력이 30% 아래일 때 피해 +10%"},
+   {"gear":{"tempo":0.015},"text":"콤보 20마다 피해 +1.5%"},
+   {"gear":{"critical":0.15},"text":"치명타 피해 +15%"},
+   {"gear":{"surge":0.2,"crush":0.04},"text":"스킬 뒤 5초간 +20%, 약점 피해 +4%"}]},
+  {"id":"stand","name":"불굴","glyph":"shield","color":"9fc8ff","text":"오래 버티는 길","steps":[
+   {"gear":{"health":5},"text":"최대 체력 +5"},
+   {"gear":{"defense":0.04},"text":"방어력 +4%"},
+   {"gear":{"breather":4},"text":"보스가 주저앉을 때 체력 4 회복"},
+   {"gear":{"grit":0.12},"text":"체력이 40% 아래일 때 받는 피해 -12%"},
+   {"gear":{"salve":0.15},"text":"물약 회복량 +15%"},
+   {"gear":{"aegis":1,"defense":0.04},"text":"20초마다 피해 절반 한 번, 방어력 +4%"}]},
+  {"id":"finesse","name":"기교","glyph":"counter","color":"c9a6ff","text":"완벽 회피와 패링의 길","steps":[
+   {"gear":{"cooldown":0.03},"text":"스킬 대기 -3%"},
+   {"gear":{"streak":0.01},"text":"완벽 회피·패링마다 피해 +1%"},
+   {"gear":{"rush":30},"text":"완벽 회피·패링마다 스킬 대기 0.5초 감소"},
+   {"gear":{"counter":0.1},"text":"패링 후 첫 공격 피해 +10%"},
+   {"gear":{"moon":0.06},"text":"완벽 회피·패링 후 3초간 공격 +6%"},
+   {"gear":{"streak":0.03},"text":"완벽 회피·패링마다 피해 +3% 추가"}]},
+  {"id":"hunt","name":"사냥","glyph":"focus","color":"8fd68a","text":"준비와 전리품의 길","steps":[
+   {"gear":{"speed":0.03},"text":"이동 속도 +3%"},
+   {"gear":{"bounty":0.1},"text":"강철과 일반 재료 +10%"},
+   {"gear":{"feast":0.12},"text":"물약을 마신 뒤 10초간 피해 +12%"},
+   {"gear":{"lore":0.5},"text":"보스 연구 효과 +50%"},
+   {"gear":{"bounty":0.15},"text":"강철과 일반 재료 +15% 추가"},
+   {"gear":{"flask":1},"text":"물약을 1개 더 들고 간다"}]}
+ ]
+}
