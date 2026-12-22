@@ -14,6 +14,8 @@ const DIM = Color("a3a6bd")
 const SKY = Color("8fc1d8")
 const CARD = Rect2(208,37,260,184)
 const ROWS = 8
+# Settings turned with left and right; the keys come after them.
+const KNOBS = ["sound","music","size","flash","shake"]
 # The dojo's weapons, by the short names that fit its chip.
 const ARMS = ["카타나","망치","쌍검","장궁","대검","사슬낫","너클","곤봉","건틀릿"]
 const DOORS = 7
@@ -186,7 +188,7 @@ func listed():
 			return worn+P.data.items.keys().filter(func(x): return not x in worn)
 		"dojo": return range(P.H.paths.size() if paths() else 3 if schools() else 8)
 		"mage": return P.E.kinds.keys() if tab<2 else goods()
-		"settings": return ["sound","music","size","flash"]+S.ACTIONS.map(func(x): return x[0])+["reset"]
+		"settings": return KNOBS+S.ACTIONS.map(func(x): return x[0])+["reset"]
 	return []
 
 # Straight to one page and one row: where the next thing to do is.
@@ -247,7 +249,7 @@ func press(act,value):
 		"tab": if value!=tab: side(value-tab)
 		"row":
 			if row!=value: move(value-row,rows().size())
-			elif kind=="settings" and value>3: return confirm()
+			elif kind=="settings" and value>=KNOBS.size(): return confirm()
 		"pick":
 			if row!=value: move(value-row,rows().size())
 			return confirm()
@@ -386,7 +388,7 @@ func move(step,count):
 
 func side(step):
 	if kind=="settings":
-		if row>3:
+		if row>=KNOBS.size():
 			return
 		match current():
 			"sound": S.sound = clampi(S.sound+step,0,10)
@@ -395,6 +397,7 @@ func side(step):
 				S.size = posmod(S.size+step,4)
 				S.apply_window()
 			"flash": S.flash = posmod(S.flash+step,3)
+			"shake": S.shake = posmod(S.shake+step,3)
 		S.store()
 		c.volumes()
 		c.sound_requested.emit("menu_ok")
@@ -580,7 +583,7 @@ func confirm():
 				S.apply_keys()
 				S.store()
 				say("기본 키로 되돌렸습니다")
-			elif row>3:
+			elif row>=KNOBS.size():
 				capture = id
 				note = ""
 	return ""
@@ -801,7 +804,7 @@ func name_row(id):
 		for action in S.ACTIONS:
 			if action[0]==id:
 				return action[1]
-		return {"sound":"효과음","music":"음악","size":"창 크기","flash":"화면 번쩍임","reset":"기본 키로 되돌리기"}[id]
+		return {"sound":"효과음","music":"음악","size":"창 크기","flash":"화면 번쩍임","shake":"화면 흔들림","reset":"기본 키로 되돌리기"}[id]
 	return P.info(id).name
 
 # What stands at the right end of a row, its colour, and whether a "can do" dot is shown.
@@ -844,9 +847,9 @@ func tag(id):
 		"settings":
 			if id=="reset":
 				return ["",DIM,false]
-			if not id in ["sound","music","size","flash"]:
+			if not id in KNOBS:
 				return ["새 키를 누르세요" if capture==id else S.name_of(id),GOLD if capture==id else PALE,false]
-			return [{"sound":str(S.sound),"music":str(S.music),"size":S.SIZES[S.size],"flash":S.FLASHES[S.flash]}[id],PALE,false]
+			return [{"sound":str(S.sound),"music":str(S.music),"size":S.SIZES[S.size],"flash":S.FLASHES[S.flash],"shake":S.FLASHES[S.shake]}[id],PALE,false]
 	return ["",DIM,false]
 
 # Words on the main button, and whether pressing it will work.
@@ -1392,7 +1395,8 @@ func school_page(o):
 		for k in said.size(): text(168,rect.position.y+(21 if said.size()==1 else 14+k*14),said[k].strip_edges(),PALE)
 	var one = P.School.D[arm()][row]
 	box(o,Rect2(14,143,454,80),Color("252338"),Color("413e5a"))
-	var y = 155
+	# Six lines fill the box to its edges; fewer get some air.
+	var y = 155 if one.steps.reduce(func(n,x): return n+lines(x.text,378).size(),0)>5 else 160
 	for i in one.steps.size():
 		var had = level>=P.School.D.steps[i]
 		right(72,y,"숙련 %d" % P.School.D.steps[i],Color(one.color) if had else DIM)
@@ -1618,7 +1622,7 @@ func settings(o):
 		text(70,rect.position.y+13,name_row(all[i]),PALE)
 		var mark = tag(all[i])
 		middle(350,rect.position.y+13,mark[0],mark[1])
-		if i<4:
+		if i<KNOBS.size():
 			for s in 2:
 				var arrow = Rect2([288,396][s],rect.position.y,16,15)
 				text(arrow.position.x+5,rect.position.y+13,["<",">"][s],GOLD if hot(arrow,["less","more"][s],i) else PALE)

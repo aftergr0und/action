@@ -524,6 +524,13 @@ func journey():
 	press(KEY_D)
 	press(KEY_D)
 	check(S.flash==0,"flash setting wraps")
+	press(KEY_S)
+	press(KEY_D)
+	check(current_scene.menu.current()=="shake" and S.shake==1,"softer screen shake")
+	S.shake = 0
+	S.restore()
+	check(S.shake==1,"and it is remembered")
+	S.shake = 0
 	press(KEY_ESCAPE)
 	check(current_scene.menu.kind=="title","back to title")
 	DirAccess.remove_absolute(P.path)
