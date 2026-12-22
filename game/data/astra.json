@@ -1,10 +1,10 @@
 {
  "gimmick":{"hint":"별자리의 금빛 별을 베면 선이 끊긴다 · 노란 혜성은 되받아친다","share":0.4,"comet":0.25,"pull":0.95,"near":[58,96]},
- "name":"별을 세는 자 아스트라","hp":8300,"spawn":345,"width":34,"height":62,"near":46,
+ "name":"별을 세는 자 아스트라","hp":7400,"spawn":345,"width":34,"height":62,"near":46,
  "speed":155,"engage":70,"min_gap":30,"keep":112,"salute":90,"phase":0.7,
  "tire":0.35,"awaken":{"at":0.15,"bouts":2,"damage":1.45},"roar":72,"anchors":[[108,94],[240,80],[372,94]],"limit":135,"growth":0.25,
- "cap":2,"stun":185,"vulnerable":1.3,"stun_word":"별이 졌다!","easy":{"damage":0.86},"hard":{"warning":0.92,"gap":0.88,"damage":0.92},
- "normal":{"warning":1,"damage":0.68,"gap":1},
+ "cap":2,"stun":185,"vulnerable":1.3,"stun_word":"별이 졌다!","easy":{"damage":0.86},"deep":{"night":[0.94,0.87],"abyss":[0.88,0.76]},"hard":{"warning":0.92,"gap":0.88,"damage":0.8},
+ "normal":{"warning":1,"damage":0.55,"gap":1},
  "patterns":[
   {"name":"천구의 지팡이","phase":1,"weight":5,"gap":48,"favor":{"near":1.5},"beats":["staff","staff2"],"variants":[["staff","twirl"],["staff","staff2","ray"]]},
   {"name":"별자리 그리기","phase":1,"weight":5,"gap":54,"favor":{"mid":1.3},"beats":["chart"],"variants":[["chart","staff"]]},

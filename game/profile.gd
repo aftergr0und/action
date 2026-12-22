@@ -49,7 +49,10 @@ static func owned(id):
 	return data.items.has(id)
 
 static func slots(id):
-	return G.upgrade.slots.filter(func(n): return data.items[id].level>=n).size()
+	return sockets(data.items[id].level)
+
+static func sockets(level):
+	return G.upgrade.slots.filter(func(n): return level>=n).size()
 
 # --- Materials. Costs are [steel, common, rare, core] of one boss, then nightmare crystals and eyes of the abyss.
 static func amount(id):
@@ -80,10 +83,18 @@ static func craft_cost(id):
 	var item = info(id)
 	return bill(G.craft["weapon" if item.slot=="weapon" else "part"],item.boss)
 
+# A new piece starts four levels below the best one owned for the same place, so trying new gear costs no regrind.
+static func begun(id):
+	var slot = info(id).slot
+	var top = 0
+	for other in data.items:
+		if info(other).slot==slot: top = maxi(top,int(data.items[other].level))
+	return clampi(top-4,0,12)
+
 static func craft(id):
 	if owned(id) or not pay(craft_cost(id)):
 		return false
-	data.items[id] = {"level":0,"runes":[]}
+	data.items[id] = {"level":begun(id),"runes":[]}
 	data.new.append(id)
 	store()
 	return true
@@ -103,9 +114,30 @@ static func equip(id):
 	if not owned(id):
 		return false
 	var slot = info(id).slot
-	data.equipped[slot] = "" if data.equipped[slot]==id and slot!="weapon" else id
+	var kit = data.equipped.duplicate()
+	kit[slot] = "" if data.equipped[slot]==id and slot!="weapon" else id
+	data.items = suited(kit)
+	data.equipped = kit
 	store()
 	return true
+
+# What is owned once this kit is worn: runes of a piece taken off move into the free sockets of the one put on.
+static func suited(kit,items=data.items):
+	var out = items
+	for slot in kit:
+		var id = kit[slot]
+		var old = data.equipped[slot]
+		if not id or id==old: continue
+		var mine = out[id] if out.has(id) else {"level":begun(id),"runes":[]}
+		var gift = []
+		if old:
+			for rune in out[old].runes:
+				if mine.runes.size()+gift.size()<sockets(mine.level) and not mine.runes.any(func(x): return x.left(-1)==rune.left(-1)): gift.append(rune)
+		if out.has(id) and not gift: continue
+		if is_same(out,items): out = items.duplicate()
+		out[id] = {"level":mine.level,"runes":mine.runes+gift}
+		if gift: out[old] = {"level":out[old].level,"runes":out[old].runes.filter(func(x): return x not in gift)}
+	return out
 
 # --- Runes. "counter2" is the middle grade of the counter rune.
 static func rune_info(id):
@@ -313,7 +345,7 @@ static func totals(equipped=data.equipped,items=data.items,relics=null):
 		for rune in items[id].runes:
 			var r = rune_info(rune)
 			add.call(r.key,r.value)
-	if relics==null: relics = data.charmed if is_same(items,data.items) else []
+	if relics==null: relics = data.charmed
 	for id in relics:
 		for key in R.kinds[id].gear: add.call(key,R.kinds[id].gear[key][int(data.relics.get(id,1))-1])
 	var sets = pieces(equipped)
@@ -352,17 +384,14 @@ static func item_power(id):
 	var worn = {"weapon":"katana","helm":"","armor":"","charm":""}
 	worn[slot] = id
 	var items = {"katana":{"level":0,"runes":[]}}
-	items[id] = data.items.get(id,{"level":0,"runes":[]})
-	return power(totals(worn,items))-(0 if slot=="weapon" else 100)
+	items[id] = data.items[id] if owned(id) else {"level":begun(id),"runes":[]}
+	return power(totals(worn,items,[]))-(0 if slot=="weapon" else 100)
 
 # The total with this piece worn instead of what is in its place.
 static func power_with(id,items=data.items):
 	var worn = data.equipped.duplicate()
 	worn[info(id).slot] = id
-	if not items.has(id):
-		items = items.duplicate()
-		items[id] = {"level":0,"runes":[]}
-	return power(totals(worn,items))
+	return power(totals(worn,suited(worn,items)))
 
 static func goal(boss,level):
 	return roundi(power(recommended(level))*G.climb[boss])
@@ -371,7 +400,7 @@ static func goal(boss,level):
 static func next_goal():
 	for level in G.levels.slice(1):
 		for boss in G.bosses:
-			if record(boss,level).is_empty(): return [boss,level]
+			if open(boss,level) and record(boss,level).is_empty(): return [boss,level]
 	return []
 
 # The kit each difficulty is balanced around.
@@ -388,7 +417,7 @@ static func recommended(level,type="katana"):
 		# Runes are dealt out one round at a time.
 		items[id] = {"level":int(kit.level),"runes":range(order,kit.runes.size(),worn.size()).map(func(i): return kit.runes[i])}
 		order += 1
-	return totals(equipped,items)
+	return totals(equipped,items,[])
 
 # --- Relics of the tower: owned once found, raised with seals, a few worn at a time.
 static func relic_slots():
@@ -433,9 +462,9 @@ static func best_kit():
 			for part in G.parts: kit[part] = kind+"_"+part
 			starts.append(kit)
 	var top = starts[0]
-	var most = strength(totals(top))
+	var most = strength(totals(top,suited(top)))
 	for kit in starts:
-		var now = strength(totals(kit))
+		var now = strength(totals(kit,suited(kit)))
 		var better = true
 		while better:
 			better = false
@@ -443,7 +472,7 @@ static func best_kit():
 				for id in mine[slot]:
 					var other = kit.duplicate()
 					other[slot] = id
-					var then = strength(totals(other))
+					var then = strength(totals(other,suited(other)))
 					if then>now+0.01:
 						kit = other
 						now = then
@@ -456,7 +485,9 @@ static func best_kit():
 # Wears it and fills empty sockets from the bag. Returns the power gained.
 static func dress_up():
 	var before = power()
-	data.equipped = best_kit()
+	var kit = best_kit()
+	data.items = suited(kit)
+	data.equipped = kit
 	for id in data.equipped.values():
 		while id and data.items[id].runes.size()<slots(id):
 			var now = strength(totals())
@@ -491,7 +522,8 @@ static func advice():
 	var B = load("res://board.gd")
 	if unlocked("board") and B.ready(): return ["의뢰 보상 %d개 받기" % B.ready().size(),"board"]
 	if unlocked("rack"):
-		var gain = roundi(strength(totals(best_kit())))-power()
+		var kit = best_kit()
+		var gain = roundi(strength(totals(kit,suited(kit))))-power()
 		if gain>=3: return ["더 강한 장비 착용하기 (전투력 +%d)" % gain,"rack"]
 	var type = info(data.equipped.weapon).type
 	var ranks = data.mastery[type].ranks
@@ -521,9 +553,11 @@ static func record(boss,level):
 
 static func open(boss,level="easy"):
 	var place = G.bosses.find(boss)
-	if place>G.bosses.find("orgon") and data.veteran: pass
-	elif place>0 and data.records.get(G.bosses[place-1],{}).is_empty():
-		return false
+	if place>G.bosses.find("orgon") and place<=G.bosses.find("serin") and data.veteran: pass
+	elif place>0:
+		# Most doors ask for any win over the boss before, the ones beyond Serin for a harder one.
+		var least = G.levels.find(G.gate.get(boss,"easy"))
+		if not data.records.get(G.bosses[place-1],{}).keys().any(func(l): return G.levels.find(l)>=least): return false
 	# Easy and normal are open together; every step past them asks for the one before.
 	var step = G.levels.find(level)
 	return step<2 or not record(boss,G.levels[step-1]).is_empty()

@@ -7,6 +7,7 @@
  "ledges":[[54,142,176],[338,426,176],[190,290,132]],
  "easy":{"damage":0.85},
  "normal":{"warning":1,"damage":0.802,"gap":1},
+ "deep":{"night":[1.03,1.05],"abyss":[1,0.95]},
  "hard":{"warning":0.9,"gap":0.87,"damage":0.996},
  "patterns":[
   {"name":"나선 등불","phase":1,"weight":4,"gap":66,"beats":["spiral"],"variants":[["spiral_back"],["spiral","fan"]]},

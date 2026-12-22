@@ -5,6 +5,7 @@
  "anchors":[[108,94],[240,80],[372,94]],
  "limit":130,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,"stun_word":"무너짐!",
  "easy":{"damage":0.85},
+ "deep":{"night":[0.9,0.84],"abyss":[0.75,0.68]},
  "hard":{"warning":0.9,"gap":0.86,"damage":0.898},
  "normal":{"warning":1,"damage":0.672,"gap":1},
  "patterns":[

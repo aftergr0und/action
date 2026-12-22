@@ -18,11 +18,13 @@ static func level(n):
 		if n<=step[0]: return step[1]
 
 static func floor_of(n):
-	var out = {"n":n,"level":level(n),"want":want(n)}
+	var out = {"n":n,"ease":1.0,"level":level(n),"want":want(n)}
 	if n<=D.floors.size():
 		var data = D.floors[n-1]
 		out.bosses = data.boss
 		out.curses = data.curses.duplicate()
+		# Some matches weigh more or less than their number says.
+		out.ease = data.get("ease",1.0)
 	else:
 		# Past the top the tower deals its own hands, the same ones every time.
 		var rng = RandomNumberGenerator.new()
@@ -42,7 +44,7 @@ static func enemy(n,which=0):
 	var place = P.G.bosses.find(data.bosses[which])
 	var g = L.BOSSES[place].new(data.level)
 	var ratio = data.want/float(P.goal(data.bosses[which],data.level))
-	g.temper(pow(ratio,0.62)*(D.pair if data.bosses.size()>1 else 1.0),pow(ratio,0.4),data.curses)
+	g.temper(data.ease*pow(ratio,0.62)*(D.pair if data.bosses.size()>1 else 1.0),data.ease*pow(ratio,0.4),data.curses)
 	return g
 
 static func relic(n):

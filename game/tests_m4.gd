@@ -203,7 +203,11 @@ func progress():
 	check(prize.grade=="S" and prize.first and prize.loot=={"steel":12,"garon1":8,"garon2":1},"first clear doubles, S adds a rare")
 	check(P.open("iella") and not P.open("garon","hard") and prize.news[0]=="이엘라 도전 가능" and "캠프: 강화 모루 등장" in prize.news,"unlocks Iella and the places of the camp")
 	for i in range(1,P.G.bosses.size()-1):
-		var opened = P.win(P.G.bosses[i],"easy",100.0,4,5,20)
+		var key = P.G.gate.get(P.G.bosses[i+1],"easy")
+		if key!="easy":
+			P.win(P.G.bosses[i],"easy",100.0,4,5,20)
+			check(not P.open(P.G.bosses[i+1]),"easy is not enough for the door after %d" % i)
+		var opened = P.win(P.G.bosses[i],key,100.0,4,5,20)
 		check(P.open(P.G.bosses[i+1]) and preload("res://loadout.gd").BOSS_NAMES[i+1].split(" ")[-1] in opened.news[0],"each first win opens the next boss %d" % i)
 	prize = P.win("garon","easy",100.0,4,3,20)
 	check(not prize.first and prize.loot.steel==6,"second clear pays once")

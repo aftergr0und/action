@@ -378,7 +378,7 @@ func confirm():
 				say("이미 가지고 있습니다",false)
 			elif P.craft(id):
 				row = maxi(0,rows().find(id))
-				say("제작 완료. 장비 거치대에서 장착하세요")
+				say("제작 완료. 장비 거치대에서 장착하세요" if not P.data.items[id].level else "+%d까지 강화된 채로 완성했습니다" % P.data.items[id].level)
 			else:
 				say("부족: "+", ".join(P.lacking(P.craft_cost(id))),false)
 		"altar":
@@ -865,6 +865,11 @@ func curse_lines(o,list,x,y,step,width):
 		if wide(said)<=width-20-wide(one.name): text(x+18+wide(one.name),y+i*step,said,DIM)
 
 # A row of rewards, wrapping at the right edge.
+func door_key(boss):
+	var before = L.BOSS_NAMES[P.G.bosses.find(boss)-1].split(" ")[-1]
+	if not P.G.gate.has(boss): return before+" 처치 시 열립니다"
+	return "%s %s 이상 처치 시 열립니다" % [before,L.LEVEL_NAMES[P.G.levels.find(P.G.gate[boss])]]
+
 func gains(o,loot,x,y,width,step=15):
 	var at = x
 	for id in loot:
@@ -968,10 +973,7 @@ func brief(id):
 func changes(id):
 	var worn = P.data.equipped.duplicate()
 	worn[P.info(id).slot] = id
-	var items = P.data.items.duplicate(true)
-	if not items.has(id):
-		items[id] = {"level":0,"runes":[]}
-	return [P.totals(),P.totals(worn,items)]
+	return [P.totals(),P.totals(worn,P.suited(worn))]
 
 func stat_lines(o,y,pair,most=7):
 	var shown = 0
@@ -1023,7 +1025,7 @@ func heading(o,id,name_,under,tone=DIM):
 
 func gear_detail(o,id):
 	var info = P.info(id)
-	var level = P.data.items[id].level if P.owned(id) else 0
+	var level = P.data.items[id].level if P.owned(id) else P.begun(id)
 	var old = P.data.equipped[info.slot]
 	var versus = "지금 착용 중" if old==id else ("착용 중인 "+P.info(old).name+"와 비교" if old else "지금은 빈 자리")
 	heading(o,id,info.name+("  +%d" % level if level else ""),versus,UP if old==id else DIM)
@@ -1374,7 +1376,7 @@ func door(o):
 	box(o,Rect2(264,155,204,66),Color("252338"),Color("413e5a"))
 	text(271,169,"전리품",DIM)
 	if not P.open(boss,level):
-		para(271,190,"앞 보스를 먼저 처치하세요" if not P.open(boss) else L.LEVEL_NAMES[row-1]+" 난이도를 먼저 처치하세요",170,DOWN)
+		para(271,190,door_key(boss) if not P.open(boss) else L.LEVEL_NAMES[row-1]+" 난이도를 먼저 처치하세요",170,DOWN)
 		return
 	if P.record(boss,level).is_empty(): right(461,169,"첫 처치 2배",GOLD)
 	var loot = P.loot(boss,level,"B")

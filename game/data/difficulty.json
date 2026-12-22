@@ -2,6 +2,6 @@
  "easy":{"name":"쉬움","hp":0.46,"damage":0.55,"warning":1.5,"gap":1.45,"phases":[],"least_warning":0.8,"bout":0.7,"open":1.25,"link":0.9,"trick":0,"hold":0},
  "normal":{"name":"보통","hp":1,"damage":1,"warning":1.08,"gap":1,"phases":[],"least_warning":0.5,"bout":1,"open":1,"link":0.4,"trick":0.6,"hold":0.2},
  "hard":{"name":"어려움","hp":1.46,"damage":1.45,"warning":1,"gap":0.9,"phases":[0.5],"least_warning":0.45,"bout":1.2,"open":0.85,"link":0.35,"trick":0.65,"hold":0.3},
- "night":{"name":"악몽","hp":1.95,"damage":1.95,"warning":0.97,"gap":0.86,"phases":[0.5],"least_warning":0.45,"bout":1.25,"open":0.85,"link":0.34,"trick":0.7,"hold":0.33},
- "abyss":{"name":"심연","hp":2.7,"damage":2.5,"warning":0.95,"gap":0.82,"phases":[0.5],"awaken":{"at":0.3,"bouts":2,"damage":1.05},"least_warning":0.45,"bout":1.25,"open":0.85,"link":0.32,"trick":0.75,"hold":0.36}
+ "night":{"name":"악몽","hp":1.6,"damage":1.3,"warning":0.97,"gap":0.86,"phases":[0.5],"least_warning":0.45,"bout":1.25,"open":0.85,"link":0.34,"trick":0.7,"hold":0.33},
+ "abyss":{"name":"심연","hp":2.1,"damage":1.55,"warning":0.95,"gap":0.82,"phases":[0.5],"awaken":{"at":0.3,"bouts":2,"damage":1.05},"least_warning":0.45,"bout":1.25,"open":0.85,"link":0.32,"trick":0.75,"hold":0.36}
 }

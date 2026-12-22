@@ -7,6 +7,7 @@
  "pillars":[104,240,376],"pillar_hp":3,"daze":180,"bare":2.0,"lock":40,"pit":44,"mire":0.45,"flow":0.42,"pull":1.05,
  "ledges":[],
  "easy":{"damage":0.9},
+ "deep":{"night":[1,1],"abyss":[0.92,0.88]},
  "hard":{"warning":0.92,"gap":0.88,"damage":0.969},
  "normal":{"warning":1,"damage":0.703,"gap":1},
  "patterns":[

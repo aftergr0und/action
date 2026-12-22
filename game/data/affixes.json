@@ -4,7 +4,7 @@
   "bolt":{"name":"낙뢰","glyph":"bolt","color":"8fd6ff","text":"벼락이 서 있는 자리를 노린다","every":290,"warn":50,"width":34,"data":{"color":"blue","damage":11,"parry":true,"look":"bolt"}},
   "embers":{"name":"불바다","glyph":"flame","color":"8fe06a","text":"공격이 끝난 자리에 독불이 남는다","width":70,"life":190,"warn":26,"data":{"color":"green","damage":6,"parry":false}},
   "hunter":{"name":"추격탄","glyph":"mark","color":"8fb8ff","text":"혼불이 느리게 쫓아온다","every":420,"speed":1.7,"turn":0.03,"life":330,"data":{"color":"blue","damage":9,"parry":true,"breaks":5,"size":11,"look":"lantern"}},
-  "vampire":{"name":"흡혈","glyph":"drop","color":"e0506a","text":"때릴 때마다 보스가 회복한다","share":0.012},
+  "vampire":{"name":"흡혈","glyph":"drop","color":"e0506a","text":"때릴 때마다 보스가 회복한다","share":0.006},
   "rage":{"name":"격노","glyph":"fist","color":"ff9a4a","text":"체력 절반부터 더 세게 때린다","at":0.5,"damage":1.2},
   "plate":{"name":"철갑","glyph":"shield","color":"c9d2dc","text":"패링·회피 직후와 빈틈에 약하다","armor":0.78},
   "venom":{"name":"맹독","glyph":"venom","color":"a6e05a","text":"맞으면 독이 퍼진다","time":180,"damage":3.2},

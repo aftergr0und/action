@@ -203,6 +203,20 @@ func comforts():
 	check(P.data.equipped.keys().all(func(s): return P.data.equipped[s] and P.info(P.data.equipped[s]).slot==s),"every place filled")
 	check(P.data.runes.values().all(func(n): return n>=0) and P.data.equipped.values().all(func(id): return P.data.items[id].runes.size()<=P.slots(id)),"runes fit")
 	check(P.dress_up()==0,"nothing left to improve")
+	# A new piece starts close behind the old one, and the runes come along.
+	P.data = P.fresh()
+	P.data.items.garon_helm = {"level":10,"runes":["life2","power1"]}
+	P.data.equipped.helm = "garon_helm"
+	P.data.materials = {"steel":99,"shade1":9}
+	check(P.begun("shade_helm")==6 and P.begun("shade_armor")==0,"starts four below")
+	var hope = P.power_with("shade_helm")
+	check(P.craft("shade_helm") and P.data.items.shade_helm.level==6 and P.power_with("shade_helm")==hope,"the promise holds once made")
+	P.equip("shade_helm")
+	check(P.power()==hope and P.data.items.shade_helm.runes==["life2","power1"] and P.data.items.garon_helm.runes.is_empty(),"runes move along")
+	P.equip("garon_helm")
+	check(P.data.items.garon_helm.runes==["life2","power1"] and P.data.items.shade_helm.runes.is_empty(),"and back")
+	P.equip("garon_helm")
+	check(P.data.equipped.helm=="" and P.data.items.garon_helm.runes.size()==2,"taking off keeps them in")
 	var types = P.data.equipped.weapon.split("_")[0]
 	check(types=="katana","keeps the weapon type in hand")
 

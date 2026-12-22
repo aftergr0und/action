@@ -97,7 +97,10 @@ func _init(difficulty := "normal"):
 	mod.least_warning = roundi(scale.least_warning*60)
 	mod.trick = scale.trick
 	mod.hold = scale.hold
-	cfg.hp = roundf(cfg.hp*scale.hp)
+	# What this boss alone gets on night and abyss: [life, damage].
+	var deep = cfg.get("deep",{}).get(level,[1,1])
+	mod.damage *= deep[1]
+	cfg.hp = roundf(cfg.hp*scale.hp*deep[0])
 	for item in cfg.patterns:
 		item.twists = read(item.beats)
 		item.twists_of = item.get("variants",[]).map(read)
