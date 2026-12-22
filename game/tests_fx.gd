@@ -3,9 +3,15 @@ extends SceneTree
 
 const Arena = preload("res://arena.gd")
 const S = preload("res://settings.gd")
-# Stand-ins for the fight rules that report these moments.
-class Open extends "res://patterns.gd":
-	var bared := 0
+# A boss that can report a broken guard, whether or not the fight rules know about it yet.
+func guarded():
+	var g = preload("res://patterns.gd").new()
+	if "bared" in g: return g
+	var script = GDScript.new()
+	script.source_code = "extends \"res://patterns.gd\"\nvar bared := 0\n"
+	script.reload()
+	return script.new()
+
 var count := 0
 var failures := 0
 
@@ -64,7 +70,7 @@ func _init():
 			if i==length/2-1: half = a.f.time-from
 		check(absf(a.f.time-from-length*0.4)<=1 and half<=ceili((a.f.time-from)/3.0),"slow motion eases %d" % length)
 	# A broken guard bursts once and is followed until it closes.
-	var g = Open.new()
+	var g = guarded()
 	g.intro = 0
 	a.f.boss = g
 	g.bared = 48
