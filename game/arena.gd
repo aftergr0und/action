@@ -1213,16 +1213,19 @@ func move_table():
 	label(136,33,L.NAMES[L.slot],12,GOLD)
 	label(36,54,Hints.text(L.COMMON),12)
 	label(36,68,Hints.text(L.COMMON_MORE),12)
-	var rows = [["기본",""]]+L.named(L.CONTROLS[L.slot][0])+[["연계",""]]+L.links(L.slot)
+	var rows = [["기본",""]]+L.named(L.CONTROLS[L.slot][0])+[["연계",""]]+L.links(L.slot)+L.school_links(L.slot)
 	var half = maxi(11,ceili(rows.size()/2.0))
+	var tight = half>11
+	# A heading does not stay behind at the foot of the first column.
+	if half<rows.size() and not rows[half-1][1]: half -= 1
 	for i in rows.size():
-		var at = Vector2(36+i/half*212,86+i%half*13)
+		var at = Vector2(36+int(i>=half)*212,(82 if tight else 86)+(i-half*int(i>=half))*(12 if tight else 13))
 		if not rows[i][1]:
 			label(at.x,at.y,rows[i][0],12,SKY if i==0 else Color("ff9a6b"))
 			continue
 		label(at.x,at.y,rows[i][0],12,GOLD)
 		label(at.x+6+TEXT.get_string_size(rows[i][0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,at.y,rows[i][1],12)
-	label(36,238,L.GAUGE[L.slot],12,JADE)
+	label(36,240,L.GAUGE[L.slot],12,JADE)
 
 func pause_panel():
 	move_table()

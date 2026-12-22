@@ -118,15 +118,13 @@ const CONTROLS = [
 		["인 {light} 다섯 번","연속 찌르기","jab1 jab2 jab3 jab4 jab5"],
 		["인 {heavy} 누르기","회전 방어, 탄 튕기기","ward"],
 		["공중 {light}","공중 회전","halo"],
-		["공중 {heavy}","발뒤꿈치 찍기","heel"],
+		["공중 {heavy}, 봉 끝 {light}","발뒤꿈치 찍기","heel"],
 		["완벽 패링 후 {light} / {heavy}","다리 걸기","trip"]],[
 		["두 번 맞힌 뒤 전환","전환기 강화",""],
 		["지 → 천","장대 도약, 뒤로 넘기","vault alight"],
 		["인 {heavy} 놓기","회전 찌르기","pole_pierce"],
 		["발차기 중 {jump}","봉 끝 서기","perch"],
-		["봉 끝에서 {light}","발뒤꿈치 찍기","heel"],
-		["봉 끝에서 {heavy}","반동 도약","spring"],
-		["찍기 뒤 {light} / {heavy}","반동 도약","spring"],
+		["봉 끝 {heavy}, 찍기 뒤 {light}","반동 도약","spring"],
 		["걸기 뒤 {light} / {heavy}","봉 내려치기","fell"]]],
 	[[
 		["{light} 네 번","잽 스트레이트 훅 어퍼","e1 e2 e3 e4"],
@@ -193,6 +191,7 @@ static func enter(n,which=0):
 		level = Profile.G.levels.find(data.level)
 
 const Profile = preload("res://profile.gd")
+const Links = preload("res://links.gd")
 
 # Read the saved equipment into the next fight.
 static func suit_up(f):
@@ -233,10 +232,21 @@ static func level_id():
 	return Profile.G.levels[level]
 
 static func controls(index):
-	return named(CONTROLS[index][0]+CONTROLS[index][1])
+	return named(CONTROLS[index][0])+links(index)
 
+# The links written here, then the plain ones of data/links.json.
 static func links(index):
-	return named(CONTROLS[index][1])
+	return named(CONTROLS[index][1]+told(Links.basics(Profile.G.weapons.keys()[index])))
+
+# The school in use and the links it has opened; empty without one.
+static func school_links(index):
+	var type = Profile.G.weapons.keys()[index]
+	var which = Profile.school(type)
+	if which<0: return []
+	var open = Links.taught(type,which,Profile.data.mastery[type].level)
+	return [[Profile.School.D[type][which].name,""]]+named(told(open)) if open else []
+
+static func told(list): return list.map(func(x): return [x.keys,x.say,x.id])
 
 static func named(list):
 	return list.map(func(x): return [preload("res://settings.gd").text(x[0]),x[1]])

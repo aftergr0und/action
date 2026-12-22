@@ -167,7 +167,16 @@
   "surge": 4,
   "volley": 10,
   "siphon": 5,
-  "overdrive": 16
+  "overdrive": 16,
+  "k_moon": 7, "k_leave": 5, "k_wedge": 7, "k_verdict": 11, "k_storm": 2, "k_gale": 3, "k_second": 7, "k_return": 11,
+  "h_back": 7, "h_fall": 9, "h_stake": 3, "h_quarry": 11, "h_whirl": 3, "h_triple": 3, "h_shove": 7, "h_payback": 11,
+  "d_fang": 3, "d_reap": 1, "d_blaze": 1, "d_burst": 1, "d_kite": 1, "d_heaven": 7, "d_back": 5, "d_execute": 1,
+  "b_push": 6, "b_twin": 1, "b_mark": 4, "b_star": 10, "b_flood": 1, "b_gust": 1, "b_over": 1, "b_stomp": 8,
+  "g_pommel": 7, "g_plunge": 9, "g_wave": 7, "g_sunder": 11, "g_third": 5, "g_wheel": 3, "g_shoulder": 7, "g_breach": 11,
+  "s_drag": 3, "s_rise": 7, "s_dragon": 2, "s_crack": 11, "s_glide": 2, "s_comet": 9, "s_slam": 11, "s_noose": 2,
+  "n_body": 7, "n_upper": 7, "n_hook": 11, "n_pound": 2, "n_gun": 2, "n_blast": 11, "n_double": 11, "n_quake": 11,
+  "t_gyre": 3, "t_flick": 7, "t_stream": 5, "t_tide": 3, "t_wheel": 3, "t_axe": 9, "t_reach": 7, "t_hurl": 11,
+  "c_lift": 5, "c_body": 3, "c_jabs": 2, "c_cycle": 7, "c_vent": 7, "c_cool": 11, "c_guard": 5, "c_flood": 11
  },
  "flurry_end": 10,
  "parry": 10,
@@ -241,7 +250,8 @@
   "e4",
   "flick",
   "surge",
-  "siphon"
+  "siphon",
+  "k_storm", "k_gale", "h_whirl", "h_triple", "d_reap", "d_blaze", "d_burst", "d_kite", "b_twin", "b_flood", "b_gust", "b_over", "g_wheel", "s_drag", "s_dragon", "s_glide", "s_noose", "n_pound", "n_gun", "t_gyre", "t_tide", "t_wheel", "c_body", "c_jabs"
  ],
  "finisher": [
   "j3",
@@ -258,7 +268,8 @@
   "spring",
   "cuff",
   "piston",
-  "jolt"
+  "jolt",
+  "k_leave", "d_fang", "b_mark", "g_third", "t_stream", "c_lift", "c_guard"
  ],
  "skill": [
   "art",
@@ -298,7 +309,8 @@
   "surge",
   "volley",
   "siphon",
-  "overdrive"
+  "overdrive",
+  "k_verdict", "k_return", "h_quarry", "h_payback", "d_execute", "b_star", "g_sunder", "g_breach", "s_crack", "s_slam", "n_hook", "n_blast", "n_double", "n_quake", "t_hurl", "c_cool", "c_flood"
  ],
  "climax": 12,
  "stall": {"limit": 7, "recover": 0.3},
@@ -366,7 +378,8 @@
   "nova",
   "crater",
   "volley",
-  "overdrive"
+  "overdrive",
+  "k_verdict", "k_return", "h_quarry", "h_payback", "b_star", "g_sunder", "g_breach", "s_crack", "s_slam", "n_hook", "n_blast", "n_double", "n_quake", "t_hurl", "c_cool", "c_flood"
  ],
  "inverts": [
   "smash3",
@@ -412,6 +425,7 @@
   "reactor_blast",
   "nova",
   "crater",
-  "overdrive"
+  "overdrive",
+  "h_fall", "d_heaven", "b_stomp", "g_plunge", "s_comet", "t_axe"
  ]
 }

@@ -973,6 +973,7 @@ func effects_cover():
 		for i in art.STAY[id]-1: art.step(frozen)
 		check(art.blows.is_empty(),"trail finished "+str(id))
 	var source = FileAccess.get_file_as_string("res://fx.gd")+FileAccess.get_file_as_string("res://orgon_fx.gd")+FileAccess.get_file_as_string("res://serin_fx.gd")+FileAccess.get_file_as_string("res://karsha_fx.gd")+FileAccess.get_file_as_string("res://marionetta_fx.gd")+["nidgran","astra","shade"].map(func(x): return FileAccess.get_file_as_string("res://%s_fx.gd" % x)).reduce(func(a,b): return a+b)
+	source += FileAccess.get_file_as_string("res://data/links.json") # each link carries its own look
 	for slot in range(4,Loadout.TYPES.size()): source += FileAccess.get_file_as_string("res://%s_fx.gd" % preload("res://profile.gd").G.weapons.keys()[slot])
 	for slot in Loadout.TYPES.size():
 		for id in Loadout.TYPES[slot].new().config.moves:

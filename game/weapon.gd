@@ -10,6 +10,8 @@ var stance_until := 0
 var ready_at := 0
 var hit_kind := ""
 var tint := Color("89cdf8")
+# Moves that open after other moves; see links.gd.
+var links = preload("res://links.gd").new()
 
 func input(_fight, _keys: Dictionary):
 	pass
@@ -22,6 +24,11 @@ func cancel():
 	charging = false
 	stance_until = 0
 	box = Rect2()
+	links.clear()
+
+# An answer to a perfect dodge or parry, or a full gauge, goes before any link.
+func answering(f,_keys):
+	return config.has("after_parry") and f.time-f.perfect_at<config.after_parry
 
 func can_cancel():
 	return move.is_empty()

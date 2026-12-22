@@ -74,6 +74,8 @@ func hurt():
 	energy /= 2
 	cancel()
 
+func answering(_f,keys): return keys.has("heavy") and hook=="boss"
+
 func invulnerable():
 	return move=="fly" and flown<config.safe or move=="plummet" and age==0 and flown<config.safe
 
@@ -273,7 +275,7 @@ func tick(f):
 		f.boss.slow_until = maxi(f.boss.slow_until,cage_until)
 	super.tick(f)
 	if move=="tempest": f.boss.shots = f.boss.shots.filter(func(x): return x.get("mine",false) or not box.intersects(x.rect))
-	thrown = hook!="" or move in THROWN and age>stats.wind and age<stats.wind+stats.active+stats.end*0.7 or move=="throw" and age>stats.wind
+	thrown = hook!="" or (move in THROWN or links.trait_of(self,"thrown",false)) and age>stats.wind and age<stats.wind+stats.active+stats.end*0.7 or move=="throw" and age>stats.wind
 
 func center(f):
 	return chest(f) if move in ["cage","ricochet"] else super.center(f)

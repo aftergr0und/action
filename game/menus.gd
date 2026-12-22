@@ -1405,7 +1405,16 @@ func school_page(o):
 			text(80,y,line.strip_edges(),PALE if had else DIM)
 			y += 13
 	lowest = y-13
-	if not note: text(18,240,"잘 맞는 룬  "+", ".join(one.runes.map(func(x): return P.G.runes[x].name.trim_suffix("의 룬"))),SKY)
+	# Its two links on one line, and the runes under them.
+	var x = 18
+	for link in L.Links.D[arm()].schools[row]:
+		var had = level>=P.School.D.steps[link.step]
+		var keys = L.named([[link.keys,"",""]])[0][0]
+		text(x,235,keys,GOLD if had else DIM)
+		x += wide(keys)+5
+		text(x,235,link.name,PALE if had else DIM)
+		x += wide(link.name)+9
+	if not note: text(18,247,"잘 맞는 룬  "+", ".join(one.runes.map(func(x): return P.G.runes[x].name.trim_suffix("의 룬"))),SKY)
 
 func trade_detail(o,id):
 	icon(o,id,Vector2(230,57),11)

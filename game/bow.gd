@@ -95,6 +95,8 @@ func spring(f):
 	if f.grounded: f.extra = true
 	f.grounded = false
 
+func answering(f,_keys): return f.time<boost_until
+
 func roll_input(f,keys):
 	if keys.has("light") and not move: start(f,"retreat")
 
@@ -187,6 +189,11 @@ func loose(f,id,more={}):
 	shoot(origin,aim_at(f,origin).rotated(deg_to_rad(more.get("turn",0)))*config.speed,id,more)
 
 func attack(f):
+	var link = links.of(self).get("do",{})
+	if link.get("melee",false): return super.attack(f)
+	if link:
+		for turn in link.fan: loose(f,move,{"turn":turn})
+		return true
 	match move:
 		"kick":
 			super.attack(f)
