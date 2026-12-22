@@ -258,13 +258,16 @@ func leaving():
 	check(is_instance_valid(a) and current_scene==a,"E does nothing in a fight")
 	Input.action_release("interact")
 	await process_frame
+	# Pausing opens a menu; the skill key E only continues, giving up takes a choice and a second press.
 	a.paused = true
-	Input.action_press("interact")
 	a._physics_process(0)
-	Input.action_release("interact")
+	check(a.menu!=null and a.menu.kind=="fight" and a.menu.current()=="계속","pause menu")
+	a.menu.row = 4
+	check(a.menu.key(KEY_E)=="","giving up asks first")
+	a.go(a.menu.key(KEY_E))
 	await process_frame
 	await process_frame
-	check(current_scene!=a and current_scene.scene_file_path=="res://hub.tscn","E leaves from pause")
+	check(current_scene!=a and current_scene.scene_file_path=="res://hub.tscn","giving up leads to camp")
 
 func weapon_walks():
 	for type in preload("res://loadout.gd").TYPES:
