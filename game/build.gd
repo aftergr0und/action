@@ -10,6 +10,8 @@ var active = -1
 var elements = ["",""]
 var levels = {}
 var saved = false
+# The way of fighting chosen for this weapon.
+var school = null
 
 static func available(tree,i):
 	return i not in [5,6] or tree[i-1]>0
@@ -40,6 +42,7 @@ func apply(f):
 	if has("wind"):
 		f.gear.speed += E.speed*power("wind")
 		f.cfg.inv_end += E.evade*power("wind")
+	if school: school.apply(f)
 
 func has(id):
 	return id in elements

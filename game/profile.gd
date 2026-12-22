@@ -8,6 +8,7 @@ static var G: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res:
 const R = preload("res://data/relics.json").data
 const T = preload("res://data/temper.json").data
 const W = preload("res://data/words.json").data
+const School = preload("res://schools.gd")
 const H = preload("res://data/hunter.json").data
 static var path := ""
 static var data: Dictionary = fresh()
@@ -18,7 +19,7 @@ static func fresh():
 		items[id] = {"level":0,"runes":[]}
 	var mastery = {}
 	for type in G.weapons:
-		mastery[type] = {"level":1,"xp":0,"ranks":[0,0,0,0,0,0,0,0],"active":-1}
+		mastery[type] = {"level":1,"xp":0,"ranks":[0,0,0,0,0,0,0,0],"active":-1,"school":-1,"plans":{}}
 	return {"version":2,"veteran":false,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{},"mastery":mastery,"elements":{},"worn":["",""],"new":[],
 		"tower":{"best":0},"relics":{},"charmed":[],"tally":{},"claimed":[],"contracts":[],"hunter":{"level":1,"xp":0,"ranks":[0,0,0,0]}}
 
@@ -261,6 +262,40 @@ static func train(type,level,won,rank,share):
 	store()
 	return out
 
+# --- Schools: one of three ways to fight with each weapon, free to change. Each keeps its own points, skill and gear.
+static func school(type):
+	var m = data.mastery[type]
+	return int(m.school) if m.level>=School.D.open else -1
+
+static func follow(type,i):
+	var m = data.mastery[type]
+	if m.level<School.D.open or m.school==i: return false
+	var mine = info(data.equipped.weapon).type==type
+	if m.school>=0: m.plans[str(int(m.school))] = {"ranks":m.ranks.duplicate(),"active":m.active,"kit":data.equipped.duplicate() if mine else m.plans.get(str(int(m.school)),{}).get("kit",{})}
+	m.school = i
+	var plan = m.plans.get(str(i),{})
+	if plan:
+		m.ranks = plan.ranks.duplicate()
+		m.active = plan.active
+		if mine and plan.kit:
+			data.items = suited(plan.kit)
+			data.equipped = plan.kit.duplicate()
+	store()
+	return true
+
+# Takes every point of the tree back.
+static func unlearn(type):
+	data.mastery[type].ranks = [0,0,0,0,0,0,0,0]
+	data.mastery[type].active = -1
+	store()
+
+# What the school in hand makes more of: only for choosing gear, never for the number shown.
+static var lean := {}
+
+static func leaning():
+	var type = info(data.equipped.weapon).type
+	return School.D[type][school(type)].lean if school(type)>=0 else {}
+
 # --- Elements, granted by the mage at random and kept for good.
 static func commons():
 	return G.bosses.reduce(func(sum,id): return sum+amount(id+"1"),0)
@@ -387,7 +422,7 @@ static func strength(total):
 		var value = total.get(key,0.0)
 		if key in ["breaks","reflect","speed"]: value -= 1
 		elif key=="cooldown": value = 1-value
-		if value>0.0001: extra += value*G.worth[key][0]+G.worth[key][1]
+		if value>0.0001: extra += (value*G.worth[key][0]+G.worth[key][1])*lean.get(key,1.0)
 	return 100*total.attack*total.defense*(1+total.health/100.0)*(1+total.get("crit",0.0)*0.5)*extra
 
 # What one piece is worth on its own, with its upgrades and runes. Something not owned counts as new.
@@ -558,6 +593,12 @@ static func lore_share(boss): return lore(boss)[0]*(1+totals().get("lore",0.0))
 # --- Conveniences.
 # The strongest kit from what is owned, for the weapon type in hand: climbs from the worn kit and from every full set.
 static func best_kit():
+	lean = leaning()
+	var out = _best_kit()
+	lean = {}
+	return out
+
+static func _best_kit():
 	var type = info(data.equipped.weapon).type
 	var mine = {}
 	for slot in data.equipped: mine[slot] = data.items.keys().filter(func(id): return info(id).slot==slot and (slot!="weapon" or info(id).type==type))
@@ -594,6 +635,7 @@ static func dress_up():
 	var kit = best_kit()
 	data.items = suited(kit)
 	data.equipped = kit
+	lean = leaning()
 	for id in data.equipped.values():
 		while id and data.items[id].runes.size()<slots(id):
 			var now = strength(totals())
@@ -616,6 +658,7 @@ static func dress_up():
 			temper(one[0],one[1],pick)
 			if strength(totals())>best[0]+0.01: best = [strength(totals()),pick]
 		temper(one[0],one[1],best[1])
+	lean = {}
 	store()
 	return power()-before
 
@@ -642,6 +685,7 @@ static func advice():
 	var ranks = data.mastery[type].ranks
 	if range(8).any(func(i): return ranks[i]<K.mastery.rank and Build.available(ranks,i) and points(type)>=K.mastery.cost[ranks[i]]):
 		return ["숙련 점수로 무기 기술 익히기","dojo"]
+	if data.mastery[type].level>=School.D.open and school(type)<0: return ["%s 유파 고르기" % G.weapons[type],"dojo"]
 	if hunter_points(): return ["사냥꾼의 길 나아가기","dojo"]
 	if unlocked("anvil") and untempered(): return ["장비 단련 고르기","anvil"]
 	if unlocked("anvil"):
@@ -849,6 +893,19 @@ static func checked(raw):
 				mine.ranks = [0,0,0,0,0,0,0,0]
 			var active = whole(m.get("active")) if m.get("active",-1) is float and m.active>=0 else -1
 			mine.active = active if active in range(4) and mine.ranks[active]>0 else -1
+			if (m.get("school") is float or m.get("school") is int) and int(m.school) in range(3): mine.school = int(m.school)
+			for i in 3:
+				var plan = m.plans.get(str(i)) if m.get("plans") is Dictionary else null
+				if not plan is Dictionary or not plan.get("ranks") is Array or plan.ranks.size()!=8 or not plan.get("kit") is Dictionary: continue
+				var ranks = plan.ranks.map(func(x): return mini(whole(x),int(K.mastery.rank)))
+				if spent(ranks)>earned(mine.level): continue
+				var kit = {}
+				for slot in out.equipped:
+					var id = plan.kit.get(slot,"")
+					if id is String and out.items.has(id) and info(id).slot==slot and (slot!="weapon" or info(id).type==type): kit[slot] = id
+					elif slot!="weapon": kit[slot] = ""
+				var at = whole(plan.get("active")) if plan.get("active") is float and plan.active>=0 else -1
+				mine.plans[str(i)] = {"ranks":ranks,"active":at if at in range(4) and ranks[at]>0 else -1,"kit":kit if kit.has("weapon") else {}}
 	for id in part.call("elements"):
 		if E.kinds.has(id) and whole(raw.elements[id])>0:
 			out.elements[id] = mini(whole(raw.elements[id]),int(E.max))

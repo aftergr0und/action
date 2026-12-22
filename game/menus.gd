@@ -49,6 +49,8 @@ var spots := []
 var pointer := Vector2(-9,-9)
 # Right edge of the longest text drawn, so a test can catch words leaving the panel.
 var widest := 0.0
+# How far down the school page reaches.
+var lowest := 0.0
 var flash_at := -99
 var flash_node := -1
 
@@ -70,6 +72,7 @@ func open(what):
 		row = Tower.best()
 	elif kind=="dojo":
 		tab = PATHS if P.hunter_points() and not P.points(P.G.weapons.keys()[L.slot]) else L.slot
+		schooling = not paths() and P.school(arm())<0 and P.data.mastery[arm()].level>=P.School.D.open
 	elif kind=="title":
 		row = 0 if P.exists() else 1
 
@@ -104,6 +107,10 @@ func arranged(all):
 func relics(): return kind=="rack" and tab==5
 
 func paths(): return kind=="dojo" and tab==PATHS
+# The other side of a weapon's page in the dojo: its three schools instead of the tree.
+var schooling := false
+func schools(): return kind=="dojo" and schooling and not paths()
+func arm(): return P.G.weapons.keys()[tab]
 func tempering(): return kind=="anvil" and tab==2
 func trading(): return kind=="mage" and tab==2
 
@@ -143,7 +150,7 @@ func rows():
 			if tab==2: return steps()
 			var worn = P.data.equipped.values().filter(func(x): return x!="")
 			return worn+P.data.items.keys().filter(func(x): return not x in worn)
-		"dojo": return range(P.H.paths.size() if paths() else 8)
+		"dojo": return range(P.H.paths.size() if paths() else 3 if schools() else 8)
 		"mage": return P.E.kinds.keys() if tab<2 else goods()
 		"settings": return ["sound","music","size","flash"]+S.ACTIONS.map(func(x): return x[0])+["reset"]
 	return []
@@ -227,19 +234,38 @@ func key(code):
 				order[kind] = (order[kind]+1)%SORTS[kind].size()
 				again()
 		KEY_Q:
+			if kind=="dojo" and not paths():
+				if not schooling and P.data.mastery[arm()].level<P.School.D.open:
+					say("숙련도 %d부터 유파를 고를 수 있습니다" % P.School.D.open,false)
+					return ""
+				schooling = not schooling
+				again()
+				if schooling: row = maxi(0,P.school(arm()))
+				return ""
 			if sorted() and tab==0:
 				var all = [""]+P.G.weapons.keys()
 				only = all[(all.find(only)+1)%all.size()]
 				again()
 		KEY_G:
 			if kind=="rack" and not item:
+				var before = P.data.equipped.duplicate()
 				var gain = P.dress_up()
-				say("가장 강한 장비로 갖췄습니다  전투력 +%d" % gain if gain>0 else "이미 가장 강한 조합입니다",true)
+				say("가장 강한 장비로 갖췄습니다  전투력 +%d" % gain if gain>0 else "유파에 맞는 장비로 갖췄습니다" if P.data.equipped!=before else "이미 가장 강한 조합입니다",true)
 				c.refit()
 		KEY_R:
 			if paths():
 				P.forget()
 				say("점수를 모두 돌려받았습니다")
+				c.refit()
+				return ""
+			if kind=="dojo" and not schools() and P.data.mastery[arm()].ranks.any(func(x): return x>0):
+				if ask!="unlearn":
+					ask = "unlearn"
+					say("한 번 더 누르면 되돌립니다")
+					return ""
+				ask = ""
+				P.unlearn(arm())
+				say("점수를 돌려받았습니다")
 				c.refit()
 				return ""
 			if relics() and current():
@@ -437,6 +463,13 @@ func confirm():
 				return ""
 			var type = P.G.weapons.keys()[tab]
 			var m = P.data.mastery[type]
+			if schools():
+				if P.follow(type,id):
+					say(P.School.D[type][id].name+"로 싸웁니다")
+					c.sound_requested.emit("loot")
+					c.refit()
+				else: say("이미 이 유파입니다" if P.school(type)==id else "숙련도 %d부터 고를 수 있습니다" % P.School.D.open,false)
+				return ""
 			if id<4 and m.ranks[id] and m.active!=id and P.ready_skill(type,id):
 				say(S.text("{skill} 키에 장착했습니다"))
 				c.refit()
@@ -451,7 +484,7 @@ func confirm():
 			elif not P.Build.available(m.ranks,id):
 				say("앞 단계를 먼저 익히세요",false)
 			else:
-				say("점수가 부족합니다. 이 무기로 보스와 싸우면 쌓입니다",false)
+				say("점수가 부족합니다",false)
 		"mage":
 			if tab==2:
 				if not id: say("보스를 먼저 쓰러뜨리세요",false)
@@ -590,6 +623,7 @@ func picture(id):
 	if kind=="board":
 		if tab==0: return [{"weapon":Glyph.WEAPON.get(P.data.contracts[id].arm,"sword"),"careful":"shield","dry":"drop","swift":"haste","clever":"focus","parry":"counter","nimble":"dash"}[P.data.contracts[id].kind],FAMILY[P.data.contracts[id].boss]]
 		return ["sun" if Board.paid(id) else "mark",GOLD if Board.done(id) and not Board.paid(id) else SKY]
+	if schools(): return [P.School.D[arm()][id].glyph,Color(P.School.D[arm()][id].color)]
 	if paths(): return [P.H.paths[id].glyph,Color(P.H.paths[id].color)]
 	if tempering():
 		var piece = P.info(id.get_slice("|",0))
@@ -658,6 +692,7 @@ func name_row(id):
 	if kind=="tower": return "%d층  %s" % [id,", ".join(Tower.floor_of(id).bosses.map(short_name))]
 	if kind=="board": return short_name(P.data.contracts[id].boss)+"  "+L.LEVEL_NAMES[P.G.levels.find(P.data.contracts[id].level)] if tab==0 else id.name
 	if paths(): return P.H.paths[id].name
+	if schools(): return P.School.D[arm()][id].name
 	if tempering():
 		var slot = P.info(id.get_slice("|",0)).slot
 		var step = int(id.get_slice("|",1))
@@ -683,6 +718,7 @@ func tag(id):
 	if relics():
 		if not P.data.relics.has(id): return ["탑 %d층" % P.R.kinds[id].floor,DIM,false]
 		return [("착용  " if id in P.data.charmed else "")+"%d단계" % P.data.relics[id],GOLD if id in P.data.charmed else PALE,P.relic_cost(id)!={} and P.affordable(P.relic_cost(id))]
+	if schools(): return ["수련 중",UP,false] if P.school(arm())==id else ["",DIM,false]
 	if paths(): return ["%d / %d" % [P.data.hunter.ranks[id],P.H.paths[id].steps.size()],GOLD if P.data.hunter.ranks[id] else DIM,P.hunter_points()>0 and P.data.hunter.ranks[id]<P.H.paths[id].steps.size()]
 	if tempering():
 		var item_ = id.get_slice("|",0)
@@ -758,6 +794,7 @@ func action():
 			return ["강화하기",true] if P.affordable(P.upgrade_cost(id)) else ["재료 부족",false]
 		"dojo":
 			var m = P.data.mastery[P.G.weapons.keys()[tab]]
+			if schools(): return ["숙련도 %d부터" % P.School.D.open,false] if m.level<P.School.D.open else ["수련 중",false] if P.school(arm())==id else ["이 유파로 싸우기",true]
 			if id<4 and m.ranks[id] and m.active!=id: return [S.text("{skill} 키에 장착"),true]
 			if m.ranks[id]>=P.K.mastery.rank: return ["최고 단계",false]
 			if not P.Build.available(m.ranks,id): return ["앞 단계 먼저",false]
@@ -825,7 +862,7 @@ func draw():
 	var over_close = hot(close,"back")
 	for s in [-1,1]:
 		o.draw_line(Vector2(454,17-5*s),Vector2(463,17+5*s),DOWN if over_close else DIM,2)
-	match "" if paths() else kind:
+	match "" if paths() or schools() else kind:
 		"door": door(o)
 		"dojo": dojo(o)
 		"settings": settings(o)
@@ -837,6 +874,7 @@ func draw():
 			if item or (kind=="rack" and tab==4):
 				rune_detail(o,id)
 			elif paths(): path_detail(o,id)
+			elif schools(): school_detail(o,id)
 			elif relics(): relic_detail(o,id)
 			elif kind=="tower": tower_detail(o,id)
 			elif kind=="board": board_detail(o,id)
@@ -858,10 +896,15 @@ func draw():
 	elif not kind in ["settings","bag"]:
 		var deed = action()
 		var gear_page = kind=="rack" and tab<4 and not item
-		button(o,Rect2(376,226,92,18) if gear_page else Rect2(312,226,156,18),"E",deed[0],deed[1],"ok")
+		button(o,Rect2(376,226,92,18) if gear_page else Rect2(334,226,134,18) if kind=="dojo" and not paths() and not schools() else Rect2(312,226,156,18),"E",deed[0],deed[1],"ok")
 		# One press for the strongest kit there is.
 		if gear_page: button(o,Rect2(292,226,80,18),"G","추천 장착",true,"best")
 		if relics() and P.data.relics.has(current()): button(o,Rect2(208,226,100,18),"R","강화 인장 %d" % P.relic_cost(current()).seal if P.relic_cost(current()) else "최고 단계",P.relic_cost(current())!={} and P.affordable(P.relic_cost(current())),"runes")
+		if schools(): button(o,Rect2(208,226,100,18),"Q","기술 익히기",true,"only")
+		elif kind=="dojo" and not paths():
+			var mine = P.school(arm())
+			button(o,Rect2(146,226,96,18),"Q",P.School.D[arm()][mine].name if mine>=0 else "유파",P.data.mastery[arm()].level>=P.School.D.open,"only")
+			button(o,Rect2(246,226,84,18),"R","되돌리기",P.data.mastery[arm()].ranks.any(func(x): return x>0),"runes")
 		if paths(): button(o,Rect2(208,226,100,18),"R","되돌리기",P.data.hunter.ranks.any(func(x): return x>0),"runes")
 		if kind=="board" and tab==0: button(o,Rect2(208,226,100,18),"R","다른 계약",true,"runes")
 		if kind=="rack" and tab<4 and not item and current():
@@ -884,9 +927,10 @@ func draw():
 	if note:
 		text(18,240,note,UP if good else DOWN)
 	o.draw_rect(Rect2(7,249,466,16),Color("22213a"))
-	var hint = {"tower":"W S 층 고르기    E 오르기","board":"A D 분류    W S 고르기    E "+("도전" if tab==0 else "모두 받기"),"door":"A D 보스    W S 난이도    E 입장","bag":"보스 재료는 그 보스의 장비와 룬에 쓰입니다","settings":"W S 고르기    A D 조절    E 키 바꾸기","dojo":"A D 무기    W S 고르기    E 해금, 장착","mage":"A D 전환    W S 고르기","rack":"A D 분류   W S 고르기   E 장착   R 룬   F 정렬"+("   Q 무기 종류" if tab==0 else ""),"forge":"A D 분류   W S 고르기   E 제작   F 정렬"+("   Q 무기 종류" if tab==0 else "")}.get(kind,"A D 분류    W S 고르기    E 확인")
+	var hint = {"tower":"W S 층 고르기    E 오르기","board":"A D 분류    W S 고르기    E "+("도전" if tab==0 else "모두 받기"),"door":"A D 보스    W S 난이도    E 입장","bag":"보스 재료는 그 보스의 장비와 룬에 쓰입니다","settings":"W S 고르기    A D 조절    E 키 바꾸기","dojo":"A D 무기   W S 고르기   E 해금, 장착   Q 유파","mage":"A D 전환    W S 고르기","rack":"A D 분류   W S 고르기   E 장착   R 룬   F 정렬"+("   Q 무기 종류" if tab==0 else ""),"forge":"A D 분류   W S 고르기   E 제작   F 정렬"+("   Q 무기 종류" if tab==0 else "")}.get(kind,"A D 분류    W S 고르기    E 확인")
 	if relics(): hint = "A D 분류    W S 고르기    E 지니기, 내려놓기    R 올리기"
 	if kind=="rack" and tab==4: hint = "A D 분류    W S 고르기    E 끼우기, 빼기"
+	if schools(): hint = "A D 무기    W S 고르기    E 유파 바꾸기    Q 기술"
 	if paths(): hint = "A D 분류    W S 고르기    E 나아가기    R 되돌리기"
 	if item: hint = "W S 고르기    E 끼우기, 빼기"+("    A D 바꿀 칸" if P.slots(item)>1 else "")
 	text(18,261,hint+"    Esc "+("뒤로" if item or back_to else "닫기"),DIM)
@@ -1200,6 +1244,37 @@ func path_detail(o,id):
 	var full = h.level>=P.H.max
 	text(218,216,"사냥꾼 레벨 %d" % h.level,PALE)
 	c.bar(312,209,148,5,1.0 if full else float(h.xp)/P.hunter_need(h.level),UP)
+
+func school_detail(o,id):
+	var one = P.School.D[arm()][id]
+	var level = P.data.mastery[arm()].level
+	var tone = Color(one.color)
+	Glyph.tile(o,one.glyph,Vector2(230,57),tone,4,P.school(arm())==id)
+	text(254,53,one.name,tone)
+	right(462,53,one.tag,SKY)
+	var y = 67
+	for line in lines(one.text,206):
+		text(254,y,line.strip_edges(),PALE)
+		y += 13
+	y = 95
+	for i in one.steps.size():
+		var had = level>=P.School.D.steps[i]
+		o.draw_colored_polygon(diamond(Vector2(219,y-4),4).slice(0,4),tone if had else Color("14141f"))
+		o.draw_polyline(diamond(Vector2(219,y-4),4),tone if had else Color("6a6788"),1)
+		var words_ = one.steps[i].text if had else "Lv%d  " % P.School.D.steps[i]+one.steps[i].text
+		for line in lines(words_,232):
+			text(228,y,line.strip_edges(),PALE if had else DIM)
+			y += 13
+		y += 1
+	lowest = y-14
+	# Below the three names: how far this weapon has come, and what a change costs.
+	var full = level>=P.K.mastery.max
+	text(18,128,"숙련도 %d" % level,PALE)
+	c.bar(84,121,110,5,1.0 if full else float(P.data.mastery[arm()].xp)/P.need(level),UP)
+	var at = para(18,148,"숙련도 %s에 한 단계씩 저절로 열립니다." % ", ".join(P.School.D.steps.map(func(x): return str(int(x)))),178,DIM)
+	para(18,at+4,"언제든 무료로 바꿉니다. 유파마다 숙련 점수와 장비를 따로 기억합니다.",178,DIM)
+	text(214,217,"잘 맞는 룬",GOLD)
+	text(276,217,", ".join(one.runes.map(func(x): return P.G.runes[x].name.trim_suffix("의 룬"))),PALE)
 
 func trade_detail(o,id):
 	icon(o,id,Vector2(230,57),11)

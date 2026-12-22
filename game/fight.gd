@@ -6,6 +6,8 @@ var boss:
 		if boss and value.pos==Vector2.ZERO: value.pos = boss.pos
 		boss = value
 var build
+# The way of fighting chosen for the weapon; none in plain tests.
+var school
 var cast = preload("res://cast.gd").new()
 # Equipment totals; profile.gd fills these from the saved loadout.
 var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
@@ -186,6 +188,8 @@ func strike(amount, buildup):
 		events.append("milestone")
 	if build:
 		amount *= cast.factor(self)
+	if school and weapon.hit_kind not in OWN:
+		amount *= school.factor(self,weapon.hit_kind)
 	var heavy = buildup >= 4 and weapon.hit_kind not in OWN
 	amount *= (1 + gear.research*LORE.damage) * gear.attack * weapon.config.get("might", 1) * (1 + conditional())
 	if time < boss.slow_until:
@@ -247,6 +251,17 @@ func strike(amount, buildup):
 			strike(raw*gear.twin, 0)
 			weapon.hit_kind = kind
 			events.append("twin")
+	if school and weapon.hit_kind not in OWN:
+		var kind = weapon.hit_kind
+		var share = school.again(self,kind)
+		if share:
+			weapon.hit_kind = "twin"
+			strike(raw*share, 0)
+			weapon.hit_kind = kind
+			events.append("twin")
+		school.event(self,"hit")
+		if not grounded: school.event(self,"air")
+		school.event(self,kind)
 	if gear.thread and combo%8==0 and weapon.hit_kind not in OWN:
 		var kind = weapon.hit_kind
 		weapon.hit_kind = "thread"
@@ -314,6 +329,9 @@ func receive(data):
 	if dodge_grade() and data.color != "green":
 		if dodge_grade() == 2:
 			dodges += 1
+			if school:
+				school.event(self,"perfect")
+				school.event(self,"dodge")
 			events.append("evade")
 			shine()
 			weapon.evaded(self)
@@ -336,6 +354,9 @@ func receive(data):
 				vow_until = time + 180
 				ward = true
 			parries += 1
+			if school:
+				school.event(self,"perfect")
+				school.event(self,"parry")
 			perfect_at = time
 			events.append("perfect")
 			shine()
@@ -381,6 +402,9 @@ func receive(data):
 	last_hit = time
 	combo = 0
 	flawless = 0
+	if school:
+		school.hurt()
+		if armored: school.event(self,"endure")
 	last_hurt = damage
 	for key in boss.cfg.beats:
 		if boss.cfg.beats[key] == data:
@@ -535,6 +559,7 @@ func step(keys := {}):
 			if keys.has("jump") and not keys.has("down") and weapon.leap(self): jump = false
 	if weapon.move != before or (weapon.move and weapon.age == 0):
 		buffered = ""
+	if school: school.tick(self)
 	motion(axis, jump, keys.has("down"))
 	weapon.tick(self)
 	if weapon.ready_at > ready and gear.cooldown < 1:

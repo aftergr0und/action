@@ -54,7 +54,7 @@ func hurt():
 
 # Share of the damage that still gets through; below one the blow does not stagger either.
 func brace():
-	return config.ram_armor if now<ram_until else config.whirl_armor if move=="whirl" else 1.0
+	return config.ram_armor if now<ram_until else config.whirl_armor if move=="whirl" else super.brace()
 
 func movement():
 	return config.walk if charging and now>=ram_until else super.movement()

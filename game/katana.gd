@@ -21,6 +21,10 @@ func cancel():
 	chain = 0
 	queued = false
 
+func fill(f,amount):
+	if energy<int(config.capacity): decay_at = f.time+int(config.decay)
+	super.fill(f,amount)
+
 func can_cancel():
 	return move == "" or age >= stats.wind + stats.active + stats.end - config.cancel
 

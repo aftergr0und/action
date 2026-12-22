@@ -92,7 +92,15 @@ func roll_input(_f,_keys):
 	pass
 
 func hurt():
-	cancel()
+	if brace()>=1: cancel()
+
+# Fills the weapon's own gauge from outside.
+func fill(_f,amount):
+	energy = mini(int(config.capacity),energy+int(amount))
+
+# The gauge at its best: full, or burning down after having been full.
+func brimming():
+	return energy>=int(config.capacity)
 
 func invulnerable():
 	return false

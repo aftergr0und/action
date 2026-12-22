@@ -200,7 +200,7 @@ func progress():
 	check(P.open("garon") and P.open("garon","normal") and not P.open("garon","hard"),"Garon easy and normal")
 	check(not P.open("iella") and not P.open("volkar"),"others locked")
 	var prize = P.win("garon","easy",60.0,0,20,50)
-	check(prize.grade=="S" and prize.first and prize.loot=={"steel":12,"garon1":8,"garon2":1},"first clear doubles, S adds a rare")
+	check(prize.grade=="S" and prize.first and prize.loot=={"steel":12,"garon1":6,"garon2":1},"first clear doubles, S adds a rare")
 	check(P.open("iella") and not P.open("garon","hard") and prize.news[0]=="이엘라 도전 가능" and "캠프: 강화 모루 등장" in prize.news,"unlocks Iella and the places of the camp")
 	for i in range(1,P.G.bosses.size()-1):
 		var key = P.G.gate.get(P.G.bosses[i+1],"easy")
@@ -214,7 +214,7 @@ func progress():
 	check(P.record("garon","easy").grade=="S" and P.record("garon","easy").time==60.0 and P.record("garon","easy").clears==2,"best record stays")
 	P.win("garon","normal",90.0,2,9,9)
 	check(P.open("garon","hard"),"normal opens hard")
-	check(P.loot("garon","hard","C").garon3==4 and not P.loot("garon","normal","S").has("garon3"),"cores only on hard")
+	check(P.loot("garon","hard","C").garon3==2 and not P.loot("garon","normal","S").has("garon3"),"cores only on hard")
 	check(P.grade("garon",400.0,30,0,0)=="C" and P.grade("volkar",150.0,0,10,30)=="S","grades")
 	for boss in P.G.bosses: check(P.goal(boss,"normal")>0 and P.G.climb[boss]>=1,"goal "+boss)
 	var last = 0
@@ -354,7 +354,7 @@ func journey():
 	await settle()
 	check(current_scene.scene_file_path=="res://arena.tscn" and current_scene.f.boss.level=="easy" and current_scene.f.weapon.config.id=="hammer","into the arena")
 	await slay()
-	check(current_scene.prize.first and P.amount("garon1")>=8 and P.open("iella"),"loot and unlock")
+	check(current_scene.prize.first and P.amount("garon1")>=6 and P.open("iella"),"loot and unlock")
 	Input.action_press("interact")
 	current_scene._physics_process(0)
 	Input.action_release("interact")

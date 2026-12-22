@@ -33,11 +33,11 @@ func rich():
 	seed(5)
 
 func capture():
-	path = ProjectSettings.globalize_path("res://../docs/reports/media/X2/")
+	path = ProjectSettings.globalize_path("res://../docs/reports/media/X3/")
 	DirAccess.make_dir_recursive_absolute(path)
 	rich()
 	var part = OS.get_cmdline_user_args()
-	for one in ["menus","result","bosses","buffs"]:
+	for one in ["menus","result","bosses","buffs","schools"]:
 		if not part or one in part: await call(one)
 	quit()
 
@@ -56,6 +56,18 @@ func menus():
 	open("anvil",1,0).confirm()
 	await shot("socket")
 
+func schools():
+	P.follow("katana",0)
+	await go("hub")
+	current_scene.set_physics_process(false)
+	for tab in 9:
+		open("dojo",tab,tab%3)
+		current_scene.menu.schooling = true
+		await shot("school_%d" % tab)
+	open("dojo",0,3)
+	current_scene.menu.schooling = false
+	await shot("tree")
+
 func result():
 	L.boss = 6
 	L.level = 4
@@ -72,6 +84,7 @@ func result():
 
 # Everything that can burn on the hero's side at once.
 func buffs():
+	P.follow("katana",0)
 	L.boss = 0
 	L.level = 3
 	L.go = true
@@ -84,6 +97,8 @@ func buffs():
 	a.f.surge_until = a.f.time+200
 	a.f.feast_until = a.f.time+400
 	a.f.flawless = 3
+	a.f.school.event(a.f,"perfect")
+	a.f.school.event(a.f,"perfect")
 	await shot("buffs")
 
 # One moment of a beat: ticks before the blow, or after it when negative.

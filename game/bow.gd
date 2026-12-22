@@ -48,6 +48,9 @@ func gravity(f):
 func gather(amount):
 	if not gale(): energy = mini(config.capacity,energy+int(amount))
 
+func fill(_f,amount): gather(amount)
+func brimming(): return gale()
+
 func evaded(f):
 	gather(config.perfect)
 	boost_until = f.time+int(config.boost)

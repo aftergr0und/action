@@ -59,6 +59,9 @@ func spirit(f,amount):
 		frenzy_until = f.time+int(config.frenzy)
 		f.announce("폭주")
 
+func fill(f,amount): spirit(f,amount)
+func brimming(): return frenzied
+
 func evaded(f):
 	counter_until = f.time+int(config.counter)
 	spirit(f,config.evade)

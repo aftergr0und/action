@@ -145,8 +145,8 @@
  ],
  "mastery": {
   "max": 40,
-  "base": 38,
-  "slope": 5,
+  "base": 44,
+  "slope": 7,
   "points": 2,
   "milestone": 5,
   "milestone_points": 3,

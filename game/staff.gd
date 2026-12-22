@@ -164,6 +164,9 @@ func accepts(i): return int(config.skill_stance[i]) in [-1,stance]
 func gather(n):
 	if not flowing(): energy = mini(config.capacity,energy+int(n))
 
+func fill(_f,amount): gather(amount)
+func brimming(): return flowing()
+
 func skill(f,i):
 	if f.time<ready_at or not accepts(i): return
 	cancel()

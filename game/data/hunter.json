@@ -1,7 +1,7 @@
 {
  "max":17,
- "base":34,
- "slope":19,
+ "base":40,
+ "slope":25,
  "win":{"easy":10,"normal":16,"hard":24,"night":34,"abyss":46},
  "loss":0.2,
  "share":0.5,

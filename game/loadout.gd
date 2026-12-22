@@ -205,6 +205,7 @@ static func build():
 	out.ranks = m.ranks
 	out.active = m.active
 	out.elements = Profile.data.worn
+	if Profile.school(Profile.G.weapons.keys()[slot])>=0: out.school = preload("res://schools.gd").new(Profile.G.weapons.keys()[slot],int(m.school),m.level)
 	out.levels = Profile.data.elements
 	return out
 

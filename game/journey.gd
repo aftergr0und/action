@@ -61,7 +61,8 @@ func next():
 	return [boss,levels(boss).back() if levels(boss) else "easy"]
 
 func _init():
-	seed(3)
+	var args = OS.get_cmdline_user_args()
+	seed(int(args[0]) if args else 3)
 	P.data = P.fresh()
 	var mark = 150
 	while wins<400:
