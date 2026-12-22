@@ -253,6 +253,29 @@ static func learn(type,i):
 	store()
 	return true
 
+# The nodes that can be learned or raised right now.
+static func learnables(type):
+	var ranks = data.mastery[type].ranks
+	var left = points(type)
+	return range(8).filter(func(i): return ranks[i]<K.mastery.rank and Build.available(ranks,i) and left>=K.mastery.cost[ranks[i]])
+
+# Spends the points evenly: the skill in use and what always counts first, the other skills with what is left.
+static func spread(type):
+	var m = data.mastery[type]
+	var main = maxi(0,m.active)
+	var order = [main,4,7,6,5]
+	var spent_ = points(type)
+	while true:
+		var can = learnables(type)
+		var first = can.filter(func(i): return i in order)
+		if not first and order.any(func(i): return m.ranks[i]<K.mastery.rank): break
+		if first: first.sort_custom(func(a,b): return m.ranks[a]<m.ranks[b] if m.ranks[a]!=m.ranks[b] else order.find(a)<order.find(b))
+		else: first = can
+		if not first: break
+		learn(type,first[0])
+	if m.ranks[main]: ready_skill(type,main)
+	return spent_-points(type)
+
 static func ready_skill(type,i):
 	if data.mastery[type].ranks[i]<1:
 		return false
@@ -710,11 +733,10 @@ static func advice():
 		if gain>=3: return ["더 강한 장비 착용하기 (전투력 +%d)" % gain,"rack",0,null]
 	var type = info(data.equipped.weapon).type
 	var ranks = data.mastery[type].ranks
-	var arm = G.weapons.keys().find(type)
-	var learnable = range(8).filter(func(i): return ranks[i]<K.mastery.rank and Build.available(ranks,i) and points(type)>=K.mastery.cost[ranks[i]])
-	if learnable: return ["숙련 점수로 무기 기술 익히기","dojo",arm,learnable[0]]
-	if data.mastery[type].level>=School.D.open and school(type)<0: return ["%s 유파 고르기" % G.weapons[type],"dojo",arm,"school"]
-	if hunter_points(): return ["사냥꾼의 길 나아가기","dojo",G.weapons.size(),null]
+	var learnable = learnables(type)
+	if learnable: return ["숙련 점수로 무기 기술 익히기","dojo",0,learnable[0]]
+	if data.mastery[type].level>=School.D.open and school(type)<0: return ["%s 유파 고르기" % G.weapons[type],"dojo",1,null]
+	if hunter_points(): return ["사냥꾼의 길 나아가기","dojo",2,null]
 	if unlocked("anvil") and untempered(): return ["장비 단련 고르기","anvil",2,"%s|%d" % untempered()[0]]
 	if unlocked("anvil"):
 		for id in data.equipped.values():

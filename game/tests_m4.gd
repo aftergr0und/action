@@ -403,7 +403,7 @@ func journey():
 	press(KEY_ESCAPE)
 
 	await visit("dojo")
-	check(current_scene.menu.tab==1 and P.points("hammer")>1,"the win taught the hammer")
+	check(current_scene.menu.hand==1 and current_scene.menu.tab==0 and P.points("hammer")>1,"the win taught the hammer")
 	press(KEY_E)
 	check(P.data.mastery.hammer.ranks[0]==1 and current_scene.f.build.active==0,"first skill learned and ready")
 	press(KEY_ESCAPE)
