@@ -231,7 +231,7 @@ func screens():
 	press(KEY_S)
 	press(KEY_E)
 	check(P.way("katana",2)<0 and not current_scene.menu.good,"+15 is still shut")
-	open_.call("dojo",9)
+	open_.call("dojo",2)
 	press(KEY_E)
 	check(P.data.hunter.ranks==[1,0,0,0],"a step on the path")
 	press(KEY_R)

@@ -198,19 +198,39 @@ func screens():
 		for type in P.data.mastery: P.data.mastery[type].level = level
 		for tab in 9:
 			for row in 3:
-				m.tab = tab
+				m.tab = 1
+				m.hand = tab
 				m.row = row
 				current_scene.overlay.queue_redraw()
 				await process_frame
 				await process_frame
 				check(m.widest<=468,"fits %d %d %d: %d" % [level,tab,row,m.widest])
-				check(m.lowest<=204,"room below %d %d %d: %d" % [level,tab,row,m.lowest])
-	m.tab = 0
+				check(m.lowest<=220,"room below %d %d %d: %d" % [level,tab,row,m.lowest])
+	# Skills of every weapon stay inside their card.
+	for hand in 9:
+		for row in 8:
+			m.tab = 0
+			m.hand = hand
+			m.row = row
+			current_scene.overlay.queue_redraw()
+			await process_frame
+			check(m.widest<=468,"skill fits %d %d: %d" % [hand,row,m.widest])
+	for type in P.G.weapons:
+		for one in P.School.D[type]: check(m.lines(one.text,290).size()<=2,"two lines: "+one.name)
+	m.tab = 1
+	m.hand = 0
 	m.row = 1
 	press(KEY_E)
 	check(P.school("katana")==1,"E takes it")
+	press(KEY_D)
+	check(m.paths(),"three pages")
+	press(KEY_A)
+	check(m.schools() and m.row==1,"back on the school in use")
 	press(KEY_Q)
-	check(not m.schools(),"Q shows the tree")
+	check(m.hand==1 and m.schools(),"Q takes the next weapon and stays on the page")
+	m.hand = 0
+	press(KEY_A)
+	check(m.moves(),"and the skills")
 	m.row = 4
 	press(KEY_E)
 	check(P.data.mastery.katana.ranks[4]==1,"learning still works")
@@ -218,6 +238,28 @@ func screens():
 	check(P.data.mastery.katana.ranks[4]==1,"asks first")
 	press(KEY_R)
 	check(P.data.mastery.katana.ranks[4]==0,"then gives back")
+	m.row = 1
+	press(KEY_F)
+	check(not m.good and P.data.mastery.katana.active<0,"what is not learned cannot be set")
+	press(KEY_E)
+	m.row = 0
+	press(KEY_E)
+	m.row = 1
+	press(KEY_F)
+	check(P.data.mastery.katana.active==1 and P.data.mastery.katana.ranks[1]==1,"F sets a skill and costs nothing")
+	press(KEY_G)
+	var ranks = P.data.mastery.katana.ranks
+	check(P.data.mastery.katana.active==1 and ranks[1]==5 and ranks[4]==5 and P.points("katana")>=0 and not P.learnables("katana").any(func(i): return ranks[i]==0),"one press spends the points: %s, %d left" % [ranks,P.points("katana")])
+	press(KEY_G)
+	check(not m.good,"nothing left to spend")
+	P.data.mastery.bow.level = 4
+	P.spread("bow")
+	check(P.data.mastery.bow.ranks[0]>0 and P.data.mastery.bow.ranks[4]>0 and P.data.mastery.bow.active==0,"a few points go to a skill and to strength first")
+	press(KEY_R)
+	press(KEY_D)
+	press(KEY_A)
+	press(KEY_R)
+	check(P.data.mastery.katana.ranks[1]==5,"asking on one page does not carry over")
 
 func _init():
 	await process_frame

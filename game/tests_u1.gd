@@ -90,7 +90,7 @@ func camp():
 	press(KEY_ESCAPE)
 	check(c.menu==null,"Esc is the pause action, not a key of the bar")
 	press(KEY_TAB)
-	check(c.menu.kind=="dojo" and not c.menu.schooling and c.menu.current()==P.advice()[3],"Tab opens the very skill")
+	check(c.menu.kind=="dojo" and c.menu.moves() and c.menu.current()==P.advice()[3],"Tab opens the very skill")
 	rich()
 	c.menu = null
 	c.refresh()
@@ -109,7 +109,7 @@ func camp():
 		if tip[3] is String and tip[3]!="school" or tip[3] is int: check(c.menu.current()==tip[3],"and on the row: "+str(tip))
 		said[tip[0]] = true
 		if tip[1] in ["door","tower"]: break
-		press(KEY_G if tip[1]=="rack" else KEY_E)
+		press(KEY_G if tip[1]=="rack" or tip[1]=="dojo" and tip[2]==0 else KEY_E)
 		if c.menu.gift: c.menu.gift = {}
 	check(said.size()>=3,"moves on: "+str(said.keys()))
 	c.menu = null

@@ -403,7 +403,7 @@ func journey():
 	press(KEY_ESCAPE)
 
 	await visit("dojo")
-	check(current_scene.menu.tab==1 and P.points("hammer")>1,"the win taught the hammer")
+	check(current_scene.menu.hand==1 and current_scene.menu.tab==0 and P.points("hammer")>1,"the win taught the hammer")
 	press(KEY_E)
 	check(P.data.mastery.hammer.ranks[0]==1 and current_scene.f.build.active==0,"first skill learned and ready")
 	press(KEY_ESCAPE)
@@ -524,6 +524,13 @@ func journey():
 	press(KEY_D)
 	press(KEY_D)
 	check(S.flash==0,"flash setting wraps")
+	press(KEY_S)
+	press(KEY_D)
+	check(current_scene.menu.current()=="shake" and S.shake==1,"softer screen shake")
+	S.shake = 0
+	S.restore()
+	check(S.shake==1,"and it is remembered")
+	S.shake = 0
 	press(KEY_ESCAPE)
 	check(current_scene.menu.kind=="title","back to title")
 	DirAccess.remove_absolute(P.path)
