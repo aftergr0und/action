@@ -15,7 +15,7 @@ const SKY = Color("8fc1d8")
 const CARD = Rect2(208,37,260,184)
 const ROWS = 8
 # Settings turned with left and right; the keys come after them.
-const KNOBS = ["sound","music","size","flash","shake"]
+const KNOBS = ["sound","music","size","flash","shake","trace"]
 # The dojo's weapons, by the short names that fit its chip.
 const ARMS = ["카타나","망치","쌍검","장궁","대검","사슬낫","너클","곤봉","건틀릿"]
 const DOORS = 7
@@ -398,6 +398,7 @@ func side(step):
 				S.apply_window()
 			"flash": S.flash = posmod(S.flash+step,3)
 			"shake": S.shake = posmod(S.shake+step,3)
+			"trace": S.trace = posmod(S.trace+step,2)
 		S.store()
 		c.volumes()
 		c.sound_requested.emit("menu_ok")
@@ -804,7 +805,7 @@ func name_row(id):
 		for action in S.ACTIONS:
 			if action[0]==id:
 				return action[1]
-		return {"sound":"효과음","music":"음악","size":"창 크기","flash":"화면 번쩍임","shake":"화면 흔들림","reset":"기본 키로 되돌리기"}[id]
+		return {"sound":"효과음","music":"음악","size":"창 크기","flash":"화면 번쩍임","shake":"화면 흔들림","trace":"입력 키 표시","reset":"기본 키로 되돌리기"}[id]
 	return P.info(id).name
 
 # What stands at the right end of a row, its colour, and whether a "can do" dot is shown.
@@ -849,7 +850,7 @@ func tag(id):
 				return ["",DIM,false]
 			if not id in KNOBS:
 				return ["새 키를 누르세요" if capture==id else S.name_of(id),GOLD if capture==id else PALE,false]
-			return [{"sound":str(S.sound),"music":str(S.music),"size":S.SIZES[S.size],"flash":S.FLASHES[S.flash],"shake":S.FLASHES[S.shake]}[id],PALE,false]
+			return [{"sound":str(S.sound),"music":str(S.music),"size":S.SIZES[S.size],"flash":S.FLASHES[S.flash],"shake":S.FLASHES[S.shake],"trace":S.SHOWN[S.trace]}[id],PALE,false]
 	return ["",DIM,false]
 
 # Words on the main button, and whether pressing it will work.

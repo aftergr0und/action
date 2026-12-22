@@ -346,6 +346,7 @@ func foreground():
 			var size = Vector2.ONE*item.beat.size*maxf(0.2,ready)
 			T.paint(overlay,c,Rect2(from-size/2,size),item.warn,from,f.time)
 	super()
+	if not menu: trace_hud(253,2)
 
 func diagnostics():
 	overlay.draw_set_transform(Vector2(-cam,0))

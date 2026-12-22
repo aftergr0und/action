@@ -14,6 +14,9 @@ static var size := 1
 static var flash := 0	# index into FLASHES
 static var shake := 0	# screen shake, index into FLASHES too
 
+static var trace := 0	# pressed keys shown in a fight, index into SHOWN
+const SHOWN = ["켬","끔"]
+
 static func read_keys():
 	var out = {}
 	for item in ACTIONS:
@@ -75,7 +78,7 @@ static func store():
 	if path:
 		var file = FileAccess.open(path,FileAccess.WRITE)
 		if file:
-			file.store_string(JSON.stringify({"keys":keys,"sound":sound,"music":music,"size":size,"flash":flash,"shake":shake},"\t"))
+			file.store_string(JSON.stringify({"keys":keys,"sound":sound,"music":music,"size":size,"flash":flash,"shake":shake,"trace":trace},"\t"))
 
 static func number(raw,id,limit,fallback):
 	return clampi(int(raw[id]),0,limit) if raw.get(id) is float else fallback
@@ -91,6 +94,7 @@ static func restore():
 	size = number(raw,"size",3,1)
 	flash = number(raw,"flash",2,0)
 	shake = number(raw,"shake",2,0)
+	trace = number(raw,"trace",1,0)
 	var saved = raw.get("keys")
 	keys = defaults.duplicate()
 	apply_keys()
