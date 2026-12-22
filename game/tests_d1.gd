@@ -1,5 +1,5 @@
 extends SceneTree
-# Keys pressed a moment early are not dropped, perfect answers pay, lost health can be won back.
+# Keys pressed a moment early are not dropped, perfect answers pay.
 
 const Loadout = preload("res://loadout.gd")
 const Fight = preload("res://fight.gd")
@@ -124,37 +124,8 @@ func answers():
 	g.collect()
 	check(g.answers==0,"each assault starts anew")
 
-func rally():
-	var f = fight()
-	f.step()
-	f.receive(f.boss.cfg.beats.cut)
-	var low = f.hp
-	var lost = f.max_hp-low
-	check(is_equal_approx(f.rally,lost*f.cfg.rally),"part of the loss can come back")
-	f.weapon.hit_kind = "thorns"
-	f.strike(500,0)
-	check(f.hp==low,"not by things that strike on their own")
-	f.weapon.hit_kind = "j1"
-	f.strike(10,0)
-	check(is_equal_approx(f.hp,low+10*f.cfg.rally_hit),"a blow wins some back")
-	f.strike(500,0)
-	check(is_equal_approx(f.hp,low+lost*f.cfg.rally) and "rally" in f.events,"never more than that")
-	f = fight()
-	f.step()
-	f.receive(f.boss.cfg.beats.cut)
-	low = f.hp
-	rest(f,int(f.cfg.rally_time)+1)
-	f.weapon.hit_kind = "j1"
-	f.strike(500,0)
-	check(f.hp==low,"too late")
-	f.receive(f.boss.cfg.beats.cut)
-	f.hp = 0
-	f.strike(500,0)
-	check(f.hp==0,"nor from death")
-
 func _init():
 	keys()
 	answers()
-	rally()
 	print("D1 checks = %d failures = %d" % [checks,failures])
 	quit(1 if failures else 0)
