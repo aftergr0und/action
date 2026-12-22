@@ -59,6 +59,6 @@ func a_result():
 	a.f.boss.hp = 0
 	a.elapsed = 5200
 	a.advance_frame()
-	for i in 120: a._physics_process(0)
+	for i in 160: a._physics_process(0)
 	await shot("result")
 	quit()

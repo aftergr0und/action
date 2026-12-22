@@ -36,7 +36,7 @@ static func paint(canvas, kind, rect: Rect2, left, tip, tick, ready=1.0, from=nu
 		return
 	# The warned area fills from the attacker's side; full means now.
 	# Unfilled part stays faint so the growing fill reads at a glance.
-	canvas.draw_rect(rect, Color(c, 0.62 if ready>=1 else 0.12))
+	canvas.draw_rect(rect, Color(c, 0.5 if ready>=1 else 0.12))
 	if ready<1:
 		var grown = rect
 		grown.size.x = roundf(rect.size.x*ready)
@@ -47,7 +47,7 @@ static func paint(canvas, kind, rect: Rect2, left, tip, tick, ready=1.0, from=nu
 		elif from!=null and from>rect.position.x+4:
 			grown.position.x = lerpf(clampf(from,rect.position.x,rect.end.x),rect.position.x,ready)
 		# Fill brightens as the hit nears, with a bright moving front edge.
-		canvas.draw_rect(grown, Color(c, 0.38 + 0.22*ready))
+		canvas.draw_rect(grown, Color(c, 0.28 + 0.2*ready))
 		if grown.size.x >= 1:
 			var ex = grown.end.x-2 if lead > 0 else grown.position.x
 			canvas.draw_rect(Rect2(ex, rect.position.y, 2, rect.size.y), Color(c.lightened(0.55), 0.95))

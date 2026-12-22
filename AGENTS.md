@@ -15,7 +15,7 @@
 ```powershell
 $g = "$env:USERPROFILE\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe"
 & $g --headless --path . --import
-foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth","tests_g1","tests_t1","tests_x1","tests_x2","tests_x3","tests_u1") { & $g --headless --path . --script "$t.gd" }  # 검사 12종, 실패 시 종료 코드 1. tests_m3은 뒤에 `-- <보스 0~9>`를 붙여 나눠 돌릴 수 있다
+foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth","tests_g1","tests_t1","tests_x1","tests_x2","tests_x3","tests_u1","tests_fx") { & $g --headless --path . --script "$t.gd" }  # 검사 13종, 실패 시 종료 코드 1. tests_m3은 뒤에 `-- <보스 0~9>`를 붙여 나눠 돌릴 수 있다
 & $g --headless --path . --script sweep.gd -- 20     # 무기×보스×난이도 밸런스 (전 무기·실수 모델: -- 10 -1 -1 0.3 -1)
 & $g --headless --path . --script sweep_tower.gd -- 2 1 30  # 탑 층별 밸런스 (판 수, 첫 층, 끝 층)
 & $g --headless --path . --script journey.gd        # 새 저장에서 전투력 650까지 필요한 승수
@@ -40,7 +40,7 @@ foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth
 | 저주·탑·의뢰 | `curses.gd`+`data/affixes.json`, `tower.gd`+`data/tower.json`, `board.gd`+`data/bounties.json`, 유물 `data/relics.json`, 단련 `temper.json`, 룬 조합 `words.json`, 사냥꾼·보스 연구 `hunter.json`, 무기별 유파 `schools.json`(규칙은 `schools.gd`)(나머지 규칙은 `profile.gd`, 전투 효과는 `fight.gd`) |
 | 소리 | `sfx.gd`, `music.gd` (합성) |
 | 수치 | `data/*.json` — player·무기 9·보스 10·difficulty·feel(히트스톱)·growth |
-| 검증 도구 | `tests*.gd`, `pilot.gd`(숙련 봇)·`pilot_human.gd`(사람 모델, 밸런스 기준), `sweep.gd`, `sweep_tower.gd`, `journey.gd`, `growth.gd`, `perf.gd`, `capture_*.gd`, `sheet.gd` |
+| 검증 도구 | `tests*.gd`, `pilot.gd`(숙련 봇)·`pilot_human.gd`(사람 모델, 밸런스 기준), `sweep.gd`, `sweep_tower.gd`, `journey.gd`, `growth.gd`, `perf.gd`, `juice.gd`(정지·반전·흔들림 측정), `film.gd`(실전 순간 연속 캡처), `capture_*.gd`, `sheet.gd` |
 
 ## 규칙
 
