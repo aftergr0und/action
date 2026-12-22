@@ -340,8 +340,6 @@ func advance_frame(held := {}):
 				fx.ring(f.p-Vector2(0,24),44,f.school.tint,12,1.0,4)
 			"breather":
 				for i in 8: fx.spray(f.p-Vector2(i%4*5-8,4),Vector2.UP,2,3,0.4,Color("8fe0b0"),"spark",26)
-			"rally":
-				for i in 5: fx.spray(f.p-Vector2(i%3*6-6,8),Vector2.UP,2,3,0.4,Color("8fe0b0"),"spark",20)
 			"phoenix":
 				sound_requested.emit("combo_milestone")
 				jolt("strong")
@@ -637,7 +635,7 @@ func age_effects():
 	elif slow: edge_tint = INK
 	edge = want if want>edge else move_toward(edge,want,feel.edge_fade)
 	cool = move_toward(cool,feel.cool if slow and f.time-f.roll_at<90 and not f.boss.stun else 0.0,0.12)
-	drain_hp = maxf(f.hp+f.rally,move_toward(drain_hp,f.hp,0 if hurt else 0.7))
+	drain_hp = maxf(f.hp,move_toward(drain_hp,f.hp,0 if hurt else 0.7))
 	drain_boss = maxf(f.boss.hp,move_toward(drain_boss,f.boss.hp,0 if hit_age<24 else f.boss.cfg.hp*0.004))
 	hurt = maxi(0,hurt-1)
 	for fx in effects.duplicate():

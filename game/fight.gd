@@ -93,9 +93,6 @@ var escape_at := -1000
 var guard_at := -1000
 var jump_at := -1000
 var left_at := -1000
-# Health lost to the last blow that hitting back still returns, and until when.
-var rally := 0.0
-var rally_until := 0
 
 func _init(equipped = preload("res://katana.gd").new(), enemy = preload("res://patterns.gd").new()):
 	weapon = equipped
@@ -218,8 +215,6 @@ func strike(amount, buildup):
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	var previous_hp = boss.hp
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else give))
-	if rally and hp > 0 and weapon.hit_kind not in OWN:
-		regain(raw * cfg.rally_hit)
 	if gear.leech:
 		drawn += previous_hp - boss.hp
 		while drawn >= 800:
@@ -276,13 +271,6 @@ func strike(amount, buildup):
 		strike(gear.thread, 2)
 		weapon.hit_kind = kind
 		events.append("thread")
-
-# Hitting back soon after a blow wins part of the lost health back.
-func regain(amount):
-	amount = minf(amount, rally)
-	rally -= amount
-	hp = minf(max_hp, hp + amount)
-	if not rally: events.append("rally")
 
 # Situational damage bonuses, together never above +80%. Shots of one's own do not use them up.
 func conditional():
@@ -427,8 +415,6 @@ func receive(data):
 		if boss.cfg.beats[key] == data:
 			taken[key] = taken.get(key, 0.0) + damage
 	hp = maxf(0, hp - damage)
-	rally = damage * cfg.rally
-	rally_until = time + int(cfg.rally_time)
 	if boss.curses: boss.Curses.wound(boss, self)
 	drink_until = 0
 	roll_at = -1000
@@ -553,7 +539,6 @@ func step(keys := {}):
 		events.append("echo")
 	if combo and time >= combo_until:
 		combo = 0
-	if time >= rally_until: rally = 0
 	if guard >= 0 and not parry_grade():
 		miss(cfg.miss)
 	if weapon.stance_until and time >= weapon.stance_until:
