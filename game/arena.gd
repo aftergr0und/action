@@ -557,7 +557,7 @@ func ticks_left(who,key):
 func open_rim(at,face):
 	if not bared or finale or result: return
 	var k = minf(1,bared/float(feel.bared.fade))*(0.8+0.2*sin(f.time*0.5))
-	for side in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1)]: knight.paint(self,at+side*2,face,Color(6,4.2,1.4,0.55*k))
+	for side in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1)]: knight.paint(self,at+side*2,face,Color(12,7,1.5,0.8*k))
 
 # The last blow: everything holds in the dark, then the boss falls in slow motion.
 func begin_finale():

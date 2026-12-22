@@ -3,6 +3,9 @@ extends SceneTree
 
 const Arena = preload("res://arena.gd")
 const S = preload("res://settings.gd")
+# Stand-ins for the fight rules that report these moments.
+class Open extends "res://patterns.gd":
+	var bared := 0
 var count := 0
 var failures := 0
 
@@ -60,6 +63,19 @@ func _init():
 			a.advance_frame()
 			if i==length/2-1: half = a.f.time-from
 		check(absf(a.f.time-from-length*0.4)<=1 and half<=ceili((a.f.time-from)/3.0),"slow motion eases %d" % length)
+	# A broken guard bursts once and is followed until it closes.
+	var g = Open.new()
+	g.intro = 0
+	a.f.boss = g
+	g.bared = 48
+	a.fx.rings.clear()
+	a.turning_points()
+	g.bared = 47
+	a.turning_points()
+	check(a.bared==47 and a.fx.rings.size()==1,"one burst per broken guard")
+	g.bared = 0
+	a.turning_points()
+	check(a.bared==0,"guard closed")
 	# The finishing blow holds, then the fall runs to its end.
 	a.f.boss.hp = 0
 	a.f.p.x = 40
