@@ -62,7 +62,7 @@ func may_attack(f,danger):
 	if g.gap and not g.winded and gap_seen!=g.serial:
 		gap_seen = g.serial
 		tempted = rng.randf()<GREED
-	var open = g.stun>0 or g.reel>0 or g.winded or tempted and (g.gap>0 or g.pattern.is_empty() or not g.warn and danger.is_empty())
+	var open = g.stun>0 or g.reel>0 or g.bared>0 or g.winded or tempted and (g.gap>0 or g.pattern.is_empty() or not g.warn and danger.is_empty())
 	if not open:
 		open_at = -1
 		# A warning not yet understood does not stop anyone mid-string.

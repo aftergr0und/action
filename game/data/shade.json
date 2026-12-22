@@ -3,8 +3,8 @@
  "name":"이름 없는 그림자","hp":7900,"spawn":345,"width":22,"height":44,"near":50,
  "speed":185,"engage":66,"min_gap":30,"keep":84,"salute":100,"phase":0.7,
  "tire":0.35,"awaken":{"at":0.15,"bouts":3,"damage":1.45},"roar":78,"anchors":[[108,94],[240,80],[372,94]],"limit":140,"growth":0.25,
- "cap":2,"stun":180,"vulnerable":1.3,"stun_word":"그림자가 흩어진다!","easy":{"damage":0.86},"deep":{"night":[0.87,0.8],"abyss":[0.78,0.68]},"hard":{"warning":0.92,"gap":0.88,"damage":0.8},
- "normal":{"warning":1,"damage":0.49,"gap":1},
+ "cap":2,"stun":180,"vulnerable":1.3,"stun_word":"그림자가 흩어진다!","easy":{"damage":0.86},"deep":{"night":[0.87,1.09],"abyss":[0.78,0.94]},"hard":{"warning":0.92,"gap":0.88,"damage":0.855},
+ "normal":{"warning":1,"damage":0.588,"gap":1},
  "patterns":[
   {"name":"빌린 칼","phase":1,"weight":5,"gap":48,"favor":{"near":1.6},"beats":["cut","cut2"],"variants":[["cut","cut2","cut3"],["cut","lift_"]]},
   {"name":"발도 돌진","phase":1,"weight":4,"gap":54,"favor":{"far":1.8},"beats":["draw"],"variants":[["cut","draw"]]},
