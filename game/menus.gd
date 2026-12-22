@@ -96,10 +96,18 @@ func sorted():
 func arranged(all):
 	if tab==0 and only: all = all.filter(func(id): return P.info(id).type==only)
 	var keys = {}
+	var by = SORTS[kind][order[kind]]
+	var arms = P.G.weapons.keys()
+	# A piece not made yet starts at the same level as any other of its slot.
+	var begun = P.begun(all[0]) if all else 0
 	for id in all:
-		var place_ = P.G.bosses.find(P.info(id).boss)*100+(P.G.weapons.keys().find(P.info(id).type)-(50 if not "_" in id else 0) if tab==0 else 0)
-		keys[id] = {"전투력순":-P.item_power(id)*1000+place_,"강화순":-P.data.items.get(id,{"level":0}).level*1000+place_,"보스순":place_,
-			"제작 가능순":place_+(20000 if P.owned(id) else 0 if P.affordable(P.craft_cost(id)) else 10000)}[SORTS[kind][order[kind]]]
+		var info = P.info(id)
+		var place_ = P.G.bosses.find(info.boss)*100+(arms.find(info.type)-(50 if not "_" in id else 0) if tab==0 else 0)
+		match by:
+			"전투력순": place_ -= worth(id,begun)*1000
+			"강화순": place_ -= P.data.items.get(id,{"level":0}).level*1000
+			"제작 가능순": place_ += 20000 if P.owned(id) else 0 if P.affordable(P.craft_cost(id)) else 10000
+		keys[id] = place_
 	all.sort_custom(func(a,b): return keys[a]<keys[b])
 	return all
 
@@ -131,7 +139,24 @@ func goods():
 		if P.data.records.has(boss): for n in 3: out.append(boss+str(n+1))
 	return out
 
-func rows():
+# While a frame is drawn the list is worked out once; keys and clicks always get a fresh one.
+var kept = null
+# Own strength, looked up once a frame for the same reason.
+var own := 0
+# What each piece is worth, by its upgrades and runes: only a changed piece is worked out again.
+var worths := {}
+
+func worth(id,begun):
+	var state = P.data.items[id].hash() if P.owned(id) else begun
+	var known = worths.get(id)
+	if not known or known[0]!=state:
+		known = [state,P.item_power(id)]
+		worths[id] = known
+	return known[1]
+
+func rows(): return kept if kept!=null else listed()
+
+func listed():
 	if item or (kind=="rack" and tab==4): return runes_for()
 	if relics(): return P.R.kinds.keys()
 	match kind:
@@ -791,8 +816,8 @@ func tag(id):
 			if P.owned(id): return ["착용",GOLD,false] if id in P.data.equipped.values() else ["보유",DIM,false]
 			return [str(P.item_power(id)),PALE,P.affordable(P.craft_cost(id))]
 		"rack":
-			var diff = P.power_with(id)-P.power()
 			if id in P.data.equipped.values(): return ["착용  %d" % P.item_power(id),GOLD,false]
+			var diff = P.power_with(id)-(own if kept!=null else P.power())
 			return ["%s  %d" % ["▲%d" % diff if diff>0 else "▼%d" % -diff if diff else "=",P.item_power(id)],UP if diff>0 else DOWN if diff else DIM,false]
 		"anvil":
 			var level = P.data.items[id].level
@@ -858,6 +883,12 @@ func action():
 	return ["확인",true]
 
 func draw():
+	kept = listed()
+	own = P.power()
+	paint()
+	kept = null
+
+func paint():
 	var o = c.overlay
 	spots.clear()
 	widest = 0.0

@@ -163,6 +163,30 @@ func panels():
 		c.queue_redraw()
 		c.overlay.queue_redraw()
 		await settle()
+	# The list kept while drawing never outlives the frame, and a kept strength follows upgrades.
+	c.menu = c.Menus.new(c,"rack")
+	m = c.menu
+	m.tab = 1
+	c.queue_redraw()
+	c.overlay.queue_redraw()
+	await settle()
+	check(m.kept==null,"nothing kept between frames")
+	m.rows()
+	P.data.items.iella_helm.level = 0
+	P.data.items.garon_helm.level = 20
+	check(m.rows()[0]=="garon_helm","sorted by strength now")
+	P.data.items.iella_helm.level = 20
+	P.data.items.garon_helm.level = 0
+	check(m.rows()[0]=="iella_helm","and again after a change")
+	m.kind = "forge"
+	m.tab = 0
+	for by in 3:
+		m.order.forge = by
+		var kinds = m.rows()
+		var powers = kinds.map(func(x): return P.item_power(x))
+		if by==2: check(range(1,powers.size()).all(func(i): return powers[i]<=powers[i-1]),"forge sorts by strength")
+		check(kinds.size()==P.catalogue().filter(func(x): return "_" in x and P.info(x).slot=="weapon").size(),"nothing lost by sorting")
+	m.order.forge = 0
 	c.menu = c.Menus.new(c,"door")
 	c.queue_redraw()
 	c.overlay.queue_redraw()
