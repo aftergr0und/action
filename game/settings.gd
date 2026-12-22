@@ -3,6 +3,8 @@ extends RefCounted
 
 const ACTIONS = [["left","왼쪽 이동"],["right","오른쪽 이동"],["down","아래"],["jump","점프"],["dodge","회피"],["parry","패링"],["light","약공격"],["heavy","강공격"],["skill","무기 스킬"],["element1","속성 1"],["element2","속성 2"],["potion","물약 / 다시 도전"],["interact","시설 사용 / 캠프로"]]
 const RESERVED = [KEY_ESCAPE,KEY_F1]
+# The page played in a browser (itch.io). The browser owns the window there, and Esc leaves its full screen.
+static var web := OS.has_feature("web")
 const SIZES = ["960 x 540","1440 x 810","1920 x 1080","전체 화면"]
 const FLASHES = ["켬","약하게","끔"]
 static var path := ""
@@ -35,7 +37,7 @@ static func text(hint):
 
 # A key already in use swaps places, so no action is ever left without one.
 static func rebind(action,code):
-	if code in RESERVED or code==0:
+	if reserved(code) or code==0:
 		return false
 	for other in keys:
 		if keys[other]==code and other!=action and not shared(action,other):
@@ -46,6 +48,19 @@ static func rebind(action,code):
 	apply_keys()
 	store()
 	return true
+
+static func reserved(code):
+	return code in RESERVED or (web and code==KEY_P)
+
+# In a browser P does what Esc does, because the browser takes Esc in full screen.
+static func adapt():
+	if not web: return
+	var event = InputEventKey.new()
+	event.physical_keycode = KEY_P
+	InputMap.action_add_event("pause",event)
+
+static func full():
+	return DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
 
 static func shared(a,b):
 	return a!=b and a in ["element2","interact"] and b in ["element2","interact"]
@@ -61,6 +76,9 @@ static func apply_keys():
 
 static func apply_window():
 	if DisplayServer.get_name()=="headless":
+		return
+	if web:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full() else DisplayServer.WINDOW_MODE_FULLSCREEN)
 		return
 	if size==3:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -103,6 +121,6 @@ static func restore():
 			if unique.has(fixed[action]) and not shared(action,unique[fixed[action]]):
 				return
 			unique[fixed[action]] = action
-		if not RESERVED.any(func(x): return unique.has(x)):
+		if not unique.keys().any(reserved):
 			keys = fixed
 			apply_keys()

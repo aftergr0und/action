@@ -10,7 +10,8 @@ func _ready():
 		booted = true
 		S.path = "user://settings.json"
 		S.restore()
-		if S.size!=1:
+		S.adapt()
+		if S.size!=1 and not S.web:
 			S.apply_window()
 	super()
 	f.p.x = 345

@@ -1,1 +1,3 @@
 game/.godot/
+game/web/*.res
+build/

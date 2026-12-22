@@ -172,7 +172,7 @@ func listed():
 	match kind:
 		"tower": return range(1,maxi(30,Tower.best()+3)+1)
 		"board": return range(3) if tab==0 else Board.quests()
-		"title": return ["이어하기","새 게임","설정","종료"]
+		"title": return ["이어하기","새 게임","설정"]+([] if S.web else ["종료"])
 		"pause": return ["계속","소지품","기술표","설정","타이틀로"]
 		"fight": return ["계속","기술표","설정","처음부터 다시","포기하고 캠프로"]
 		"ground": return ["계속"]+c.D.options.map(func(x): return x[1]+("   켬" if c.opts[x[0]] else "   끔"))+["기록 초기화","기술표","설정","캠프로"]
@@ -268,6 +268,7 @@ func key(code):
 			say("키를 바꿨습니다")
 		capture = ""
 		return ""
+	if S.web and code==KEY_P: code = KEY_ESCAPE
 	var count = rows().size()
 	if gift:
 		if c.f.time-gift_at>50: gift = {}
@@ -394,7 +395,8 @@ func side(step):
 			"sound": S.sound = clampi(S.sound+step,0,10)
 			"music": S.music = clampi(S.music+step,0,10)
 			"size":
-				S.size = posmod(S.size+step,4)
+				if not S.web: S.size = posmod(S.size+step,4)
+				elif not S.full(): say("전체 화면에서는 Esc 대신 P를 누르세요")
 				S.apply_window()
 			"flash": S.flash = posmod(S.flash+step,3)
 			"shake": S.shake = posmod(S.shake+step,3)
@@ -804,7 +806,7 @@ func name_row(id):
 		for action in S.ACTIONS:
 			if action[0]==id:
 				return action[1]
-		return {"sound":"효과음","music":"음악","size":"창 크기","flash":"화면 번쩍임","shake":"화면 흔들림","reset":"기본 키로 되돌리기"}[id]
+		return {"sound":"효과음","music":"음악","size":"전체 화면" if S.web else "창 크기","flash":"화면 번쩍임","shake":"화면 흔들림","reset":"기본 키로 되돌리기"}[id]
 	return P.info(id).name
 
 # What stands at the right end of a row, its colour, and whether a "can do" dot is shown.
@@ -849,7 +851,7 @@ func tag(id):
 				return ["",DIM,false]
 			if not id in KNOBS:
 				return ["새 키를 누르세요" if capture==id else S.name_of(id),GOLD if capture==id else PALE,false]
-			return [{"sound":str(S.sound),"music":str(S.music),"size":S.SIZES[S.size],"flash":S.FLASHES[S.flash],"shake":S.FLASHES[S.shake]}[id],PALE,false]
+			return [{"sound":str(S.sound),"music":str(S.music),"size":("켬" if S.full() else "끔") if S.web else S.SIZES[S.size],"flash":S.FLASHES[S.flash],"shake":S.FLASHES[S.shake]}[id],PALE,false]
 	return ["",DIM,false]
 
 # Words on the main button, and whether pressing it will work.
@@ -1757,6 +1759,7 @@ func title(o):
 	options(o,182,140)
 	if note:
 		middle(240,236,note,DOWN if not good else UP)
+	elif S.web and not OS.is_userfs_persistent(): middle(240,236,"이 브라우저 설정에서는 기록이 저장되지 않습니다 (시크릿 창·쿠키 차단)",DOWN)
 	middle(240,262,"W S 고르기      E 또는 Enter 확인      마우스 클릭",DIM)
 
 func reveal(o):
