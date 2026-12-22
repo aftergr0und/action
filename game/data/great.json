@@ -1,7 +1,7 @@
 {
  "id":"great", "slot":4,
  "calls":{"slash3":"진 베기","apex":"진 베기·극","awake":"각성 진 베기","quick":"즉발 베기","backcut":"되베기","rise":"올려 베기","cleave":"낙하 베기","rift":"대지 절단","whirl":"회전 대참","skyfall":"천공 낙참","unleash":"투지 해방"},
- "might": 0.95, "bonus":-0.03, "guard_scale":1.5,
+ "might": 1.0, "bonus":-0.03, "guard_scale":1.5,
  "capacity":100, "combo":60, "boost":36, "cancel":10, "stop":5,
  "charge":[30,66,108],
  "walk":0.3, "link":26, "flow":5, "primed":70,

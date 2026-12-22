@@ -90,6 +90,12 @@ var taken := {}
 var buffered := ""
 var buffered_at := 0
 var escape_at := -1000
+var guard_at := -1000
+var jump_at := -1000
+var left_at := -1000
+# Health lost to the last blow that hitting back still returns, and until when.
+var rally := 0.0
+var rally_until := 0
 
 func _init(equipped = preload("res://katana.gd").new(), enemy = preload("res://patterns.gd").new()):
 	weapon = equipped
@@ -212,6 +218,8 @@ func strike(amount, buildup):
 		amount *= 1 + cfg.combo_bonus[combo_tier() - 1]
 	var previous_hp = boss.hp
 	boss.hp = maxf(0, boss.hp - amount * (boss.cfg.vulnerable * weapon.config.get("stun_bonus",1) if boss.stun else give))
+	if rally and hp > 0 and weapon.hit_kind not in OWN:
+		regain(raw * cfg.rally_hit)
 	if gear.leech:
 		drawn += previous_hp - boss.hp
 		while drawn >= 800:
@@ -268,6 +276,13 @@ func strike(amount, buildup):
 		strike(gear.thread, 2)
 		weapon.hit_kind = kind
 		events.append("thread")
+
+# Hitting back soon after a blow wins part of the lost health back.
+func regain(amount):
+	amount = minf(amount, rally)
+	rally -= amount
+	hp = minf(max_hp, hp + amount)
+	if not rally: events.append("rally")
 
 # Situational damage bonuses, together never above +80%. Shots of one's own do not use them up.
 func conditional():
@@ -334,6 +349,7 @@ func receive(data):
 				school.event(self,"dodge")
 			events.append("evade")
 			shine()
+			boss.answered()
 			weapon.evaded(self)
 			lanterns(gear.ember + gear.lantern, 9)
 		return
@@ -362,6 +378,7 @@ func receive(data):
 			shine()
 			if data.color == "red":
 				boss.reel = int(cfg.reel)
+			boss.answered()
 			boss.perfect(self,data)
 			boss.buildup(self, (data.fraction * boss.limit if data.has("fraction") else data.get("breaks", cfg.perfect_break)) * weapon.config.get("guard_scale",1))
 			if data.color == "yellow" and not data.has("returns") and weapon.absorb(self):
@@ -410,6 +427,8 @@ func receive(data):
 		if boss.cfg.beats[key] == data:
 			taken[key] = taken.get(key, 0.0) + damage
 	hp = maxf(0, hp - damage)
+	rally = damage * cfg.rally
+	rally_until = time + int(cfg.rally_time)
 	if boss.curses: boss.Curses.wound(boss, self)
 	drink_until = 0
 	roll_at = -1000
@@ -432,14 +451,20 @@ func motion(axis, jump, down):
 		if down and grounded and p.y < cfg.floor:
 			p.y += 1
 			grounded = false
+			jump_at = -1000
 		elif grounded or extra:
-			var height = cfg.jump * (1 if grounded else cfg.double)
-			if not grounded:
+			# A step off a ledge still counts as standing for a moment.
+			var solid = grounded or time - left_at <= cfg.coyote
+			var height = cfg.jump * (1 if solid else cfg.double)
+			if not solid:
 				flip_at = time
 				leap_until = time + 90
-			extra = grounded
+			extra = solid
 			grounded = false
+			jump_at = -1000
+			left_at = -1000
 			vy = -sqrt(2 * cfg.gravity * height)
+	var stood = grounded
 	if time - roll_at < cfg.roll:
 		p.x += roll_face * cfg.distance * weapon.config.get("weave",1.0) / cfg.roll
 	elif weapon.stance_until <= time:
@@ -459,26 +484,39 @@ func motion(axis, jump, down):
 	if not grounded and p.y >= floor_y:
 		landing = time
 	grounded = p.y >= floor_y
+	if stood and not grounded:
+		left_at = time
 	if grounded:
 		p.y = floor_y
 		vy = 0
 		extra = true
 
-# An attack pressed just before the last one ends still comes out. So does a dodge
-# pressed mid-swing: it waits for the swing to let go. A parry stays exact.
+# A key pressed a moment too early waits for the body to let go: attacks and the potion, jumps until the landing,
+# dodges and, for a shorter moment, parries. The later of a dodge and a parry counts.
 func buffer(keys):
-	if weapon.move and not weapon.can_cancel():
-		if keys.has("dodge"): escape_at = time
-	elif time-escape_at<=cfg.buffer:
-		if time>=locked and not keys.has("parry"):
+	if keys.has("jump"): jump_at = time
+	elif time - jump_at <= cfg.buffer:
+		keys = keys.duplicate()
+		keys.jump = true
+	var bound_ = time < locked or guard >= 0 or time < weapon.stance_until or time - roll_at < cfg.roll + weapon.config.get("recovery",cfg.recovery) or not weapon.can_cancel()
+	if keys.has("parry"):
+		escape_at = -1000
+		guard_at = time if bound_ else -1000
+	elif keys.has("dodge"):
+		guard_at = -1000
+		escape_at = time if bound_ else -1000
+	elif not bound_:
+		var late = "parry" if time - guard_at <= cfg.parry_buffer else "dodge" if time - escape_at <= cfg.buffer else ""
+		if late:
 			keys = keys.duplicate()
-			keys.dodge = true
+			keys[late] = true
+		guard_at = -1000
 		escape_at = -1000
 	if weapon.config.get("id")=="charge":
 		if weapon.charging and not keys.has("held"): weapon.released = true
 		if buffered=="heavy" and keys.has("held"): buffered_at = time
 	var busy = weapon.move != "" or time < locked or time - roll_at < cfg.roll or guard >= 0
-	for action in ["light","heavy","skill"]:
+	for action in ["light","heavy","skill","potion"]:
 		if keys.has(action):
 			buffered = action if busy else ""
 			if busy and action!="skill" and keys.has("down") and weapon.config.get("id")=="staff":
@@ -497,6 +535,8 @@ func step(keys := {}):
 	impacts.clear()
 	cast.log.clear()
 	if boss.intro:
+		# Any action cuts the entrance short.
+		if ["light","heavy","skill","jump","dodge","parry"].any(func(key): return keys.has(key)): boss.intro = mini(boss.intro,int(cfg.entrance))
 		boss.tick(self)
 		return
 	time += 1
@@ -513,6 +553,7 @@ func step(keys := {}):
 		events.append("echo")
 	if combo and time >= combo_until:
 		combo = 0
+	if time >= rally_until: rally = 0
 	if guard >= 0 and not parry_grade():
 		miss(cfg.miss)
 	if weapon.stance_until and time >= weapon.stance_until:
@@ -550,13 +591,17 @@ func step(keys := {}):
 				guard = time
 				cast.parry_until = time + int(cfg.parry*60)
 		elif keys.has("dodge") and weapon.can_cancel() and time - roll_at >= cfg.roll + recovery:
+			# Away from the swing means where the key points, not where the swing looked.
+			if axis: face = axis
 			if not weapon.sidestep(self): dodge()
 		elif keys.has("potion") and potions and hp < max_hp and weapon.move == "" and not weapon.charging:
 			potions -= 1
 			drink_until = time + int(cfg.drink)
 		else:
 			weapon.input(self, keys)
-			if keys.has("jump") and not keys.has("down") and weapon.leap(self): jump = false
+			if keys.has("jump") and not keys.has("down") and weapon.leap(self):
+				jump = false
+				jump_at = -1000
 	if weapon.move != before or (weapon.move and weapon.age == 0):
 		buffered = ""
 	if school: school.tick(self)

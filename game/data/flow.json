@@ -5,5 +5,5 @@
   {"name":"tired","bout":3,"open":3.4,"link":1.5,"warning":1.12,"damage":0.9},
   {"name":"awakened","bout":10,"open":2,"link":0.6,"warning":0.92,"damage":1.2}
  ],
- "bare":1.7,"guard":0.45,"caught":1.4,"rise":0.5,"lull":1.5,"collapse":5.5,"favor":4,"short":3
+ "bare":1.7,"guard":0.45,"bared":48,"cut":0.4,"caught":1.4,"rise":0.5,"lull":1.5,"collapse":5.5,"favor":4,"short":3
 }
