@@ -79,27 +79,24 @@ func camp():
 	P.data = P.fresh()
 	await go("hub")
 	var c = current_scene
-	check(c.dock.map(func(x): return x[0])==["door","rack","forge","dojo","ground"],"only open places on the bar")
-	press(KEY_3)
-	check(c.menu!=null and c.menu.kind=="forge","3 opens the forge")
-	press(KEY_2)
-	check(c.menu.kind=="rack","and 2 swaps it for the rack")
-	press(KEY_0)
-	check(c.menu.kind=="rack","a closed place has no key")
-	press(KEY_ESCAPE)
-	press(KEY_ESCAPE)
-	check(c.menu==null,"Esc is the pause action, not a key of the bar")
+	for code in range(KEY_0,KEY_9+1): press(code)
+	check(c.menu==null,"number keys open nothing in the camp")
+	c.hop("tower")
+	check(c.menu==null,"a closed place stays closed")
+	c.hop("rack")
+	for code in range(KEY_0,KEY_9+1): press(code)
+	check(c.menu!=null and c.menu.kind=="rack","and swap nothing inside a panel")
+	c.menu = null
 	press(KEY_TAB)
 	check(c.menu.kind=="dojo" and c.menu.moves() and c.menu.current()==P.advice()[3],"Tab opens the very skill")
 	rich()
 	c.menu = null
 	c.refresh()
-	check(c.dock.size()==10 and c.dock.back()[3].end.x<=480,"all ten fit: %.0f" % c.dock.back()[3].end.x)
-	for place in c.dock:
-		if place[0]=="ground": continue
+	for place in c.PLACES:
+		if place[2]=="ground": continue
 		c.menu = null
-		c.hop(place[0])
-		check(c.menu!=null and c.menu.kind==place[0],"bar opens "+place[0])
+		c.visit(Vector2(place[0],200))
+		check(c.menu!=null and c.menu.kind==place[2],"a click opens "+place[2])
 	# Doing whatever Tab points at must lead somewhere new, never into a dead end.
 	var said = {}
 	for i in 12:
@@ -112,12 +109,8 @@ func camp():
 		press(KEY_G if tip[1]=="rack" or tip[1]=="dojo" and tip[2]==0 else KEY_E)
 		if c.menu.gift: c.menu.gift = {}
 	check(said.size()>=3,"moves on: "+str(said.keys()))
-	c.menu = null
-	c.f.p.x = 300
-	click(c.dock[1][3].get_center())
-	check(c.menu!=null and c.menu.kind=="rack","the bar takes clicks")
 	c.menu = c.Menus.new(c,"pause")
-	press(KEY_1)
+	press(KEY_TAB)
 	check(c.menu.kind=="pause","no shortcuts from the pause menu")
 	c.menu = c.Menus.new(c,"settings")
 	c.menu.capture = "light"

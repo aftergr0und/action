@@ -200,7 +200,7 @@ func aim(page,id):
 	if kind=="rack": note = "G 한 번으로 가장 강한 장비를 갖춥니다"
 	good = true
 
-# Whether the camp's number keys may swap this panel for another one.
+# Whether Tab may swap this panel for the one where the next thing is done.
 func open_floor(): return not item and not gift and not capture and not back_to
 
 func say(text_,fine=true):
@@ -1061,8 +1061,8 @@ func paint():
 	if paths(): hint = "A D 분류   W S 고르기   E 배우기   R 되돌리기"
 	if item: hint = "W S 고르기    E 끼우기, 빼기"+("    A D 바꿀 칸" if P.slots(item)>1 else "")
 	text(18,261,hint+"    Esc "+("뒤로" if item or back_to else "닫기"),DIM)
-	# The camp's shortcuts work from inside its panels too.
-	if open_floor() and c.dock.any(func(x): return x[0]==kind) and wide(hint)<280: right(466,261,"Tab 다음 할 일",Color(GOLD,0.8))
+	# Tab works from inside the camp's panels too.
+	if open_floor() and kind in c.waits and wide(hint)<280: right(466,261,"Tab 다음 할 일",Color(GOLD,0.8))
 	if gift:
 		reveal(o)
 
