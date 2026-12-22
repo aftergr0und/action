@@ -312,7 +312,6 @@
  "steps": {"dust": 3, "leap": 20},
  "finale": {"hold": 36, "dark": 0.82, "zoom": 0.16, "near": 0.2, "back": 0.06, "motes": 2},
  "bared": {"ring": 46, "shards": 10, "fade": 16},
- "rally_every": 9,
  "shake_scale": 1,
  "shake_speed": 1.35,
  "shake": {
