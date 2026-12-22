@@ -194,6 +194,7 @@ func _physics_process(_delta):
 	for action in ["jump","parry","dodge","light","heavy","skill"]:
 		if Input.is_action_just_pressed(action):
 			pending[action] = true
+			if by_mouse(action): trace.clicked[action] = true
 	if Input.is_action_pressed("light"):
 		held.repeat_light = true
 	if Input.is_action_pressed("heavy"):

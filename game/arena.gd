@@ -83,6 +83,8 @@ var paused := false
 var result := ""
 var elapsed := 0
 var pending := {}
+# Pressed keys and what came of them, drawn where there is something to fight.
+var trace = preload("res://trace.gd").new()
 
 func _physics_process(_delta):
 	if Input.is_action_just_pressed("interact") and dead==60:
@@ -128,6 +130,7 @@ func _physics_process(_delta):
 	for action in ["jump","parry","dodge","light","heavy","skill","potion"]:
 		if Input.is_action_just_pressed(action):
 			pending[action] = true
+			if by_mouse(action): trace.clicked[action] = true
 	var held := {}
 	for action in ["left","right","down"]:
 		if Input.is_action_pressed(action):
@@ -138,6 +141,11 @@ func _physics_process(_delta):
 	if Input.is_action_pressed("heavy"):
 		held.held = true
 	advance_frame(held)
+
+# The attack and the parry also sit on the mouse; what was really pressed is what gets shown.
+func by_mouse(action):
+	var button = {"light":MOUSE_BUTTON_LEFT,"parry":MOUSE_BUTTON_RIGHT}.get(action,0)
+	return button and Input.is_mouse_button_pressed(button) and not Input.is_physical_key_pressed(Hints.keys[action])
 
 func advance_frame(held := {}):
 	if not f.boss.intro and (not training or elapsed or pending or held.has("repeat_light")):
@@ -171,7 +179,9 @@ func advance_frame(held := {}):
 	var stood = f.grounded
 	var faced = f.face
 	came = [old_p,old_b]
+	var was = trace.state(f)
 	f.step(pending)
+	trace.note(f,pending,was)
 	for item in f.cast.log:
 		if item[0]=="begin": art.begin(self,item[1],item[2])
 		else: art.blow(self,item[1],item[2],item[3])
@@ -1052,6 +1062,9 @@ func entrance():
 	bars(20*(1-smoothstep(0.55,1,t)))
 	var dark = 1-smoothstep(0,0.3,t)
 	if dark>0: overlay.draw_rect(Rect2(0,36,480,234),Color(INK,dark))
+
+func trace_hud(y,count):
+	if Hints.trace==0 and result=="" and not paused and not f.boss.intro: trace.paint(overlay,6,y,f.time,count)
 
 func combo_hud():
 	if result or paused:
