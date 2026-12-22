@@ -301,7 +301,19 @@
   "overdrive"
  ],
  "climax": 12,
+ "stall": {"limit": 7, "recover": 0.3},
+ "slow_from": 0.17,
+ "recoil": {"light": 1, "heavy": 3, "strong": 5, "ticks": 10},
+ "glint": {"light": 0.35, "heavy": 1.0, "fade": 0.55},
+ "dim": {"heavy": 0.42, "grand": 0.62, "fade": 0.05},
+ "invert_rest": 480,
+ "edge_fade": 0.12,
+ "cool": 0.55,
+ "steps": {"dust": 3, "leap": 20},
+ "finale": {"hold": 36, "dark": 0.82, "zoom": 0.16, "near": 0.2, "back": 0.06, "motes": 2},
+ "bared": {"ring": 46, "shards": 10, "fade": 16},
  "shake_scale": 1,
+ "shake_speed": 1.35,
  "shake": {
   "weak": [
    5,

@@ -149,12 +149,8 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 			tube(tip-axis*2,tip+n*13+axis*7,[2.0,3.5],c[0],c[1])
 			tube(tip+n*13+axis*7,tip+n*27-axis*2,[3.5,0.5],c[0],c[1])
 		stroke(tip+n*5+axis*4,tip+n*20+axis*4,0,Color.WHITE)
-	if p.hide:
-		# She dissolves into a checkered mist while teleporting.
-		for y in range(40,170):
-			for x in range(70,190):
-				if (x*7+y*13)%10 < p.hide*10:
-					page.set_pixel(x,y,Color.TRANSPARENT)
+	# She dissolves into a checkered mist while teleporting.
+	dissolve(p.hide,Rect2i(70,40,120,130))
 	if texture:
 		texture.update(page)
 	else:

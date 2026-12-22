@@ -25,6 +25,8 @@ const CUES = {
 }
 const RATE = 22050
 static var streams := {}
+# The worker that fills `streams`: -2 not started, -1 done.
+static var job := -2
 
 static func build(data):
 	var bytes = PackedByteArray()
@@ -52,13 +54,21 @@ func _ready():
 	stream = AudioStreamPolyphonic.new()
 	stream.polyphony = 16
 	level()
-	for cue in CUES:
-		if not streams.has(cue):
-			streams[cue] = build(CUES[cue])
+	if job==-2:
+		# Reserve every key here: the worker only fills them, it never resizes the dictionary.
+		for cue in CUES: streams[cue] = null
+		job = WorkerThreadPool.add_task(func():
+			for cue in CUES: streams[cue] = build(CUES[cue]))
 	play()
 
+func _exit_tree():
+	if job<0: return
+	WorkerThreadPool.wait_for_task_completion(job)
+	job = -1
+
+# The first cues of a session may come before they are ready; those stay silent.
 func cue(id):
-	if streams.has(id):
+	if streams.get(id):
 		get_stream_playback().play_stream(streams[id],0,0,randf_range(0.94,1.06))
 
 func level():

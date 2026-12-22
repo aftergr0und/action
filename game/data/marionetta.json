@@ -8,9 +8,9 @@
  "cord":0.045,"retie":0.3,"high":0.6,"fray":1.25,"fall":300,"bare":1.7,"fall_word":"인형사 추락!","trunk":[64,66],
  "ledges":[],
  "easy":{"damage":0.9},
- "deep":{"night":[0.78,0.66],"abyss":[0.6,0.54]},
- "hard":{"warning":0.92,"gap":0.88,"damage":0.95},
- "normal":{"warning":1,"damage":0.75,"gap":1},
+ "deep":{"night":[0.78,0.81],"abyss":[0.6,0.62]},
+ "hard":{"warning":0.92,"gap":0.88,"damage":0.861},
+ "normal":{"warning":1,"damage":0.799,"gap":1},
  "patterns":[
   {"name":"기사의 큰 베기","phase":1,"weight":5,"gap":50,"favor":{"parry":1.5},"beats":["cleave"],"variants":[["cleave","cleave2"],["cleave","hand"]]},
   {"name":"기사의 내려찍기","phase":1,"weight":4,"gap":56,"beats":["crush"],"variants":[["crush","cleave2"]]},

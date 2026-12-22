@@ -244,7 +244,7 @@ func arena_actions():
 	var a = preload("res://arena.tscn").instantiate()
 	var f = a.f
 	check(ProjectSettings.get_setting("application/run/main_scene") == "res://title.tscn","F5 title")
-	for i in range(int(f.boss.cfg.salute)):
+	while f.boss.intro:
 		a.pending.light = true
 		a.advance_frame()
 	check(not f.boss.intro and f.time == 0 and f.weapon.move == "","salute before combat")
@@ -300,6 +300,7 @@ func results():
 			if arena.result != "":
 				break
 		check(arena.result == ("승리" if win else "패배"),"result")
+		arena.finale = 0
 		arena.dead = 60
 		Input.action_press("potion")
 		arena._physics_process(0)

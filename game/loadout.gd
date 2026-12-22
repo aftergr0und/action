@@ -180,6 +180,9 @@ static func enemy():
 static func Tower(): return load("res://tower.gd")
 
 # Points boss and level at the floor's present opponent, so that names, music and mastery follow.
+# A place in the camp to open on arrival, picked on the results screen.
+static var visit := false
+
 static func enter(n,which=0):
 	climb = n
 	stage = which

@@ -570,8 +570,16 @@ func keyboard():
 	check(current_scene.scene_file_path=="res://arena.tscn" and current_scene.result=="" and not current_scene.paused,"E enters the fight")
 	await tap(KEY_ESCAPE)
 	check(current_scene.paused,"Esc pauses")
+	await tap(KEY_E)
+	check(not current_scene.paused and current_scene.menu==null and current_scene.scene_file_path=="res://arena.tscn","E goes on with the fight")
+	await tap(KEY_ESCAPE)
+	await tap(KEY_ESCAPE)
+	check(not current_scene.paused,"Esc goes on and does not pause again")
+	await tap(KEY_ESCAPE)
+	await tap(KEY_W)
+	await tap(KEY_E)
 	await tap(KEY_E,8)
-	check(current_scene.scene_file_path=="res://hub.tscn" and current_scene.menu==null and P.data.records.is_empty(),"E gives up without loot")
+	check(current_scene.scene_file_path=="res://hub.tscn" and current_scene.menu==null and P.data.records.is_empty(),"giving up brings no loot")
 	DirAccess.remove_absolute(P.path)
 	DirAccess.remove_absolute(S.path)
 
@@ -582,7 +590,7 @@ func slay():
 	a.f.boss.hp = 0
 	a.advance_frame()
 	check(a.result=="승리" and not a.prize.is_empty(),"victory")
-	for i in 120:
+	for i in 160:
 		a._physics_process(0)
 	check(a.dead==60 and a.shown>40,"result screen")
 	await process_frame

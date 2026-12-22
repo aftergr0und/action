@@ -7,10 +7,10 @@
  "body":0.6,"core":2.0,"half":0.4,"core_box":[68,84],
  "ledges":[[40,126,176],[354,440,176]],
  "lift":{"middle":172,"swing":22,"pace":0.011,"jam_speed":3},
- "deep":{"night":[0.98,1.03],"abyss":[0.89,0.9]},
- "hard":{"warning":0.92,"gap":0.9,"damage":0.913},
+ "deep":{"night":[0.98,1.25],"abyss":[0.89,1.15]},
+ "hard":{"warning":0.92,"gap":0.9,"damage":0.964},
  "easy":{"damage":0.9},
- "normal":{"warning":1,"damage":0.58,"gap":1},
+ "normal":{"warning":1,"damage":0.551,"gap":1},
  "patterns":[
   {"name":"양주먹 내려찍기","phase":1,"weight":5,"gap":118,"favor":{"near":1.4},"beats":["smash"],"variants":[["fist","smash"],["palm","smash"]]},
   {"name":"손바닥 쓸기","phase":1,"weight":4,"gap":46,"favor":{"parry":0.8},"beats":["palm"],"variants":[["palm","palm_back"],["palm","clap"]]},

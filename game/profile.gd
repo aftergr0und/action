@@ -107,6 +107,20 @@ static func upgrade_cost(id):
 	var level = int(data.items[id].level)
 	return {} if level>=G.upgrade.max else bill(G.upgrade.costs[level],info(id).boss)
 
+# Upgrades in one go: as far as the materials reach, at most to the next rune slot or temper. [level, whole cost].
+static func climb(id):
+	var level = int(data.items[id].level)
+	var cost = {}
+	while level<G.upgrade.max:
+		var sum = cost.duplicate()
+		var step = bill(G.upgrade.costs[level],info(id).boss)
+		for m in step: sum[m] = sum.get(m,0)+step[m]
+		if not affordable(sum): break
+		cost = sum
+		level += 1
+		if (G.upgrade.slots+T.levels).any(func(n): return int(n)==level): break
+	return [level,cost]
+
 static func upgrade(id):
 	if not owned(id) or data.items[id].level>=G.upgrade.max or not pay(upgrade_cost(id)):
 		return false
@@ -594,9 +608,16 @@ static func lore_share(boss): return lore(boss)[0]*(1+totals().get("lore",0.0))
 # The strongest kit from what is owned, for the weapon type in hand: climbs from the worn kit and from every full set.
 static func best_kit():
 	lean = leaning()
-	var out = _best_kit()
+	# Closing a menu asks this again; the search runs only when something it looks at has changed.
+	var state = [data.items,data.equipped,data.charmed,data.relics,data.hunter.ranks,lean].hash()
+	if state!=kit_of:
+		kit_of = state
+		kit_ = _best_kit()
 	lean = {}
-	return out
+	return kit_.duplicate()
+
+static var kit_of := 0
+static var kit_ := {}
 
 static func _best_kit():
 	var type = info(data.equipped.weapon).type
@@ -608,10 +629,16 @@ static func _best_kit():
 			var kit = data.equipped.duplicate()
 			for part in G.parts: kit[part] = kind+"_"+part
 			starts.append(kit)
+	# The climbs cross the same kits many times: each one is worked out once.
+	var known = {}
+	var rate = func(kit):
+		var key = kit.values()
+		if not known.has(key): known[key] = strength(totals(kit,suited(kit)))
+		return known[key]
 	var top = starts[0]
-	var most = strength(totals(top,suited(top)))
+	var most = rate.call(top)
 	for kit in starts:
-		var now = strength(totals(kit,suited(kit)))
+		var now = rate.call(kit)
 		var better = true
 		while better:
 			better = false
@@ -619,7 +646,7 @@ static func _best_kit():
 				for id in mine[slot]:
 					var other = kit.duplicate()
 					other[slot] = id
-					var then = strength(totals(other,suited(other)))
+					var then = rate.call(other)
 					if then>now+0.01:
 						kit = other
 						now = then
@@ -673,38 +700,39 @@ static func unlocked(place):
 		"tower": return not record("orgon","normal").is_empty() or data.tower.best>0
 	return true
 
-# One line on what helps most right now, and where: [words, place].
+# One line on what helps most right now, and where: [words, place, page, row]. The last two open the very spot.
 static func advice():
 	var B = load("res://board.gd")
-	if unlocked("board") and B.ready(): return ["의뢰 보상 %d개 받기" % B.ready().size(),"board"]
+	if unlocked("board") and B.ready(): return ["의뢰 보상 %d개 받기" % B.ready().size(),"board",1,null]
 	if unlocked("rack"):
 		var kit = best_kit()
 		var gain = roundi(strength(totals(kit,suited(kit))))-power()
-		if gain>=3: return ["더 강한 장비 착용하기 (전투력 +%d)" % gain,"rack"]
+		if gain>=3: return ["더 강한 장비 착용하기 (전투력 +%d)" % gain,"rack",0,null]
 	var type = info(data.equipped.weapon).type
 	var ranks = data.mastery[type].ranks
-	if range(8).any(func(i): return ranks[i]<K.mastery.rank and Build.available(ranks,i) and points(type)>=K.mastery.cost[ranks[i]]):
-		return ["숙련 점수로 무기 기술 익히기","dojo"]
-	if data.mastery[type].level>=School.D.open and school(type)<0: return ["%s 유파 고르기" % G.weapons[type],"dojo"]
-	if hunter_points(): return ["사냥꾼의 길 나아가기","dojo"]
-	if unlocked("anvil") and untempered(): return ["장비 단련 고르기","anvil"]
+	var arm = G.weapons.keys().find(type)
+	var learnable = range(8).filter(func(i): return ranks[i]<K.mastery.rank and Build.available(ranks,i) and points(type)>=K.mastery.cost[ranks[i]])
+	if learnable: return ["숙련 점수로 무기 기술 익히기","dojo",arm,learnable[0]]
+	if data.mastery[type].level>=School.D.open and school(type)<0: return ["%s 유파 고르기" % G.weapons[type],"dojo",arm,"school"]
+	if hunter_points(): return ["사냥꾼의 길 나아가기","dojo",G.weapons.size(),null]
+	if unlocked("anvil") and untempered(): return ["장비 단련 고르기","anvil",2,"%s|%d" % untempered()[0]]
 	if unlocked("anvil"):
 		for id in data.equipped.values():
-			if id and data.items[id].level<G.upgrade.max and affordable(upgrade_cost(id)): return ["착용 장비 강화하기","anvil"]
+			if id and data.items[id].level<G.upgrade.max and affordable(upgrade_cost(id)): return ["착용 장비 강화하기","anvil",0,id]
 	for id in catalogue():
 		if "_" in id and not owned(id) and affordable(craft_cost(id)) and (info(id).slot!="weapon" or info(id).type==type) and power_with(id)>=power()+3:
-			return [info(id).name+" 만들기","forge"]
-	if unlocked("mage") and data.elements.size()<2 and grantable(): return ["새로운 속성 부여받기","mage"]
+			return [info(id).name+" 만들기","forge",["weapon","helm","armor","charm"].find(info(id).slot),id]
+	if unlocked("mage") and data.elements.size()<2 and grantable(): return ["새로운 속성 부여받기","mage",0,null]
 	var names = load("res://loadout.gd")
 	var next = next_goal()
 	if unlocked("tower"):
 		var T = load("res://tower.gd")
 		var n = T.best()+1
-		if not next or T.want(n)<goal(next[0],next[1]): return ["탑 %d층 오르기 (권장 %d)" % [n,T.want(n)],"tower"]
+		if not next or T.want(n)<goal(next[0],next[1]): return ["탑 %d층 오르기 (권장 %d)" % [n,T.want(n)],"tower",0,n]
 	# A first meeting well above one's strength starts on easy.
 	if next and next[1]=="normal" and record(next[0],"easy").is_empty() and power()<goal(next[0],"normal")*0.9: next = [next[0],"easy"]
-	if next: return ["%s %s 도전 (권장 %d)" % [names.BOSS_NAMES[G.bosses.find(next[0])].split(" ")[-1],names.LEVEL_NAMES[G.levels.find(next[1])],goal(next[0],next[1])],"door"]
-	return ["모든 것을 이뤘습니다","door"]
+	if next: return ["%s %s 도전 (권장 %d)" % [names.BOSS_NAMES[G.bosses.find(next[0])].split(" ")[-1],names.LEVEL_NAMES[G.levels.find(next[1])],goal(next[0],next[1])],"door",G.bosses.find(next[0]),next[1]]
+	return ["모든 것을 이뤘습니다","door",0,null]
 
 # --- Progress.
 static func record(boss,level):

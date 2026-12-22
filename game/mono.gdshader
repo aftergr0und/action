@@ -1,6 +1,9 @@
 shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, filter_nearest;
-uniform bool mono;
+// 1 is fully gray.
+uniform float mono;
+// Drains warmth out of the picture in the slow moment after a perfect dodge.
+uniform float cool;
 uniform bool invert;
 uniform float split;
 // Centre x, centre y, radius and strength of one shock ring, all in pixels.
@@ -18,5 +21,6 @@ void fragment() {
 		c = vec3(texture(screen, uv - d).r, c.g, texture(screen, uv + d).b);
 	}
 	float gray = dot(c, vec3(0.299, 0.587, 0.114));
-	COLOR = vec4(mono || invert ? vec3(invert ? 1.0 - gray : gray) : c, 1.0);
+	c = mix(c, vec3(0.62, 0.95, 1.0) * gray, cool);
+	COLOR = vec4(invert ? vec3(1.0 - gray) : mix(c, vec3(gray), mono), 1.0);
 }

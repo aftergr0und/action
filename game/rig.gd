@@ -64,40 +64,84 @@ func point(x,y):
 	return (ORIGIN + (Vector2(x,20-y).rotated(spin)-Vector2(0,20))*scale_factor).round()
 
 # Rasterize each line onto the native grid before compositing the frame.
-func stroke(a,b,r,c):
-	var steps = maxi(1,ceili(maxf(absf(b.x-a.x),absf(b.y-a.y))))
+func stroke(a: Vector2,b: Vector2,r: int,c: Color):
+	var sheet_: Image = page
+	var steps := maxi(1,ceili(maxf(absf(b.x-a.x),absf(b.y-a.y))))
 	for i in steps+1:
-		var pos = Vector2i(a.lerp(b,float(i)/steps).round())
+		var pos := Vector2i(a.lerp(b,float(i)/steps).round())
 		if r == 0:
-			page.set_pixelv(pos,c)
+			sheet_.set_pixelv(pos,c)
 		else:
-			page.fill_rect(Rect2i(pos.x-r,pos.y-r+1,r*2+1,r*2-1),c)
-			page.fill_rect(Rect2i(pos.x-r+1,pos.y-r,r*2-1,r*2+1),c)
+			sheet_.fill_rect(Rect2i(pos.x-r,pos.y-r+1,r*2+1,r*2-1),c)
+			sheet_.fill_rect(Rect2i(pos.x-r+1,pos.y-r,r*2-1,r*2+1),c)
 
 func bone(a,b,r,c):
 	stroke(a,b,r+1,INK)
 	stroke(a,b,r,c)
 
-func disc(pos,r,c):
-	var id = [int(r*2),c.to_rgba32()]
-	if not discs.has(id):
+func disc(pos: Vector2,r: float,c: Color):
+	var id := int(r*2)<<32|c.to_rgba32()
+	var img: Image = discs.get(id)
+	if not img:
 		var n = ceili(r)
-		var img = Image.create(n*2+1,n*2+1,false,Image.FORMAT_RGBA8)
+		img = Image.create(n*2+1,n*2+1,false,Image.FORMAT_RGBA8)
 		for y in range(-n,n+1):
 			for x in range(-n,n+1):
 				if x*x+y*y <= r*r+r*0.4:
 					img.set_pixel(x+n,y+n,c)
 		discs[id] = img
-	var img = discs[id]
 	page.blend_rect(img,Rect2i(Vector2i.ZERO,img.get_size()),Vector2i(pos.round())-img.get_size()/2)
 
-func polygon(points,color):
-	var top = INF
-	var low = -INF
-	for p in points:
-		top = minf(top,p.y)
-		low = maxf(low,p.y)
-	for y in range(int(top),int(low)+1):
+# Where the outline crosses each row of the page. Kept between calls: a body is some three hundred
+# polygons a tick, and building lists for every row of them was most of the frame.
+static var from_ := PackedFloat64Array()
+static var to_ := PackedFloat64Array()
+static var met_ := PackedInt32Array()
+
+func polygon(points,color: Color):
+	var sheet_: Image = page
+	var rows := sheet_.get_height()
+	if met_.size()<rows:
+		from_.resize(rows)
+		to_.resize(rows)
+		met_.resize(rows)
+	var top := rows
+	var low := -1
+	var plain := true
+	var line := PackedVector2Array(points)
+	var a := line[-1]
+	# Each edge visits only the rows it crosses.
+	for i in line.size():
+		a = line[i]
+		var b := line[i+1] if i+1<line.size() else line[0]
+		var first := maxi(0,ceili(minf(a.y,b.y)))
+		var last := mini(rows,ceili(maxf(a.y,b.y)))
+		if first>=last: continue
+		if first<top: top = first
+		if last-1>low: low = last-1
+		var high := b.y-a.y
+		var wide := b.x-a.x
+		for y in range(first,last):
+			var x := a.x+(y-a.y)*wide/high
+			var n := met_[y]
+			if n==0: from_[y] = x
+			elif n==1:
+				if x<from_[y]:
+					to_[y] = from_[y]
+					from_[y] = x
+				else: to_[y] = x
+			else: plain = false
+			met_[y] = n+1
+	for y in range(top,low+1):
+		met_[y] = 0
+		if plain:
+			var x := roundi(from_[y])
+			sheet_.fill_rect(Rect2i(x,y,maxi(1,roundi(to_[y])-x),1),color)
+	if not plain: hollow(line,color,top,low)
+
+# Outlines that fold back on themselves cross a row more than twice.
+func hollow(points,color,top,low):
+	for y in range(top,low+1):
 		var cuts = []
 		for i in points.size():
 			var a = points[i]
@@ -109,33 +153,59 @@ func polygon(points,color):
 			page.fill_rect(Rect2i(roundi(cuts[i]),y,maxi(1,roundi(cuts[i+1])-roundi(cuts[i])),1),color)
 
 # A tapered prism: straight sides and a point at either end, so limbs keep hard corners.
-func tube(a,b,radii,c,grow=0.0,shift=Vector2.ZERO):
+func tube(a: Vector2,b: Vector2,radii: Array,c: Color,grow := 0.0,shift := Vector2.ZERO):
 	a += shift
 	b += shift
-	var dir = (b-a).normalized() if a.distance_to(b)>0.5 else Vector2.DOWN
-	var n = dir.orthogonal()
-	var first = radii[0]+grow
-	var last = radii[-1]+grow
+	var dir := (b-a).normalized() if a.distance_to(b)>0.5 else Vector2.DOWN
+	var n := dir.orthogonal()
+	var count := radii.size()
+	var first: float = radii[0]+grow
+	var last: float = radii[-1]+grow
 	if maxf(first,last)<1.0:
 		if maxf(first,last)>=0.5: stroke(a.round(),b.round(),0,c)
 		return
-	var left = [a-dir*clampf(first,0,5)]
-	var right = []
-	for i in radii.size():
-		var at = a.lerp(b,float(i)/(radii.size()-1))
-		var r = maxf(0.4,radii[i]+grow)
-		left.append(at+n*r)
-		right.push_front(at-n*r)
-	left.append(b+dir*clampf(last,0,5))
-	polygon(left+right,c)
+	var line := PackedVector2Array()
+	line.resize(count*2+2)
+	line[0] = a-dir*clampf(first,0,5)
+	for i in count:
+		var at := a.lerp(b,float(i)/(count-1))
+		var r := maxf(0.4,radii[i]+grow)
+		line[1+i] = at+n*r
+		line[count*2+1-i] = at-n*r
+	line[count+1] = b+dir*clampf(last,0,5)
+	polygon(line,c)
 
 # The lit plane of a limb: only the half that faces the light, cut straight along the middle.
-func plane(a,b,radii,c,light):
-	var n = (b-a).normalized().orthogonal()
+func plane(a: Vector2,b: Vector2,radii: Array,c: Color,light: Vector2):
+	var n := (b-a).normalized().orthogonal()
 	if n.dot(light)<0: n = -n
-	var edge = []
-	for i in radii.size(): edge.append(a.lerp(b,float(i)/(radii.size()-1))+n*maxf(0.5,radii[i]-0.5))
-	polygon([a]+edge+[b],c)
+	var count := radii.size()
+	var line := PackedVector2Array()
+	line.resize(count+2)
+	line[0] = a
+	for i in count: line[1+i] = a.lerp(b,float(i)/(count-1))+n*maxf(0.5,radii[i]-0.5)
+	line[count+1] = b
+	polygon(line,c)
+
+# Lets the drawn body fall apart into motes: a share of every ten pixels goes, in a fixed pattern.
+static var sieves := {}
+func dissolve(share: float,area: Rect2i):
+	var gone := clampi(ceili(share*10),0,10)
+	if gone==0: return
+	if not sieves.has(gone):
+		var tile_ = Image.create(10,10,false,Image.FORMAT_RGBA8)
+		for y in 10:
+			for x in 10:
+				if (x*7+y*13)%10<gone: tile_.set_pixel(x,y,Color.WHITE)
+		var sieve = Image.create(page.get_width(),page.get_height(),false,Image.FORMAT_RGBA8)
+		for y in range(0,page.get_height(),10):
+			for x in range(0,page.get_width(),10): sieve.blit_rect(tile_,Rect2i(0,0,10,10),Vector2i(x,y))
+		var blank = Image.create(page.get_width(),page.get_height(),false,Image.FORMAT_RGBA8)
+		blank.fill(Color.TRANSPARENT)
+		sieve.set_meta("blank",blank)
+		sieves[gone] = sieve
+	var mask: Image = sieves[gone]
+	page.blit_rect_mask(mask.get_meta("blank"),mask,area,area.position)
 
 # A tuft of fur, cloth or crystal: wide at the root, ending in a point.
 func spike(root,end,width,c,outline=true):

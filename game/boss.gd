@@ -48,6 +48,11 @@ var serial := 0
 var fresh := false
 # Blows thrown in this assault.
 var run := 0
+# Perfect answers in this assault: each one saves the player a blow, up to a share of the assault.
+var answers := 0
+var answered_to := -1
+# Thrown off by a perfect answer: its guard does not hold until this runs out.
+var bared := 0
 # Out of breath after an assault: stands still, wide open.
 var winded := false
 var index := 0
@@ -154,9 +159,20 @@ func open_up(ticks):
 # Back on its feet, with a fresh assault ahead.
 func collect():
 	run = 0
+	answers = 0
 	lull = 0
 	spent = false
 	winded = false
+
+# A perfect dodge or parry. Many shots from one attack count once.
+func answered():
+	bared = int(FLOW.bared)
+	if (run or id) and serial!=answered_to:
+		answers += 1
+		answered_to = serial
+
+func tired_out():
+	return run+mini(answers,floori(mod.bout*FLOW.cut))>=mod.bout
 
 # Tricks are written into the beat's name: "a+" holds before it falls, "a>b" turns into b
 # halfway, "a|b" is a for someone close and b for someone far. Leaves plain names behind.
@@ -333,7 +349,7 @@ func omens(_f): return []
 # Braced in the middle of an assault, soft once it is spent; a perfect parry gets through the guard.
 func give():
 	if winded: return FLOW.bare
-	return FLOW.guard if (run or id) and not reel else 1.0
+	return FLOW.guard if (run or id) and not reel and not bared else 1.0
 
 func in_circle(f,center,radius):
 	var body = f.body(f.p,f.cfg)
@@ -463,6 +479,7 @@ func update_zones(f):
 
 func tick(f):
 	hitbox = Rect2()
+	bared = maxi(0,bared-1)
 	parrying = parrying*0.995+float(f.guard==f.time)
 	dodging = dodging*0.995+float(f.roll_at==f.time)
 	settle_pace()
@@ -573,7 +590,7 @@ func tick(f):
 		var size = pattern.beats.size()
 		if index>=size:
 			# A heavier last pattern leaves it open a little longer.
-			if run>=mod.bout or beat.has("core") and pace in [OPENING,TIRED]: open_up(mod.open+pattern.gap*mod.gap*0.5)
+			if tired_out() or beat.has("core") and pace in [OPENING,TIRED]: open_up(mod.open+pattern.gap*mod.gap*0.5)
 			else: gap = mod.link
 			finished(f)
 			pattern = {}

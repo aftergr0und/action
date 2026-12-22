@@ -139,7 +139,9 @@ static func pillars(c,f):
 			var foot = Vector2(p.x+k[0],low+1)
 			var top = foot-Vector2(-k[0]*0.35,k[1]*up)
 			var w = k[2]
-			c.draw_colored_polygon(PackedVector2Array([foot+Vector2(-w-2,0),top+Vector2(-w*0.6-1,8),top-Vector2(0,3),top+Vector2(w*0.6+1,8),foot+Vector2(w+2,0)]),INK)
-			c.draw_colored_polygon(PackedVector2Array([foot+Vector2(-w,0),top+Vector2(-w*0.6,9),top,top+Vector2(w*0.6,9),foot+Vector2(w,0)]),Color("5fa9cf"))
-			c.draw_colored_polygon(PackedVector2Array([foot+Vector2(-w,0),top+Vector2(-w*0.6,9),top,top+Vector2(-w*0.05,12),foot+Vector2(-w*0.1,0)]),Color("b5e6f7"))
+			# While it only just breaks the floor its outline would fold over itself and cannot be filled.
+			var rise = k[1]*up
+			if rise>8: c.draw_colored_polygon(PackedVector2Array([foot+Vector2(-w-2,0),top+Vector2(-w*0.6-1,8),top-Vector2(0,3),top+Vector2(w*0.6+1,8),foot+Vector2(w+2,0)]),INK)
+			if rise>9: c.draw_colored_polygon(PackedVector2Array([foot+Vector2(-w,0),top+Vector2(-w*0.6,9),top,top+Vector2(w*0.6,9),foot+Vector2(w,0)]),Color("5fa9cf"))
+			if rise>12: c.draw_colored_polygon(PackedVector2Array([foot+Vector2(-w,0),top+Vector2(-w*0.6,9),top,top+Vector2(-w*0.05,12),foot+Vector2(-w*0.1,0)]),Color("b5e6f7"))
 			c.draw_line(top+Vector2(-w*0.3,10),foot+Vector2(-w*0.5,-6),WHITE,1)

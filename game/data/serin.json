@@ -5,9 +5,9 @@
  "anchors":[[108,94],[240,80],[372,94]],
  "limit":130,"growth":0.25,"cap":2,"stun":180,"vulnerable":1.3,"stun_word":"무너짐!",
  "easy":{"damage":0.85},
- "deep":{"night":[0.9,0.84],"abyss":[0.75,0.68]},
- "hard":{"warning":0.9,"gap":0.86,"damage":0.898},
- "normal":{"warning":1,"damage":0.672,"gap":1},
+ "deep":{"night":[0.9,1.1],"abyss":[0.75,0.89]},
+ "hard":{"warning":0.9,"gap":0.86,"damage":0.957},
+ "normal":{"warning":1,"damage":0.596,"gap":1},
  "patterns":[
   {"name":"초승 2연","phase":1,"weight":5,"gap":46,"favor":{"near":1.4},"beats":["moon1","moon2"],"variants":[["moon1","moon2","feint"],["moon1","whirl"]]},
   {"name":"반달 회전","phase":1,"weight":4,"gap":50,"favor":{"parry":1.6},"beats":["half","whirl"],"variants":[["half","moon2"],["half","half2"]]},
