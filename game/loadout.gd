@@ -53,7 +53,7 @@ const CONTROLS = [
 		["{heavy} 길게","걸으며 관통 화살","pierce"],
 		["공중 {light}","공중 연사","strafe"],
 		["공중 {heavy} 길게","반동 사격","sky"],
-		["가까이서 {heavy}","활대 차기","kick"],
+		["가까이서 {heavy}","활대 차기 (공중 1회)","kick"],
 		["회피 중 {light}","백플립 사격","retreat"],
 		["회피 후 {heavy}","공중제비 사격","flip"],
 		["완벽 회피 후 {light}","느린 시간 연사","focus"],
