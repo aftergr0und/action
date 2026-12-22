@@ -1,0 +1,31 @@
+{
+ "id":"knuckle", "slot":6,
+ "calls":{"iron":"철권","finish":"마무리 철권","cjab":"위빙 카운터","cblow":"위빙 카운터","flow":"연속 위빙 러시","rush":"카운터 러시","ascend":"카운터 승천","barrage":"공중 연타","dunk":"내려찍기","whitehot":"백열 러시","dragon":"승룡권","stomp":"진각","release":"철권 해방"},
+ "might":1.04, "bonus":-0.02, "guard_scale":1.5, "block":0.5, "frail":1.15,
+ "weave":0.5, "recovery":3,
+ "capacity":100, "heat":3, "evade":18, "parried":22, "frenzy":600, "frenzy_breaks":1.5,
+ "combo":45, "cancel":8, "stop":3, "after_parry":50, "counter":24, "follow":50,
+ "charge":36, "part":0.6, "walk":0.45, "float":0.25, "safe":9, "drive":3.2,
+ "heights":{"ascend":62,"dragon":92}, "fall_speed":560, "least":40,
+ "skills":["whitehot","dragon","stomp","release"], "cooldowns":[480,420,420,720], "cooldown":480,
+ "moves":{
+  "p1":{"wind":3,"active":3,"end":5,"reach":38,"damage":6.5,"breaks":2.25},
+  "p2":{"wind":3,"active":3,"end":5,"reach":38,"damage":6.5,"breaks":2.25},
+  "p3":{"wind":4,"active":3,"end":6,"reach":36,"damage":8,"breaks":2.5},
+  "p4":{"wind":5,"active":5,"end":10,"reach":36,"damage":13.5,"breaks":5,"tall":1.7,"gain":5},
+  "blow":{"wind":6,"active":4,"end":12,"reach":42,"damage":18,"breaks":7.75,"gain":6},
+  "iron":{"wind":4,"active":5,"end":16,"reach":46,"damage":41.5,"breaks":15.25,"gain":10},
+  "finish":{"wind":7,"active":5,"end":17,"reach":46,"damage":34,"breaks":13.5,"gain":9},
+  "cjab":{"wind":2,"active":4,"end":7,"reach":48,"damage":25,"breaks":7.75,"gain":8},
+  "cblow":{"wind":4,"active":5,"end":11,"reach":46,"damage":38.5,"breaks":14.5,"tall":1.7,"gain":10},
+  "flow":{"wind":3,"active":20,"end":9,"reach":44,"damage":8,"breaks":2.5,"hits":5},
+  "rush":{"wind":2,"active":22,"end":9,"reach":46,"damage":12,"breaks":3.5,"hits":5},
+  "ascend":{"wind":4,"active":9,"end":10,"reach":44,"damage":46,"breaks":23.75,"tall":2.4,"gain":12},
+  "barrage":{"wind":2,"active":20,"end":7,"reach":46,"damage":7.5,"breaks":2.25,"hits":5,"low":60},
+  "dunk":{"wind":1,"active":6,"end":13,"reach":40,"damage":22,"breaks":8.5,"both":true},
+  "whitehot":{"wind":10,"active":50,"end":16,"reach":54,"damage":8,"breaks":2.25,"hits":10,"gain":0},
+  "dragon":{"wind":6,"active":14,"end":14,"reach":44,"damage":32.5,"breaks":11,"hits":2,"tall":2.8,"gain":0},
+  "stomp":{"wind":12,"active":6,"end":16,"reach":92,"damage":40,"breaks":29,"both":true,"ground":true,"gain":0},
+  "release":{"wind":20,"active":6,"end":26,"reach":78,"damage":87.5,"breaks":27.25,"tall":2,"gain":0}
+ }
+}

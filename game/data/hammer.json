@@ -1,0 +1,35 @@
+{
+ "calls":{"collapse":"대지 붕괴","drop":"낙하 강타","uplift":"올려치기","crush":"연속 분쇄","bulwark":"방벽 강타"},
+ "frail":0.92, "might": 0.93, "bonus": -0.03,
+ "guard_scale": 2,
+ "stun_bonus": 1.3,
+ "armor": 0.7,
+ "capacity": 100,
+ "charge": [
+  24,
+  54,
+  90
+ ],
+ "combo": 60,
+ "boost": 36,
+ "cooldown": 600,
+ "cancel": 13,
+ "after_roll": 18, "after_parry": 36, "crush_window": 26,
+ "fall_speed": 570,
+ "stop": 5,
+ "id": "hammer",
+ "moves":{
+  "h1":{"wind":10,"active":5,"end":15,"reach":63,"damage":14,"breaks":0},
+  "h2":{"wind":12,"active":5,"end":13,"reach":69,"damage":20,"breaks":3},
+  "tap":{"wind":8,"active":5,"end":15,"reach":55,"damage":17,"breaks":9,"gain":12},
+  "smash1":{"wind":4,"active":6,"end":15,"reach":60,"damage":26,"breaks":15,"gain":20},
+  "smash2":{"wind":4,"active":7,"end":17,"reach":67,"damage":43,"breaks":25,"gain":22},
+  "smash3":{"wind":4,"active":8,"end":32,"reach":76,"damage":60,"breaks":30,"gain":25},
+  "collapse":{"wind":8,"active":8,"end":28,"reach":85,"damage":60,"breaks":54},
+  "drop":{"wind":1,"active":6,"end":17,"reach":57,"damage":26,"breaks":15,"both":true,"gain":20},
+  "uplift":{"wind":6,"active":6,"end":13,"reach":60,"damage":22,"breaks":9,"tall":2.3,"gain":14},
+  "crush":{"wind":7,"active":18,"end":16,"reach":68,"damage":24,"breaks":13,"hits":2,"gain":12},
+  "bulwark":{"wind":5,"active":6,"end":17,"reach":66,"damage":26,"breaks":42,"gain":25},
+  "quake":{"wind":14,"active":9,"end":20,"reach":162,"damage":40,"breaks":24,"both":true,"ground":true}
+ }
+}

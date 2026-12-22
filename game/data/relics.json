@@ -1,0 +1,22 @@
+{
+ "max":5,
+ "cost":[3,5,8,12],
+ "slots":[0,10,25],
+ "kinds":{
+  "flask":{"name":"연금술 플라스크","glyph":"drop","color":"8fe0b0","floor":2,"gear":{"flask":[1,1,1,1,1],"salve":[0.1,0.16,0.22,0.28,0.36]},"text":"물약을 1개 더 들고 가고, 회복량 +%s","shows":"salve","unit":"percent"},
+  "giant":{"name":"거인의 심장","glyph":"heart","color":"ff8a7a","floor":4,"gear":{"health":[6,9,12,15,18]},"text":"최대 체력 +%s","shows":"health","unit":"number"},
+  "boots":{"name":"방랑자의 장화","glyph":"dash","color":"9fd8ff","floor":6,"gear":{"speed":[0.03,0.04,0.05,0.06,0.08],"air":[0.06,0.08,0.1,0.12,0.15]},"text":"발이 빨라지고, 공중 공격 피해 +%s","shows":"air","unit":"percent"},
+  "grail":{"name":"피의 성배","glyph":"venom","color":"e0506a","floor":8,"gear":{"leech":[1,2,3,4,5]},"text":"피해를 800 줄 때마다 체력 %s 회복","shows":"leech","unit":"number"},
+  "eye":{"name":"사냥꾼의 눈","glyph":"focus","color":"ffd36b","floor":10,"gear":{"crit":[0.03,0.04,0.05,0.06,0.08]},"text":"치명타 확률 +%s","shows":"crit","unit":"percent"},
+  "hourglass":{"name":"멈춘 모래시계","glyph":"whirl","color":"cfeeff","floor":12,"gear":{"chill":[36,48,60,72,84]},"text":"완벽 회피·패링 시 보스가 %s초 느려진다","shows":"chill","unit":"ticks"},
+  "thorns":{"name":"가시 갑주","glyph":"burst","color":"c9b48a","floor":14,"gear":{"thorns":[40,60,85,110,140]},"text":"맞는 순간 보스에게 피해 %s를 되돌린다","shows":"thorns","unit":"number"},
+  "candle":{"name":"마지막 촛불","glyph":"flame","color":"ffb45e","floor":16,"gear":{"candle":[0.12,0.16,0.2,0.25,0.3]},"text":"체력이 40%% 아래일 때 피해 +%s","shows":"candle","unit":"percent"},
+  "glove":{"name":"결투가의 장갑","glyph":"fist","color":"ff9a6b","floor":18,"gear":{"counter":[0.12,0.17,0.22,0.28,0.35]},"text":"패링 후 첫 공격 피해 +%s","shows":"counter","unit":"percent"},
+  "phoenix":{"name":"불사조의 깃털","glyph":"sun","color":"ffd08a","floor":20,"gear":{"phoenix":[0.15,0.2,0.25,0.32,0.4]},"text":"쓰러지면 한 번, 체력 %s로 다시 일어선다","shows":"phoenix","unit":"percent"},
+  "shard":{"name":"떨어진 별 조각","glyph":"frost","color":"d9b6ff","floor":22,"gear":{"arcane":[0.08,0.12,0.16,0.2,0.26]},"text":"무기 스킬과 속성 스킬 피해 +%s","shows":"arcane","unit":"percent"},
+  "glass":{"name":"유리 대포","glyph":"rift","color":"e6c9ff","floor":24,"gear":{"power":[0.1,0.12,0.14,0.17,0.2],"defense":[-0.05,-0.05,-0.05,-0.05,-0.05]},"text":"공격력 +%s, 대신 방어력이 조금 준다","shows":"power","unit":"percent"},
+  "bell":{"name":"메아리 종","glyph":"storm","color":"cfe0ff","floor":26,"gear":{"echo":[8,11,14,18,22]},"text":"완벽 회피·패링 뒤 잔상이 피해 %s로 벤다","shows":"echo","unit":"number"},
+  "dice":{"name":"쌍둥이 주사위","glyph":"triple","color":"ff9ec4","floor":28,"gear":{"twin":[0.2,0.25,0.3,0.36,0.44]},"text":"5번째 적중마다 같은 공격을 %s로 한 번 더","shows":"twin","unit":"percent"},
+  "crown":{"name":"무결의 왕관","glyph":"crescent","color":"fbb954","floor":30,"gear":{"crown":[0.12,0.15,0.18,0.22,0.27]},"text":"10초 동안 맞지 않으면 피해 +%s","shows":"crown","unit":"percent"}
+ }
+}

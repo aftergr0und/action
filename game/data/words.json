@@ -1,0 +1,16 @@
+{
+ "words":[
+  {"id":"moonback","name":"달빛 반격","runes":["counter","moon"],"gear":{"streak":0.02},"text":"완벽 회피·패링마다 피해 +2%, 최대 다섯 번"},
+  {"id":"starfire","name":"별불","runes":["ember","star"],"gear":{"surge":0.12},"text":"무기 스킬을 쓴 뒤 5초간 피해 +12%"},
+  {"id":"galefang","name":"돌풍 이빨","runes":["gale","fang"],"gear":{"air":0.12},"text":"공중 공격 피해 +12%"},
+  {"id":"thunderclap","name":"벼락 망치","runes":["thunder","crush"],"gear":{"breaks":0.06,"crush":0.05},"text":"그로기 축적 +6%, 약점 피해 +5%"},
+  {"id":"hibernation","name":"겨울잠","runes":["life","rime"],"gear":{"breather":5},"text":"보스가 주저앉을 때 체력 5 회복"},
+  {"id":"bulwark","name":"받아치는 벽","runes":["wall","counter"],"gear":{"aegis":1},"text":"20초마다 한 번, 받는 피해가 절반"},
+  {"id":"headsman","name":"처형인의 날","runes":["power","edge"],"gear":{"execute":0.12},"text":"보스 체력이 30% 아래일 때 피해 +12%"},
+  {"id":"spindle","name":"실타래 시계","runes":["mana","thread"],"gear":{"rush":30},"text":"완벽 회피·패링마다 스킬 대기 0.5초 감소"},
+  {"id":"oath","name":"맹세의 기사","runes":["counter","wall","life"],"gear":{"grit":0.2},"text":"체력이 40% 아래일 때 받는 피해 -20%"},
+  {"id":"tempest","name":"폭풍의 송곳","runes":["power","gale","edge"],"gear":{"tempo":0.03},"text":"콤보 20마다 피해 +3%, 최대 네 번"},
+  {"id":"starwitch","name":"별의 마녀","runes":["star","mana","ember"],"gear":{"arcane":0.2},"text":"무기 스킬과 속성 스킬 피해 +20%"},
+  {"id":"glacier","name":"빙하 파쇄","runes":["thunder","crush","rime"],"gear":{"chill":60,"shatter":0.12},"text":"완벽 회피·패링 시 보스가 1초 느려지고, 느려진 보스에게 피해 +12%"}
+ ]
+}

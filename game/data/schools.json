@@ -1,0 +1,229 @@
+{
+ "open":3,
+ "steps":[3,10,18,28],
+ "katana":[
+  {"id":"riposte","name":"반격류","glyph":"counter","color":"ffb06a","tag":"반격 · 한 방","runes":["counter","moon"],
+   "text":"완벽 회피와 패링으로 간파를 쌓아 반격, 역린, 일섬 한 방에 쏟는다","lean":{"counter":3,"moon":2,"vow":2,"streak":1.5,"critical":1.5},
+   "steps":[
+    {"text":"완벽 회피·패링마다 간파 1, 최대 3. 반격·역린·일섬이 모두 써서 하나당 +22%. 연속 베기 -15%",
+     "moves":{"j1 j2 j3 upper":{"damage":0.85}},
+     "stack":{"name":"간파","on":{"perfect":1},"max":3,"keep":600,"spend":"counter scale flash","burst":0.22}},
+    {"text":"반격할 수 있는 시간 1.5배, 반격과 역린의 그로기 +25%","config":{"riposte":1.5},"moves":{"counter scale":{"breaks":1.25}}},
+    {"text":"완벽 회피로도 기가 한 칸 찬다","energy":{"dodge":1}},
+    {"text":"간파 하나당 +32%. 쓸 때마다 체력 3 회복","stack":{"burst":0.32},"heal":{"spend":3}}]},
+  {"id":"flow","name":"연격류","glyph":"slashes","color":"8fd8ff","tag":"연속 베기 · 지속","runes":["edge","thread"],
+   "text":"멈추지 않고 베어 기세를 유지한다. 한 방 기술은 약해진다","lean":{"tempo":3,"crit":1.5,"twin":2,"thread":2,"meteor":2},
+   "steps":[
+    {"text":"맞힐 때마다 기세 1, 최대 10. 하나당 피해 +2%, 공격 속도 +1%. 반격·역린·일섬 -20%",
+     "moves":{"counter scale":{"damage":0.8}},"config":{"skill_damage":0.8},
+     "stack":{"name":"기세","on":{"hit":1},"max":10,"keep":210,"hurt":0.5,"damage":0.02,"speed":0.01}},
+    {"text":"연속 베기 셋째와 올려 베기 피해 +20%","moves":{"j3 upper":{"damage":1.2}}},
+    {"text":"기세가 1.5배 오래 남고, 회피 후 섬보도 +25%","stack":{"keep":315},"moves":{"step":{"damage":1.25}}},
+    {"text":"기세가 가득하면 연속 베기가 40% 피해로 한 번 더 벤다","echo":{"moves":"j1 j2 j3 upper","share":0.4,"full":true}}]},
+  {"id":"draw","name":"발도류","glyph":"crescent","color":"c9b6ff","tag":"간격 · 발도","runes":["crush","mana"],
+   "text":"거리를 재고 차지 발도로 들어가 일섬으로 잇는다","lean":{"cooldown":1.5,"crush":2,"critical":2,"surge":2},
+   "steps":[
+    {"text":"차지 시간 -20%, 발도와 차지 발도 피해 +5%. 연속 베기 -20%","config":{"charge":0.8},
+     "moves":{"draw charged":{"damage":1.05},"j1 j2 j3":{"damage":0.8}}},
+    {"text":"차지 발도를 맞히면 기가 한 칸 찬다","energy":{"charged":1}},
+    {"text":"발도와 차지 발도의 거리 +20%, 그로기 +25%","moves":{"draw charged":{"reach":1.2,"breaks":1.25}}},
+    {"text":"차지 발도가 예리함 1을 남긴다, 최대 2. 일섬이 써서 하나당 +10%","stack":{"name":"예리함","on":{"charged":1},"max":2,"keep":600,"spend":"flash","burst":0.1}}]}
+ ],
+ "hammer":[
+  {"id":"crush","name":"분쇄류","glyph":"smash","color":"ff9a5e","tag":"그로기 · 약점","runes":["crush","thunder"],
+   "text":"빨리 주저앉히고 그 틈에 큰 차지를 모두 넣는다","lean":{"breaks":3,"crush":3,"spike":2,"breather":1.5},
+   "steps":[
+    {"text":"그로기 축적 +20%, 주저앉은 보스에게 피해 +15%. 서 있는 보스에게는 -5%","gear":{"breaks":0.2},"when":[{"if":"down","damage":0.15},{"if":"up","damage":-0.05}]},
+    {"text":"방벽 강타와 올려치기의 그로기 +25%","moves":{"bulwark uplift":{"breaks":1.25}}},
+    {"text":"주저앉은 보스에게 피해 +8% 추가","when":[{"if":"down","damage":0.08}]},
+    {"text":"3단 차지와 대지 붕괴 피해 +20%","moves":{"smash3 collapse":{"damage":1.2}}}]},
+  {"id":"quick","name":"속타류","glyph":"triple","color":"ffd36b","tag":"빠른 연타 · 열기","runes":["edge", "thread"],
+   "text":"가볍게 휘둘러 열기를 채우고 대지 붕괴를 자주 터뜨린다","lean":{"tempo":3,"crit":1.5,"meteor":2,"twin":2},
+   "steps":[
+    {"text":"2연격과 올려치기의 준비와 회수 -15%. 2단·3단 차지 피해 -20%","moves":{"h1 h2 uplift":{"wind":0.85,"end":0.85},"smash2 smash3":{"damage":0.8}}},
+    {"text":"2연격이 맞을 때 열기 +6","energy":{"h1":6,"h2":6}},
+    {"text":"2연격 피해 +10%, 대지 붕괴 피해 +15%","moves":{"h1 h2":{"damage":1.1},"collapse":{"damage":1.15}}},
+    {"text":"맞힐 때마다 박자 1, 최대 8. 하나당 공격 속도 +1%, 피해 +1%","stack":{"name":"박자","on":{"hit":1},"max":8,"keep":240,"speed":0.01,"damage":0.01}}]},
+  {"id":"wall","name":"철벽류","glyph":"shield","color":"9fc8ff","tag":"버티기 · 되갚기","runes":["wall","life"],
+   "text":"차지로 맞으며 버티고, 참은 만큼 되갚는다","lean":{"defense":2,"plate":3,"guard":3,"thorns":3,"grit":3,"health":1.5},
+   "steps":[
+    {"text":"차지 중 받는 피해가 더 준다. 버티거나 완벽 패링하면 인내 1, 최대 3. 3단 차지·대지 붕괴·방벽 강타가 써서 하나당 +22%",
+     "config":{"armor":0.65},
+     "stack":{"name":"인내","on":{"endure":1,"parry":1},"max":3,"keep":900,"hurt":1,"spend":"smash3 collapse bulwark","burst":0.22}},
+    {"text":"방어력 +6%","gear":{"defense":0.06}},
+    {"text":"인내를 쓸 때마다 체력 4 회복","heal":{"spend":4}},
+    {"text":"인내 하나당 +34%, 1단·2단 차지로도 쓴다","stack":{"burst":0.34,"spend":"smash1 smash2 smash3 collapse bulwark"}}]}
+ ],
+ "dual":[
+  {"id":"heat","name":"열풍류","glyph":"flame","color":"ff8a5e","tag":"열기 유지 · 난타","runes":["edge", "thread"],
+   "text":"붙어서 계속 베어 열기를 가득 유지한다","lean":{"tempo":3,"crit":1.5,"twin":2,"thread":2,"meteor":2},
+   "steps":[
+    {"text":"열기가 가득하면 피해 +12%. 그림자 베기와 교차 베기 -20%","when":[{"if":"gauge","damage":0.12}],"moves":{"shadow cross":{"damage":0.8}}},
+    {"text":"5연격이 맞을 때 열기 +2, 맞았을 때 잃는 열기 절반","energy":{"d1":2,"d2":2,"d3":2,"d4":2,"d5":2},"config":{"loss":0.5}},
+    {"text":"5연격과 회전 베기 피해 +12%","moves":{"d1 d2 d3 d4 d5 spin":{"damage":1.12}}},
+    {"text":"열기가 가득하면 5연격이 30% 피해로 한 번 더 벤다","echo":{"moves":"d1 d2 d3 d4 d5","share":0.3,"if":"gauge"}}]},
+  {"id":"sky","name":"비연류","glyph":"gale","color":"9fe8d0","tag":"공중 · 급강하","runes":["gale", "thread"],
+   "text":"뛰어올라 공중에서 베며 바람을 모아 급강하로 내리꽂는다","lean":{"air":3,"storm":3,"double":3},
+   "steps":[
+    {"text":"공중에서 피해 +22%, 땅에서 -6%. 공중에서 맞힐 때마다 바람 1, 최대 8. 급강하가 써서 하나당 +12%",
+     "when":[{"if":"air","damage":0.22},{"if":"ground","damage":-0.06}],
+     "stack":{"name":"바람","on":{"air":1},"max":8,"keep":300,"spend":"plunge","burst":0.12}},
+    {"text":"공중에서 더 천천히 떨어진다","config":{"gravity":0.75}},
+    {"text":"공중 난무 피해 +15%, 공중에서 맞힐 때 열기 +2","moves":{"a1 a2 a3 a4":{"damage":1.15}},"energy":{"air":2}},
+    {"text":"바람 하나당 급강하 +20%, 쓸 때 스킬 대기 1초 감소","stack":{"burst":0.2},"ready":{"spend":60}}]},
+  {"id":"shadow","name":"그림자류","glyph":"dash","color":"b79ae0","tag":"회피 · 암습","runes":["moon","mana"],
+   "text":"완벽 회피로 등 뒤를 잡고 급소만 노린다","lean":{"moon":3,"streak":2,"rush":2,"echo":2,"critical":2},
+   "steps":[
+    {"text":"그림자 베기·교차 베기·역수 연격 +22%. 5연격 -12%","moves":{"shadow cross flow":{"damage":1.22},"d1 d2 d3 d4 d5":{"damage":0.88}}},
+    {"text":"완벽 회피와 패링으로 열기 +15, 회피 뒤 노릴 시간 1.4배","energy":{"perfect":15},"config":{"boost":1.4}},
+    {"text":"완벽 회피·패링마다 암습 1, 최대 4. 하나당 피해 +4%","stack":{"name":"암습","on":{"perfect":1},"max":4,"keep":480,"damage":0.04}},
+    {"text":"그림자 베기와 교차 베기가 50% 피해로 한 번 더 벤다","echo":{"moves":"shadow cross","share":0.5}}]}
+ ],
+ "bow":[
+  {"id":"snipe","name":"저격류","glyph":"focus","color":"ffd36b","tag":"먼 거리 · 관통","runes":["crush","moon"],
+   "text":"멀리서 끝까지 당겨 한 발씩 꿰뚫는다","lean":{"critical":2,"moon":1.5,"crown":2,"execute":1.5},
+   "steps":[
+    {"text":"관통 화살과 반동 사격 +25%, 먼 거리에서 피해 +10%. 달리며 쏘는 화살 -12%","moves":{"pierce sky":{"damage":1.25},"shot1 shot2 shot3 strafe":{"damage":0.88}},"when":[{"if":"far","damage":0.1}]},
+    {"text":"당기는 시간 -15%, 당기며 더 빨리 걷는다","config":{"charge":0.85,"air_charge":0.85,"walk":1.2}},
+    {"text":"맞지 않고 관통 화살을 맞힐 때마다 조준 1, 최대 4. 하나당 피해 +4%","stack":{"name":"조준","on":{"pierce":1,"sky":1},"max":4,"keep":720,"damage":0.04}},
+    {"text":"관통 화살과 반동 사격의 그로기 +40%, 바람 +8","moves":{"pierce sky":{"breaks":1.4}},"energy":{"pierce":8,"sky":8}}]},
+  {"id":"rapid","name":"속사류","glyph":"rain","color":"a6e06a","tag":"달리며 연사 · 질풍","runes":["edge", "thread"],
+   "text":"쉬지 않고 달리며 쏴서 바람을 채우고 질풍을 자주 연다","lean":{"tempo":3,"crit":1.5,"speed":1.5,"thread":2,"meteor":2},
+   "steps":[
+    {"text":"맞힐 때마다 연사 1, 최대 12. 하나당 피해 +0.5%, 속도 +1%. 관통 화살과 반동 사격 -20%",
+     "moves":{"pierce sky":{"damage":0.8}},"stack":{"name":"연사","on":{"hit":1},"max":12,"keep":180,"damage":0.005,"speed":0.01}},
+    {"text":"확산 사격과 공중 연사 피해 +20%","moves":{"scatter strafe":{"damage":1.2}}},
+    {"text":"질풍이 1.25배 오래간다","config":{"gale":1.25}},
+    {"text":"연사가 가득하면 달리며 쏘는 화살이 15% 피해로 한 번 더 맞는다","echo":{"moves":"shot1 shot2 shot3 strafe","share":0.15,"full":true}}]},
+  {"id":"acrobat","name":"곡예류","glyph":"whirl","color":"8fe0d0","tag":"코앞 · 차고 구르기","runes":["gale","counter"],
+   "text":"코앞에서 쏘고, 차고, 뒤집으며 빠져나온다","lean":{"counter":2,"air":2,"double":2,"streak":2},
+   "steps":[
+    {"text":"가까이서 피해 +15%, 먼 거리에서 -12%. 활대 차기·공중제비·백플립 +20%","when":[{"if":"near","damage":0.15},{"if":"far","damage":-0.12}],"moves":{"kick flip retreat":{"damage":1.2}}},
+    {"text":"활대 차기·공중제비·백플립으로 묘기 1, 최대 3. 강사와 폭발 화살이 써서 하나당 +18%",
+     "stack":{"name":"묘기","on":{"@kick":1,"@flip":1,"@retreat":1},"max":3,"keep":480,"spend":"snap boom","burst":0.18}},
+    {"text":"받는 피해가 줄어든다. 방어력 +8%","gear":{"defense":0.08}},
+    {"text":"묘기를 쓸 때 바람 +15, 체력 3 회복","energy":{"spend":15},"heal":{"spend":3}}]}
+ ],
+ "great":[
+  {"id":"true","name":"진검류","glyph":"great","color":"ffd36b","tag":"차지 잇기 · 진 베기","runes":["power","crush"],
+   "text":"차지를 이어 진 베기·극과 각성까지 끌고 간다","lean":{"critical":2,"crush":2,"spike":2,"plate":1.5},
+   "steps":[
+    {"text":"진 베기·극·각성 피해 +15%. 2연격과 즉발 베기 -20%","moves":{"slash3 apex awake":{"damage":1.15},"g1 g2 quick":{"damage":0.8}}},
+    {"text":"차지를 이을 수 있는 시간 1.4배","config":{"link":1.4}},
+    {"text":"차지를 이어 맞힐 때마다 투지 +6, 진 베기의 그로기 +20%","energy":{"slash1":6,"slash2":6},"moves":{"slash3 apex awake":{"breaks":1.2}}},
+    {"text":"베기마다 검압 1, 최대 2. 진 베기·극·각성이 써서 하나당 +12%","stack":{"name":"검압","on":{"slash1":1,"slash2":1},"max":2,"keep":300,"spend":"slash3 apex awake","burst":0.12}}]},
+  {"id":"swift","name":"경검류","glyph":"slashes","color":"9fd8ff","tag":"짧은 차지 · 연속","runes":["edge", "thread"],
+   "text":"끝까지 모으지 않고 짧은 베기를 끊임없이 잇는다","lean":{"tempo":3,"crit":1.5,"twin":2,"thread":2},
+   "steps":[
+    {"text":"1단과 2단 차지 피해 +35%, 차지 시간 -12%. 진 베기·극·각성 -20%","config":{"charge":0.88},"moves":{"slash1 slash2":{"damage":1.35},"slash3 apex awake":{"damage":0.8}}},
+    {"text":"2연격·올려 베기·즉발 베기의 준비와 회수 -15%","moves":{"g1 g2 rise quick backcut":{"wind":0.85,"end":0.85}}},
+    {"text":"맞힐 때마다 검속 1, 최대 6. 하나당 피해 +3%, 속도 +2%","stack":{"name":"검속","on":{"hit":1},"max":6,"keep":300,"hurt":0.5,"damage":0.03,"speed":0.02}},
+    {"text":"검속이 가득하면 1단과 2단 차지가 30% 피해로 한 번 더 벤다","echo":{"moves":"slash1 slash2","share":0.3,"full":true}}]},
+  {"id":"charge","name":"돌격류","glyph":"dash","color":"ff9a7a","tag":"박치기 · 밀어붙이기","runes":["wall","life"],
+   "text":"보스의 공격을 어깨로 뚫고 들어가 베어 낸다","lean":{"defense":1.5,"plate":3,"guard":2,"grit":3,"health":1.5},
+   "steps":[
+    {"text":"박치기가 더 막고 더 세다. 맞히면 돌파 1, 최대 2. 차지 베기가 써서 하나당 +20%",
+     "config":{"ram_armor":0.7},"moves":{"ram":{"damage":1.6,"breaks":1.5}},
+     "stack":{"name":"돌파","on":{"ram":1,"endure":1},"max":2,"keep":420,"hurt":1,"spend":"slash1 slash2 slash3 apex awake","burst":0.2}},
+    {"text":"박치기 사이의 틈 -40%, 밀어붙일 시간 1.4배","config":{"ram_rest":0.6,"follow":1.4}},
+    {"text":"차지 중에도 받는 피해 -20%, 맞아도 차지가 끊기지 않는다","set":{"armor":0.8}},
+    {"text":"돌파 하나당 +30%, 쓸 때마다 체력 3 회복","stack":{"burst":0.3},"heal":{"spend":3}}]}
+ ],
+ "sickle":[
+  {"id":"whip","name":"편술류","glyph":"reach","color":"f59ac1","tag":"먼 거리 · 채찍","runes":["edge","thread"],
+   "text":"사슬이 닿는 끝에서 채찍으로 끊임없이 때린다","lean":{"tempo":3,"crit":1.5,"crown":2,"thread":2},
+   "steps":[
+    {"text":"먼 거리에서 피해 +20%, 가까이서 -8%","when":[{"if":"far","damage":0.2},{"if":"near","damage":-0.08}]},
+    {"text":"사슬 채찍의 준비와 회수 -12%","moves":{"w1 w2 w3":{"wind":0.88,"end":0.88}}},
+    {"text":"회전이 천천히 식고, 물러나며 채찍 피해 +30%","config":{"rest":1.8},"moves":{"recoil":{"damage":1.3}}},
+    {"text":"먼 거리에서 채찍이 35% 피해로 한 번 더 때린다","echo":{"moves":"w1 w2 w3 recoil lash","share":0.35,"if":"far"}}]},
+  {"id":"flight","name":"비상류","glyph":"fall","color":"9fd8ff","tag":"날아들기 · 공중","runes":["gale", "power"],
+   "text":"사슬로 날아들고 공중에 머물며 내리꽂는다","lean":{"air":3,"storm":3,"double":3},
+   "steps":[
+    {"text":"날아가 베기·회전 낫·하강 사슬 +25%, 공중 피해 +18%. 채찍 -8%","moves":{"reap wheel plumb":{"damage":1.25},"w1 w2 w3":{"damage":0.92}},"when":[{"if":"air","damage":0.18}]},
+    {"text":"사슬 걸기의 회수가 짧고 더 빨리 날아간다","config":{"fly":1.25,"hold":0.8},"moves":{"throw":{"wind":0.8,"end":0.7}}},
+    {"text":"날아들거나 공중에서 맞히면 활공 1, 최대 6. 하나당 피해 +2.5%","stack":{"name":"활공","on":{"air":1,"reap":2},"max":6,"keep":360,"damage":0.025}},
+    {"text":"날아가 베기를 맞히면 스킬 대기 1초 감소, 회전 +10","ready":{"reap":60},"energy":{"reap":10}}]},
+  {"id":"bind","name":"포박류","glyph":"bind","color":"c9a6ff","tag":"묶기 · 느려진 적","runes":["crush", "mana"],
+   "text":"자주 묶어 느리게 만들고, 그동안 몰아친다","lean":{"chill":3,"shatter":4},
+   "steps":[
+    {"text":"느려진 보스에게 피해 +12%, 그 밖에는 -6%","when":[{"if":"slow","damage":0.18},{"if":"always","damage":-0.06}]},
+    {"text":"휘감기 재사용 시간 -30%","config":{"bind_cooldown":0.7}},
+    {"text":"휘감는 시간 +30%, 끌어당길 때 피해 두 배","config":{"bind":1.3},"moves":{"yank":{"damage":2}}},
+    {"text":"사슬 연타 피해 +40%, 끌어당길 때 그로기 +60%","moves":{"lash":{"damage":1.4},"yank":{"breaks":1.6}}}]}
+ ],
+ "knuckle":[
+  {"id":"counter","name":"받아치기","glyph":"counter","color":"8fb8ff","tag":"위빙 · 카운터","runes":["counter","moon"],
+   "text":"파고들며 피하고 카운터로만 때려눕힌다","lean":{"counter":2.5,"moon":2.5,"streak":2,"vow":2},
+   "steps":[
+    {"text":"위빙 카운터·카운터 러시·승천 +15%. 4연 펀치 -15%","moves":{"cjab cblow flow rush ascend":{"damage":1.15},"p1 p2 p3 p4":{"damage":0.85}}},
+    {"text":"카운터를 넣을 시간 1.4배, 이어 때릴 시간 1.4배","config":{"counter":1.4,"after_parry":1.3,"follow":1.4}},
+    {"text":"완벽 회피·패링마다 간격 1, 최대 5. 하나당 피해 +3%","stack":{"name":"간격","on":{"perfect":1},"max":5,"keep":540,"damage":0.03}},
+    {"text":"위빙 카운터가 40% 피해로 한 번 더 들어간다","echo":{"moves":"cjab cblow","share":0.4}}]},
+  {"id":"barrage","name":"난타","glyph":"triple","color":"ff9a7a","tag":"연타 · 폭주","runes":["edge", "thread"],
+   "text":"붙어서 떨어지지 않고 두들겨 폭주를 오래 끈다","lean":{"tempo":3,"crit":1.5,"twin":2,"thread":2,"meteor":2},
+   "steps":[
+    {"text":"맞힐 때마다 연타 1, 최대 12. 하나당 피해 +1.5%, 속도 +1%. 철권과 카운터 -15%",
+     "moves":{"iron cjab cblow":{"damage":0.85}},"stack":{"name":"연타","on":{"hit":1},"max":12,"keep":150,"hurt":0.5,"damage":0.015,"speed":0.01}},
+    {"text":"4연 펀치가 맞을 때 투기 +2","energy":{"p1":2,"p2":2,"p3":2,"p4":2}},
+    {"text":"폭주가 1.4배 오래가고 폭주 중 피해 +8%","config":{"frenzy":1.4},"when":[{"if":"gauge","damage":0.08}]},
+    {"text":"연타가 가득하면 4연 펀치와 마무리 철권이 35% 피해로 한 번 더 들어간다","echo":{"moves":"p1 p2 p3 p4 finish","share":0.35,"full":true}}]},
+  {"id":"iron","name":"철권","glyph":"fist","color":"ffd36b","tag":"버티며 모아 한 방","runes":["wall","power"],
+   "text":"맞으면서도 주먹을 거두지 않고 모아 친다","lean":{"defense":1.5,"plate":3,"guard":2,"spike":3,"critical":1.5},
+   "steps":[
+    {"text":"모으는 동안 받는 피해 -25%, 맞아도 끊기지 않는다. 철권 +15%. 4연 펀치 -15%","set":{"armor":0.75},"moves":{"iron":{"damage":1.15},"p1 p2 p3 p4":{"damage":0.85}}},
+    {"text":"모으는 시간 -15%, 모으며 더 빨리 걷는다","config":{"charge":0.85,"walk":1.4}},
+    {"text":"버텨 내거나 철권을 맞히면 근성 1, 최대 3. 하나당 피해 +5%","stack":{"name":"근성","on":{"endure":1,"iron":1},"max":3,"keep":480,"hurt":1,"damage":0.05}},
+    {"text":"철권과 마무리 철권의 그로기 +40%, 맞히면 체력 2 회복","moves":{"iron finish":{"breaks":1.4}},"heal":{"iron":2,"finish":2}}]}
+ ],
+ "staff":[
+  {"id":"flow","name":"유수류","glyph":"gale","color":"8fe0e8","tag":"자세 전환 · 흐름","runes":["mana","thread"],
+   "text":"천·지·인을 쉬지 않고 바꾸며 전환기로 때린다","lean":{"tempo":2,"cooldown":1.5,"twin":2,"thread":2},
+   "steps":[
+    {"text":"전환기 피해 +30%. 자세를 바꿀 때마다 물결 1, 최대 5. 하나당 피해 +2%. 지탱 발차기 -15%",
+     "moves":{"plant shield pole_rise pole_whirl slide vault alight":{"damage":1.3},"v1 v2 v3":{"damage":0.85}},
+     "stack":{"name":"물결","on":{"@plant":1,"@shield":1,"@pole_rise":1,"@pole_whirl":1,"@slide":1,"@vault":1},"max":5,"keep":300,"hurt":0.5,"damage":0.02}},
+    {"text":"자세를 바꿀 때 흐름 +4","config":{"fresh":1.2}},
+    {"text":"흐름 개방이 1.25배 오래간다","config":{"flow":1.25}},
+    {"text":"물결이 가득하면 전환기가 50% 피해로 한 번 더 들어간다","echo":{"moves":"plant shield pole_rise pole_whirl slide vault alight","share":0.5,"full":true}}]},
+  {"id":"kick","name":"지탱류","glyph":"whirl","color":"f0cf9a","tag":"발차기 · 봉 위","runes":["gale","crush"],
+   "text":"봉을 딛고 차고, 봉 끝에서 뛰어내려 찍는다","lean":{"air":2.5,"double":2.5,"breaks":2,"storm":2},
+   "steps":[
+    {"text":"지탱 발차기·발뒤꿈치 찍기·반동 도약 +14%. 연속 찌르기 -12%","moves":{"v1 v2 v3 heel spring alight":{"damage":1.14},"jab1 jab2 jab3 jab4 jab5":{"damage":0.88}}},
+    {"text":"지탱 발차기의 준비와 회수 -12%","moves":{"v1 v2 v3":{"wind":0.88,"end":0.88}}},
+    {"text":"발차기가 맞을 때마다 탄력 1, 최대 4. 발뒤꿈치 찍기와 반동 도약이 써서 하나당 +12%","stack":{"name":"탄력","on":{"v1":1,"v2":1,"v3":1},"max":4,"keep":360,"spend":"heel spring","burst":0.12}},
+    {"text":"발차기의 그로기 +30%, 탄력을 쓸 때 흐름 +10","moves":{"v1 v2 v3":{"breaks":1.3}},"energy":{"spend":10}}]},
+  {"id":"spear","name":"여의류","glyph":"reach","color":"ffc46b","tag":"긴 찌르기 · 받아치기","runes":["counter","wall"],
+   "text":"인 자세로 멀리서 찌르고, 패링으로 걸어 넘어뜨린다","lean":{"counter":2.5,"moon":2,"vow":2,"guard":2},
+   "steps":[
+    {"text":"연속 찌르기와 회전 찌르기의 거리 +12%, 피해 +12%. 내려치기와 쓸기 -15%","moves":{"jab1 jab2 jab3 jab4 jab5 pole_pierce":{"damage":1.12,"reach":1.12},"t1 t3 t4 low1 low2 low3":{"damage":0.85}}},
+    {"text":"다리 걸기와 봉 내려치기 피해 +20%","moves":{"trip fell":{"damage":1.2}}},
+    {"text":"완벽 패링 판정 +0.01초, 완벽 패링으로 흐름 +12","plus":{"parry_bonus":0.01},"energy":{"parry":12}},
+    {"text":"완벽 회피·패링마다 창끝 1, 최대 3. 하나당 피해 +6%","stack":{"name":"창끝","on":{"perfect":1},"max":3,"keep":540,"damage":0.06}}]}
+ ],
+ "charge":[
+  {"id":"pulse","name":"연발식","glyph":"triple","color":"9ff4ff","tag":"빠른 방출 · 순환","runes":["edge", "thread"],
+   "text":"잽으로 압력을 채워 짧은 충전을 쉬지 않고 쏜다","lean":{"tempo":3,"crit":1.5,"twin":2,"thread":2},
+   "steps":[
+    {"text":"피스톤 펀치와 충격포 +15%, 1단·2단까지의 충전 -12%. 임계 방출 -20%","config":{"charge":[0.88,0.88,1,1]},"moves":{"piston cannon":{"damage":1.15},"reactor_blast":{"damage":0.8}}},
+    {"text":"기본 공격이 맞을 때 압력 +5","energy":{"e1":5,"e2":5,"e3":5,"e4":5,"jet":5}},
+    {"text":"잽이 맞을 때마다 진동 1, 최대 4. 피스톤 펀치와 충격포가 써서 하나당 +6%","stack":{"name":"진동","on":{"e1":1,"e2":1,"e3":1,"e4":1,"jet":1},"max":4,"keep":300,"spend":"piston cannon","burst":0.06}},
+    {"text":"피스톤 펀치와 충격포가 18% 피해로 한 번 더 울린다","echo":{"moves":"piston cannon","share":0.18}}]},
+  {"id":"critical","name":"임계식","glyph":"burst","color":"ff9a5e","tag":"끝까지 충전 · 대폭발","runes":["crush","power"],
+   "text":"임계까지 쥐고 버티다 완벽한 순간에 터뜨린다","lean":{"crush":2.5,"critical":2,"spike":2,"crown":1.5},
+   "steps":[
+    {"text":"과부하와 임계 방출 +20%. 피스톤 펀치와 충격포 -15%","moves":{"nova crater reactor_blast":{"damage":1.2},"piston cannon":{"damage":0.85}}},
+    {"text":"완벽 방출을 노릴 시간 1.5배, 과열까지 1.4배","config":{"limit":1.5,"overheat":1.4}},
+    {"text":"충전 중 받는 피해 -20%, 충전하며 더 빨리 걷는다","set":{"armor":0.8},"config":{"walk":1.3}},
+    {"text":"완벽 방출이 더 강해지고, 방출의 그로기 +25%","config":{"limit_gain":1.1},"moves":{"nova crater reactor_blast":{"breaks":1.25}}}]},
+  {"id":"recoil","name":"역류식","glyph":"shield","color":"b0c8ff","tag":"받아 내기 · 되쏘기","runes":["counter","wall"],
+   "text":"피하고 막으며 얻은 압력을 곧바로 되쏜다","lean":{"counter":2.5,"moon":2,"vow":2,"streak":1.5},
+   "steps":[
+    {"text":"완벽 회피·패링마다 역류 1, 최대 3. 충격포와 과부하가 써서 하나당 +14%. 기본 공격 -15%",
+     "moves":{"e1 e2 e3 e4 jet":{"damage":0.85}},
+     "stack":{"name":"역류","on":{"perfect":1},"max":3,"keep":600,"spend":"cannon nova crater reactor_blast","burst":0.14}},
+    {"text":"완벽 회피와 패링으로 얻는 압력 +30%","config":{"evade":1.3,"parried":1.3}},
+    {"text":"바디블로 피해 +40%, 역류를 쓸 때 체력 3 회복","moves":{"bodyblow":{"damage":1.4}},"heal":{"spend":3}},
+    {"text":"역류 하나당 +21%, 완벽 회피·패링마다 스킬 대기 0.7초 감소","stack":{"burst":0.21},"ready":{"perfect":42}}]}
+ ]
+}
