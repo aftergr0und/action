@@ -16,6 +16,15 @@ var shown := 0
 var drops := []
 var music
 var hush := 0.0
+# The pause menu, and ticks in which the key that closed it is not heard again.
+var menu = null
+var quiet := 0
+# Buttons under the results, and what is worth doing next.
+var page
+var next_ := []
+# Nobody beaten yet: the keys and what each warning colour asks for stay on screen.
+var novice := false
+const WARNINGS = [["red","패링 / 회피"],["purple","회피만"],["yellow","패링해 반사"],["blue","회피"],["green","벗어나기"]]
 
 func _ready():
 	super()
@@ -27,6 +36,8 @@ func _ready():
 	music = preload("res://music.gd").new()
 	add_child(music)
 	music.tune(L.boss_id())
+	page = Menus.new(self,"result")
+	novice = L.go and P.data.records.is_empty()
 
 # The second boss of a floor meets the hunter as the first one left them, a little rested.
 func resume():
@@ -53,7 +64,78 @@ func _process(_delta):
 func look():
 	return P.data.equipped if L.go else {}
 
+func _notification(what):
+	# Looking away from the window must not cost a fight.
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and is_physics_processing() and result=="": paused = true
+
+func _unhandled_key_input(event):
+	if not event.pressed: return
+	var code = event.physical_keycode if event.physical_keycode else event.keycode
+	if menu:
+		if event.echo and (menu.capture or not code in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]): return
+		get_viewport().set_input_as_handled()
+		go(menu.key(code))
+	elif code==KEY_TAB and not event.echo and next_: ahead()
+
+func _unhandled_input(event):
+	if not event is InputEventMouseButton: return
+	if menu:
+		get_viewport().set_input_as_handled()
+		go(menu.mouse(event))
+	elif dead==60 and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		for spot in page.spots:
+			if spot[0].has_point(event.position):
+				match spot[1]:
+					"retry": again()
+					"camp": get_tree().change_scene_to_file("res://hub.tscn")
+					"next": ahead()
+				return
+
+func go(answer):
+	match answer:
+		"close":
+			menu = null
+			paused = false
+			quiet = 2
+			pending.clear()
+		"retry":
+			if L.climb: L.enter(L.climb)
+			get_tree().reload_current_scene()
+		"camp": get_tree().change_scene_to_file("res://hub.tscn")
+	queue_redraw()
+
+func volumes():
+	music.level()
+	for child in get_children():
+		if child.has_method("cue"): child.level()
+
+# The same floor or fight once more, or the next floor after a win.
+func again():
+	if L.climb: L.enter(L.climb+(1 if prize else 0))
+	get_tree().reload_current_scene()
+
+# Into the next fight directly, or to the camp with the right place already open.
+func ahead():
+	if next_[1] in ["door","tower"] and next_[3]!=null:
+		if next_[1]=="tower": L.enter(next_[3])
+		else:
+			L.climb = 0
+			L.boss = next_[2]
+			L.level = P.G.levels.find(next_[3])
+		L.go = true
+		get_tree().reload_current_scene()
+		return
+	L.visit = true
+	get_tree().change_scene_to_file("res://hub.tscn")
+
 func _physics_process(delta):
+	if paused and not menu and not result: menu = Menus.new(self,"fight")
+	if menu:
+		queue_redraw()
+		return
+	if quiet:
+		quiet -= 1
+		return
 	if not paused and not result:
 		for action in ["element1","element2"]:
 			if Input.is_action_just_pressed(action): pending[action] = true
@@ -66,6 +148,7 @@ func _physics_process(delta):
 		return
 	if dead==60:
 		shown += 1
+		if shown==1 and L.go: next_ = P.advice()
 		if prize and shown in range(24,24+12*prize.loot.size(),12):
 			sound_requested.emit("loot")
 		if shown==8 and prize:
@@ -114,6 +197,27 @@ func feedback():
 		Menus.icon(self,drop.id,at)
 		halo(at,Color("d8c27a"),7)
 
+func pause_panel():
+	if menu: menu.draw()
+
+func hud():
+	super()
+	if novice and not result and not paused and not f.boss.roar:
+		overlay.draw_rect(Rect2(0,238,480,32),Color(INK,0.8))
+		var keys = S.text("{left} {right} 이동   {jump} 점프   {dodge} 회피   {parry} 패링   {light} 약공격   {heavy} 강공격   {potion} 물약")
+		label(roundf(240-TEXT.get_string_size(keys,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x/2),251,keys,12,SILVER)
+		legend(265)
+
+# What each warning colour asks for, on one line.
+func legend(y):
+	var wide = -14.0
+	for one in WARNINGS: wide += TEXT.get_string_size(one[1],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+26
+	var x = roundf(240-wide/2)
+	for one in WARNINGS:
+		overlay.draw_rect(Rect2(x,y-9,9,9),T.COLORS[one[0]])
+		label(x+12,y,one[1],12,SILVER)
+		x += TEXT.get_string_size(one[1],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+26
+
 func results():
 	var won = result=="승리"
 	if more(): return
@@ -157,10 +261,18 @@ func results():
 		bar(222,198,190,5,float(m.xp)/P.need(m.level) if m.level<P.K.mastery.max else 1.0,JADE)
 		if lesson.to>lesson.from:
 			label(222,216,"레벨 업! 수련장에서 쓸 점수 %d" % P.points(lesson.type),12,GOLD if shown%20<14 else SILVER)
-	label(66,237,S.text("{interact} 허브로          {potion} "+(("다음 층으로" if L.climb else "다시 도전") if won else "다시 도전")),12,GOLD)
+	# Losing to a boss above one's strength: say so, it is the one thing to act on.
+	if not won and L.go:
+		var want = Tower.want(L.climb) if L.climb else P.goal(L.boss_id(),L.level_id())
+		if P.power()<want: label(66,203,"권장 전투력 %d, 지금 %d" % [want,P.power()],12,Color("f0a050"))
+	page.spots.clear()
+	page.pointer = get_viewport().get_mouse_position()
+	page.button(overlay,Rect2(56,225,86,15),S.name_of("potion"),"다음 층으로" if won and L.climb else "다시 도전",true,"retry")
+	page.button(overlay,Rect2(146,225,62,15),S.name_of("interact"),"캠프로",true,"camp")
+	if next_: page.button(overlay,Rect2(212,225,212,15),"Tab",next_[0].get_slice(" (",0),true,"next")
 
 func foreground():
 	super()
-	if not f.build:
+	if not f.build or menu:
 		return
 	skill_line(f.potions)

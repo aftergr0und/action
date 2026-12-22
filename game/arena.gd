@@ -52,6 +52,8 @@ var recent := 0.0
 var walking := false
 var marching := false
 var f = Fight.new()
+# Share of health under which the bar and the potion ask for attention.
+const LOW = 0.3
 const TEXT = preload("res://assets/fonts/Galmuri11.ttf")
 const SMALL = preload("res://assets/fonts/Galmuri9.ttf")
 var paused := false
@@ -60,7 +62,7 @@ var elapsed := 0
 var pending := {}
 
 func _physics_process(_delta):
-	if Input.is_action_just_pressed("interact") and (paused or dead==60):
+	if Input.is_action_just_pressed("interact") and dead==60:
 		get_tree().change_scene_to_file("res://hub.tscn")
 		return
 	if training and Input.is_action_just_pressed("potion"):
@@ -901,8 +903,13 @@ func hud():
 	var boss = f.boss
 	var w = f.weapon
 	overlay.draw_rect(Rect2(0,0,480,36), Color("3e3546"))
-	bar(6,5,108,8,f.hp/f.max_hp,Color("b33831"),drain_hp/f.max_hp)
-	label(122,13,"%d/%d" % [ceili(f.hp),f.max_hp])
+	# Low health beats in the bar itself, where the eye already looks for it.
+	var weak = f.hp<f.max_hp*LOW and f.hp>0
+	bar(6,4,184,10,f.hp/f.max_hp,Color("ff6a5a") if weak and f.time%30<15 else Color("b33831"),drain_hp/f.max_hp)
+	var life = "%d/%d" % [ceili(f.hp),f.max_hp]
+	var from = Vector2(98-SMALL.get_string_size(life,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x/2,13).round()
+	overlay.draw_string_outline(SMALL,from,life,HORIZONTAL_ALIGNMENT_LEFT,-1,10,3,INK)
+	label(from.x,from.y,life,10,Color.WHITE)
 	resource(w)
 	if training:
 		label(260,14,"DPS %.1f   10s %.1f" % [total*60/maxi(1,elapsed),recent*60/clampi(elapsed,1,600)],10,GOLD)
@@ -912,7 +919,8 @@ func hud():
 			pause_panel()
 		return
 	label(279,12,boss.cfg.name,12)
-	label(444,11,str(ceili(boss.hp)))
+	var left = str(ceili(boss.hp))
+	label(474-SMALL.get_string_size(left,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x,11,left)
 	bar(280,15,194,6,boss.hp/boss.cfg.hp,RUST,drain_boss/boss.cfg.hp)
 	for mark in boss.phases:
 		overlay.draw_rect(Rect2(280+roundf(194*mark),15,1,6),INK)
@@ -975,14 +983,21 @@ func skill_line(potions):
 		var id = build.elements[i]
 		if id:
 			x = chip(x,"{element%d}" % (i+1),Glyph.ELEMENT[id],Color(build.E.kinds[id].color),f.cast.ready[i],true)
-	if potions: label(x-4,31,Hints.text("{potion} 약")+"×%d" % potions,12)
+	if potions: label(x-4,31,Hints.text("{potion} 약")+"×%d" % potions,12,GOLD if f.hp<f.max_hp*LOW and f.time%30<15 else SILVER)
 
 func chip(x,key,picture,color,ready_at,able):
 	var wait = (ready_at-f.time)/60.0
 	var lit = wait<=0 and able
 	Glyph.tile(overlay,picture,Vector2(x,26),color,1,lit)
 	if lit and f.time-ready_at<14: overlay.draw_rect(Rect2(x-9,17,18,18),Color(1,1,1,0.7*(1-(f.time-ready_at)/14.0)))
-	label(x+12,31,Hints.text(key) if wait<=0 else str(ceili(wait)),12,color if lit else SKY)
+	# The seconds stand on the picture, so the key never disappears.
+	if wait>0:
+		var word = str(ceili(wait))
+		var at = Vector2(x-roundf(TEXT.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x/2),31)
+		overlay.draw_rect(Rect2(x-8,18,16,16),Color(INK,0.6))
+		overlay.draw_string_outline(TEXT,at,word,HORIZONTAL_ALIGNMENT_LEFT,-1,12,3,INK)
+		label(at.x,at.y,word,12,Color.WHITE)
+	label(x+12,31,Hints.text(key),12,color if lit else SKY)
 	return x+40
 
 func results():
@@ -1012,7 +1027,7 @@ func move_table():
 func pause_panel():
 	move_table()
 	label(36,34,"일시정지",24,GOLD)
-	label(36,255,Hints.text("Esc 계속        {interact} 포기하고 허브로"),12,GOLD)
+	label(36,255,"Esc 계속",12,GOLD)
 
 func diagnostics():
 	var g = f.boss

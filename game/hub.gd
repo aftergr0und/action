@@ -7,6 +7,8 @@ const S = preload("res://settings.gd")
 const Menus = preload("res://menus.gd")
 const PLACES = [[122,"훈련장","ground"],[150,"수련장","dojo"],[190,"룬 제단","altar"],[234,"대장간","forge"],[300,"떠돌이 마법사","mage"],[338,"강화 모루","anvil"],[380,"장비 거치대","rack"],[440,"보스의 문","door"],[508,"의뢰 게시판","board"],[588,"심연의 탑","tower"]]
 const ZONE = 106
+# Number keys, in the order the places open up over the game: name on the bar, place.
+const DOCK = [["문","door"],["거치대","rack"],["대장간","forge"],["수련장","dojo"],["훈련장","ground"],["모루","anvil"],["의뢰","board"],["룬","altar"],["마법사","mage"],["탑","tower"]]
 const NIGHT = [Color("1d2136"),Color("2a3049"),Color("3a4159"),Color("525a6e")]
 var menu = null
 var music
@@ -20,6 +22,9 @@ const WIDE = 640.0
 const Board = preload("res://board.gd")
 # What to do next, looked up again whenever something was bought or a menu closed.
 var tip_ := []
+# The places that are open, as [place, name, key, where on the bar], and those with something to spend.
+var dock := []
+var waits := {}
 
 class Straw extends "res://training.gd".Dummy:
 	func scenery(canvas,fight):
@@ -47,13 +52,58 @@ func _ready():
 	super()
 	L.enter(0)
 	if P.unlocked("board"): Board.deal()
-	tip_ = P.advice()
+	refresh()
+	# The key that led here must not also use what stands nearby.
+	quiet = 2
+	if L.visit: ahead()
+	L.visit = false
 	music = preload("res://music.gd").new()
 	add_child(music)
 	music.tune(theme())
 
 func theme():
 	return "camp"
+
+# Looked up when something may have changed, not on every frame.
+func refresh():
+	tip_ = P.advice()
+	waits.clear()
+	dock.clear()
+	for place in PLACES: waits[place[2]] = pending_at(place[2])
+	var x = 6.0
+	for i in DOCK.size():
+		if not P.unlocked(DOCK[i][1]): continue
+		var key = str((i+1)%10)
+		var wide = TEXT.get_string_size(key+" "+DOCK[i][0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+6
+		dock.append([DOCK[i][1],DOCK[i][0],key,Rect2(x,252,wide,16)])
+		x += wide+2
+
+# Opens a place from anywhere in the camp.
+func hop(kind):
+	for place in PLACES:
+		if place[2]==kind and P.unlocked(kind):
+			if menu: menu.leave()
+			menu = null
+			f.p.x = place[0]
+			use(place)
+
+# The next thing to do, at the very page and row where it is done.
+func ahead():
+	refresh()
+	hop(tip_[1])
+	if menu: menu.aim(tip_[2],tip_[3])
+
+# Tab and the number keys. A key the player bound to a fighting move keeps its meaning in the dummy's corner.
+func swift(code):
+	if roomy or (menu and not (menu.kind in waits and menu.open_floor())) or (not menu and loose() and code in S.keys.values()): return false
+	if code==KEY_TAB:
+		ahead()
+		return true
+	for place in dock:
+		if code==OS.find_keycode_from_string(place[2]):
+			hop(place[0])
+			return true
+	return false
 
 func volumes():
 	music.level()
@@ -99,10 +149,16 @@ func near():
 	return best
 
 func _unhandled_key_input(event):
-	if not menu or not event.pressed or event.echo:
+	if not event.pressed: return
+	var code = event.physical_keycode if event.physical_keycode else event.keycode
+	# Holding a direction runs through a long list; nothing else repeats.
+	if event.echo and (not menu or menu.capture or not code in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]): return
+	if swift(code):
+		get_viewport().set_input_as_handled()
 		return
+	if not menu: return
 	get_viewport().set_input_as_handled()
-	go(menu.key(event.physical_keycode if event.physical_keycode else event.keycode))
+	go(menu.key(code))
 
 func _unhandled_input(event):
 	if menu and event is InputEventMouseButton:
@@ -113,6 +169,13 @@ func _unhandled_input(event):
 # A click on a place in the camp goes straight there.
 func visit(at):
 	if roomy: return
+	for place in dock:
+		if place[3].has_point(at-Vector2(cam,0)):
+			hop(place[0])
+			return
+	if tip_ and tip_box().has_point(at-Vector2(cam,0)):
+		ahead()
+		return
 	for place in PLACES:
 		if P.unlocked(place[2]) and absf(at.x-place[0])<17 and at.y>150 and at.y<236:
 			f.p.x = place[0]
@@ -124,7 +187,7 @@ func go(answer):
 		"close":
 			menu = null
 			quiet = 2
-			tip_ = P.advice()
+			refresh()
 		"battle":
 			L.go = true
 			leave("arena")
@@ -367,7 +430,9 @@ func mage(at,t):
 		if sin(a)>-0.2: tile(q.x-1,q.y-1,2,2,Color(kinds[i].color))
 
 # Something waits to be spent here.
-func waiting(kind):
+func waiting(kind): return waits.get(kind,false)
+
+func pending_at(kind):
 	match kind:
 		"dojo": return P.hunter_points()>0 or P.points(P.G.weapons.keys()[L.slot])>0 and P.data.mastery[P.G.weapons.keys()[L.slot]].ranks.any(func(x): return x<1)
 		"anvil": return P.unlocked("anvil") and not P.untempered().is_empty()
@@ -486,19 +551,37 @@ func hud():
 		for place in PLACES:
 			if waiting(place[2]) and near()!=place and (not tip_ or tip_[1]!=place[2]):
 				label(place[0]-cam-2,(166 if place[2]=="dojo" else 168)+roundf(1.5*sin(f.time*0.1)),"!",12,GOLD)
-	label(8,266,S.text("{left} {right} 걷기      {interact} 또는 클릭: 사용      Esc 메뉴"),12,SKY)
+	if roomy: label(8,266,S.text("{left} {right} 걷기      {interact} 또는 클릭: 사용      Esc 메뉴"),12,SKY)
+	else: shortcuts(pointer)
 	if tip_ and f.p.x>=ZONE:
 		# The next step, and an arrow over where it is taken.
-		var word = "다음 할 일   "+tip_[0]
-		var wide = TEXT.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
-		overlay.draw_rect(Rect2(472-wide-8,42,wide+12,17),Color(NIGHT[0],0.8))
-		overlay.draw_rect(Rect2(472-wide-8,42,2,17),GOLD)
-		label(472-wide,55,word,12,GOLD)
+		var box = tip_box()
+		overlay.draw_rect(box,Color("3a4159") if box.has_point(pointer) else Color(NIGHT[0],0.8))
+		overlay.draw_rect(Rect2(box.position+Vector2(4,2),Vector2(25,13)),GOLD)
+		label(box.position.x+7,55,"Tab",12,INK)
+		label(box.position.x+35,55,tip_[0],12,GOLD)
 		for place in PLACES:
 			if place[2]==tip_[1] and near()!=place:
 				var at = Vector2(clampf(place[0]-cam,10,470),{"door":118,"tower":180,"dojo":160,"mage":160,"forge":156,"board":160}.get(tip_[1],176)+roundf(2*sin(f.time*0.12)))
 				overlay.draw_colored_polygon(PackedVector2Array([at+Vector2(-6,-5),at+Vector2(6,-5),at+Vector2(0,3)]),INK)
 				overlay.draw_colored_polygon(PackedVector2Array([at+Vector2(-4,-4),at+Vector2(4,-4),at+Vector2(0,1)]),GOLD)
+
+func tip_box():
+	var wide = TEXT.get_string_size(tip_[0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+	return Rect2(476-wide-41,42,wide+41,17)
+
+# Every open place on one bar, with its number; a dot where something can be spent.
+func shortcuts(pointer):
+	overlay.draw_rect(Rect2(0,250,480,20),Color(NIGHT[0],0.85))
+	var here = near()
+	for place in dock:
+		var rect = place[3]
+		var lit = rect.has_point(pointer) or (here and here[2]==place[0])
+		if lit: overlay.draw_rect(rect,Color("3a4159"))
+		label(rect.position.x+3,264,place[2],12,GOLD)
+		label(rect.end.x-3-TEXT.get_string_size(place[1],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,264,place[1],12,Color.WHITE if lit else SILVER)
+		if waiting(place[0]): overlay.draw_rect(Rect2(rect.end.x-3,252,3,3),GOLD)
+	label(8,246,S.text("{left} {right} 걷기    {interact} 사용    Esc 메뉴"),12,SKY)
 
 func sign_over(at,word):
 	var width = TEXT.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
