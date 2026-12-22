@@ -19,6 +19,8 @@ const TUNES = {
 }
 static var streams := {}
 static var jobs := {}
+# Tunes nobody waits for any more; their worker gives up at the next step.
+static var dropped := {}
 var wanted := ""
 
 static func build(id):
@@ -29,6 +31,7 @@ static func build(id):
 	mix.resize(step*steps)
 	var span = 4 if tune[3] else 8
 	for i in steps:
+		if dropped.has(id): return null
 		var bass = tune[1][(i/8)%tune[1].size()]
 		if i%span==0:
 			add(mix,i*step,step*span,bass-12,0.34,1.2)
@@ -78,6 +81,16 @@ func _process(_delta):
 	stream = streams[wanted]
 	level()
 	play()
+
+# Leaving before the tune is ready stops its worker: the next scene gets the processor to itself,
+# and the game cannot hang on closing with unfinished work in the pool.
+func _exit_tree():
+	if jobs.get(wanted,-1)<0: return
+	dropped[wanted] = true
+	WorkerThreadPool.wait_for_task_completion(jobs[wanted])
+	dropped.erase(wanted)
+	if streams[wanted]: jobs[wanted] = -1
+	else: jobs.erase(wanted)
 
 func level():
 	volume_db = linear_to_db(maxf(0.0001,preload("res://settings.gd").music/10.0*0.5))

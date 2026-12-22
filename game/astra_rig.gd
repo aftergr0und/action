@@ -180,10 +180,7 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 	star(tip+axis*8,5.0+minf(2,p.star),Color("fff6d8"),p.ring*2)
 	tip = tip+axis*8
 	grip = arm(chest+Vector2(4,-3),chest+p.a,true,p.sway)
-	if p.hide>0:
-		for y in range(60,166):
-			for x in range(70,200):
-				if (x*7+y*13)%10<p.hide*10: page.set_pixel(x,y,Color.TRANSPARENT)
+	dissolve(p.hide,Rect2i(70,60,130,106))
 	if texture: texture.update(page)
 	else: texture = ImageTexture.create_from_image(page)
 

@@ -229,11 +229,8 @@ func bake(p,_t,_angle,_drink,_short,_sheathed=false,_reach=0):
 	grip = hinge(chest+Vector2(3,-3),hand,UPPER,-1)[1]
 	tip = blade(grip,p.aa,true)
 	grip = arm(chest+Vector2(3,-3),hand,true,sway_)
-	if p.hide>0:
-		# She comes apart into motes of shadow.
-		for y in range(60,166):
-			for x in range(70,190):
-				if (x*7+y*13)%10<p.hide*10: page.set_pixel(x,y,Color.TRANSPARENT)
+	# She comes apart into motes of shadow.
+	dissolve(p.hide,Rect2i(70,60,120,106))
 	if texture: texture.update(page)
 	else: texture = ImageTexture.create_from_image(page)
 

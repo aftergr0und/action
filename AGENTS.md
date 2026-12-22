@@ -20,6 +20,7 @@ foreach ($t in "tests","tests_m2","tests_v2","tests_m3","tests_m4","tests_growth
 & $g --headless --path . --script sweep_tower.gd -- 2 1 30  # 탑 층별 밸런스 (판 수, 첫 층, 끝 층)
 & $g --headless --path . --script journey.gd        # 새 저장에서 전투력 650까지 필요한 승수
 & $g --headless --path . --script growth.gd          # 성장 속도
+& $g --path . --script perf.gd -- -1 900             # 보스별 프레임 비용 (보스, 틱 수, 무기, 그림 폴더). 속도만 고쳤다면 fight·bodies 지문이 같아야 한다
 & $g --path . --script capture_v3.gd                 # 캡처 (환경변수 BOSS=0~6, BRANCH=1) / capture_boss.gd (BOSS=3~6: 문·페이즈·쓰러짐)
 & $g --headless --path . --script sheet.gd -- <폴더>  # 캐릭터 확대 시트
 ```
