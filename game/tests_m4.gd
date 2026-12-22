@@ -582,7 +582,7 @@ func slay():
 	a.f.boss.hp = 0
 	a.advance_frame()
 	check(a.result=="승리" and not a.prize.is_empty(),"victory")
-	for i in 120:
+	for i in 160:
 		a._physics_process(0)
 	check(a.dead==60 and a.shown>40,"result screen")
 	await process_frame

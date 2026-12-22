@@ -11,12 +11,34 @@ var invert := 0
 var debug := false
 var feel: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/feel.json"))
 var freeze := 0
-var slow := 0
+var slow := 0:
+	set(value):
+		if value>slow: slow_time = value
+		slow = value
+var slow_time := 1
 var fraction := 0.0
 var shake := 0
 var shake_power := 0.0
 var shake_time := 1
 var shake_dir := Vector2.ZERO
+# Ticks of the finishing blow still held, and how close the camera is (0 to 1).
+var finale := 0
+var close := 0.0
+# Backdrop darkened behind a heavy blow, and when the picture last went negative.
+var dim := 0.0
+var inverted_at := -100000
+# How white the boss still glows from the last hit.
+var glint := 0.0
+# Recent hit-stop, so that a flurry of small stops does not turn into mud.
+var stall := 0.0
+# Screen edge and colour while time is slowed or the hero is hurt.
+var edge := 0.0
+var edge_tint := Color.BLACK
+var cool := 0.0
+# Ticks the boss's guard stays broken.
+var bared := 0
+# Where both stood a tick ago, for smooth slow motion.
+var came := [Vector2.ZERO,Vector2.ZERO]
 var punch := 0
 var split := 0
 var nudge := 0.0
@@ -52,6 +74,7 @@ var recent := 0.0
 var walking := false
 var marching := false
 var f = Fight.new()
+const HURT := 12
 const TEXT = preload("res://assets/fonts/Galmuri11.ttf")
 const SMALL = preload("res://assets/fonts/Galmuri9.ttf")
 var paused := false
@@ -70,10 +93,18 @@ func _physics_process(_delta):
 		debug = not debug
 		queue_redraw()
 	if result != "":
+		if finale:
+			hold_finale()
+			return
 		dead = mini(dead+1,60)
 		blink = false
 		shake = 0
-		if dead<60 and (f.boss.hp>0 or dead%4==0):
+		close = lerpf(close,0.0,feel.finale.back)
+		dim = move_toward(dim,0.0,feel.dim.fade)
+		glint = 0.0
+		if f.boss.hp<=0: dissolve()
+		# The fall starts in slow motion and picks up speed.
+		if dead<60 and (f.boss.hp>0 or dead%(4 if dead<16 else 2)==0):
 			age_effects()
 			if f.boss.hp<=0:
 				f.time += 1
@@ -115,10 +146,14 @@ func advance_frame(held := {}):
 	queue_redraw()
 	if freeze:
 		freeze -= 1
+		stall += 1
 		return
+	stall = maxf(0,stall-feel.stall.recover)
 	if slow:
 		slow -= 1
-		fraction += f.cfg.slow_rate
+		# Time drops at once and comes back gradually.
+		var u = 1-float(slow)/maxi(1,slow_time)
+		fraction += lerpf(feel.slow_from,1.0,u*u*u)
 		if fraction < 1:
 			return
 		fraction -= 1
@@ -131,6 +166,9 @@ func advance_frame(held := {}):
 	guarding = maxi(0,guarding-1)
 	pulse = maxi(0,pulse-1)
 	var before = f.weapon.move
+	var stood = f.grounded
+	var faced = f.face
+	came = [old_p,old_b]
 	f.step(pending)
 	for item in f.cast.log:
 		if item[0]=="begin": art.begin(self,item[1],item[2])
@@ -185,12 +223,14 @@ func advance_frame(held := {}):
 		for side in [-1,1]: fx.spray(Vector2(f.p.x,f.cfg.floor),Vector2(side,-0.2),7,4,0.3,fx.DUST,"smoke",24)
 	if f.time == f.roll_at or f.time == f.landing:
 		burst("dust",old_p)
+	kick_up(stood,faced)
+	turning_points()
 	if f.weapon.move=="flash" and f.weapon.age==f.weapon.stats.wind+1:
 		freeze = maxi(freeze,int(f.weapon.config.flash_stop[f.weapon.level-1]))
 		punch = int(feel.zoom_ticks)
 		jolt("medium",Vector2(f.face,0))
 		if f.weapon.level==3:
-			invert = 3
+			accent(true,3)
 	pending.clear()
 	for event in f.events:
 		if f.boss.cfg.beats.has(event) and event==f.boss.id:
@@ -231,7 +271,7 @@ func advance_frame(held := {}):
 				jolt("strong" if big else "weak",Vector2(1 if f.p.x>=f.b.x else -1,0))
 				if big:
 					split = int(feel.split)
-				hurt = 12
+				hurt = HURT
 				burst("hurt",old_p-Vector2(0,24))
 			"miss": sound_requested.emit("parry_miss")
 			"roar":
@@ -356,6 +396,7 @@ func advance_frame(held := {}):
 	if f.hp <= 0 or f.boss.hp <= 0:
 		result = "승리" if f.hp > 0 else "패배"
 		sound_requested.emit("victory" if f.hp > 0 else "defeat")
+		if f.hp>0: begin_finale()
 		concluded()
 	queue_redraw()
 
@@ -376,12 +417,12 @@ func boss_swing(event):
 		shockwave(Vector2(g.target,f.cfg.floor-10))
 		jolt(g.beat.quake,Vector2.DOWN)
 		sound_requested.emit("crash")
-		if g.beat.quake=="strong": invert = maxi(invert,2)
+		if g.beat.quake=="strong": accent()
 	if event in ["slam","pounce","burrow","blast","blades","duel","dive"]:
 		shockwave(f.b-Vector2(0,10))
 		jolt("strong" if event in ["blast","slam"] else "medium",Vector2.DOWN)
 		if event in ["blast","slam","duel","pounce","burrow"]:
-			invert = maxi(invert,2)
+			accent()
 	elif event in ["chop","cut_late","rise","hunt","tail","spin","dash","dash2","rush","rush2"]:
 		jolt("weak",Vector2(g.face,0))
 
@@ -408,12 +449,13 @@ func connect_hit(impact):
 		var last = w.hits>=w.stats.get("hits",99)
 		art.blow(self,8,f.b-Vector2(0,f.boss.cfg.height*0.5),last)
 		light = not last
-	freeze = maxi(freeze,stop)
+	freeze = maxi(freeze,brief(stop) if light else stop)
 	blink = true
+	glint = maxf(glint,feel.glint.light if light else feel.glint.heavy)
 	struck = id
 	hit_age = 0
 	var dir = Vector2(1 if f.b.x>=f.p.x else -1,0)
-	nudge = dir.x*(1 if light else 2)
+	nudge = dir.x*feel.recoil["light" if light else "strong" if id in feel.strong else "heavy"]
 	if finisher:
 		jolt("weak",dir)
 	elif not light:
@@ -437,7 +479,7 @@ func connect_hit(impact):
 		fx.mark(Vector2(at.x,f.cfg.floor),40,"scorch")
 		fx.spray(at,Vector2.UP,26,8,PI,preload("res://equipment.gd").FIRE,"ember",34)
 	if id in feel.inverts:
-		invert = 2
+		accent()
 	effects.append({"kind":"impact","at":at,"life":18,"duration":18,"dir":dir,"strong":not light,"color":w.tint,"seed":f.time})
 	var cue = "hit_light"
 	if skill:
@@ -453,19 +495,126 @@ func connect_hit(impact):
 # Without a direction the screen shakes in a circle.
 func jolt(kind,dir:=Vector2.ZERO):
 	var data = feel.shake[kind]
-	if shake and data[1]<shake_power:
+	# What is left of the old shake decides, not what it began with.
+	if shake and data[1]*feel.shake_scale<shake_power*pow(float(shake)/shake_time,2):
 		return
 	shake = int(data[0])
 	shake_time = shake
 	shake_power = data[1]*feel.shake_scale
 	shake_dir = dir
 
+# One hard kick along the blow, then a damped swing back. Without a direction it circles.
 func shake_offset():
 	if not shake:
 		return Vector2.ZERO
-	var power = shake_power*shake/shake_time
-	var dir = shake_dir if shake_dir else Vector2.RIGHT.rotated(shake*2.4)
-	return (dir*power*(1 if shake%4<2 else -1)).round()
+	var t = shake_time-shake
+	var left = float(shake)/shake_time
+	var power = shake_power*left*left*[1.0,0.5,0.0][Hints.shake]
+	var turn = t*feel.shake_speed
+	if not shake_dir: return (Vector2.RIGHT.rotated(turn+0.6)*power).round()
+	return (shake_dir*power*cos(turn)+shake_dir.orthogonal()*power*0.3*sin(turn*1.7)).round()
+
+# A heavy blow darkens what lies behind the fighters. Only the greatest turn the picture negative, and rarely.
+func accent(grand := false,ticks := 2):
+	dim = maxf(dim,feel.dim.grand if grand else feel.dim.heavy)
+	if grand and elapsed-inverted_at>=feel.invert_rest:
+		inverted_at = elapsed
+		invert = maxi(invert,ticks)
+
+# Small stops shrink while many of them follow each other; the heavy ones stand out more for it.
+func brief(ticks):
+	return mini(ticks,1) if stall>=feel.stall.limit else ticks
+
+# Air and ground answer the feet: take-off, the second jump, a turn on the heel.
+func kick_up(stood,faced):
+	var foot = f.p
+	if f.time==f.flip_at:
+		fx.ring(foot,feel.steps.leap,SILVER,12,0.3,3)
+		fx.spray(foot,Vector2.DOWN,5,3,0.9,SILVER,"spark",12)
+	elif stood and not f.grounded and f.vy<0:
+		for side in [-1,1]: fx.spray(foot,Vector2(side,-0.25),int(feel.steps.dust),3,0.3,fx.DUST,"smoke",18)
+	elif f.grounded and walking and f.face!=faced and not f.weapon.move:
+		fx.spray(foot,Vector2(-f.face,-0.4),int(feel.steps.dust),3,0.3,fx.DUST,"smoke",16)
+
+# The two moments worth striking back: a guard broken by a perfect answer, and health won back by hitting.
+func turning_points():
+	var open = ticks_left(f.boss,"bared")
+	if open>bared:
+		var at = heart()
+		fx.ring(at,feel.bared.ring,GOLD,14,1.0,4)
+		fx.spray(at,Vector2(-f.boss.face,-0.5),int(feel.bared.shards),6,1.2,GOLD,"chip",26)
+	bared = open
+	if "rally" in f.events:
+		fx.ring(f.p-Vector2(0,22),34,Color("8fe0b0"),14,1.0,3)
+		fx.flare(f.p-Vector2(0,22),46,Color("8fe0b0"),9)
+	elif ticks_left(f,"rally")>0 and f.time%int(feel.rally_every)==0:
+		fx.spray(f.p+Vector2(fx.rng.randf_range(-7,7),-8),Vector2.UP,1,1.8,0.2,Color("8fe0b0"),"ember",22)
+
+func ticks_left(who,key):
+	return who.get(key) if who.get(key)!=null else 0
+
+# A gold rim, fading as the guard closes again.
+func open_rim(at,face):
+	if not bared or finale or result: return
+	var k = minf(1,bared/float(feel.bared.fade))*(0.8+0.2*sin(f.time*0.5))
+	for side in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1)]: knight.paint(self,at+side*2,face,Color(6,4.2,1.4,0.55*k))
+
+# The last blow: everything holds in the dark, then the boss falls in slow motion.
+func begin_finale():
+	finale = int(feel.finale.hold)
+	freeze = 0
+	slow = 0
+	accent(true,2)
+	dim = feel.finale.dark
+	split = int(feel.split)
+	jolt("skill",Vector2(1 if f.b.x>=f.p.x else -1,0))
+	shockwave(heart())
+
+func heart():
+	# The puppeteer herself falls, not the doll that was struck.
+	if knight and "now" in knight and knight.now is Dictionary and knight.now.has("body"): return knight.now.body.o
+	return f.b-Vector2(0,minf(70,f.boss.cfg.height*0.5))
+
+func hold_finale():
+	finale -= 1
+	age_effects()
+	close = lerpf(close,1.0,feel.finale.near)
+	dim = feel.finale.dark*minf(1,finale/10.0+0.35)
+	if finale==0:
+		var tone = aura()
+		fx.calm = false
+		fx.ring(heart(),110,tone,24,1.0,6)
+		fx.ring(Vector2(f.b.x,f.cfg.floor),130,SILVER,26,0.2,4)
+		fx.spray(heart(),Vector2.UP,40,8,PI,tone,"ember",44)
+		fx.flare(heart(),130,tone,12)
+	queue_redraw()
+
+func aura():
+	return knight.AURA.get(f.boss.data_file().get_file().get_basename(),GOLD) if knight else GOLD
+
+# What the boss was drifts upward in its own colour.
+func dissolve():
+	if dead<12 or dead>54 or dead%2: return
+	var g = f.boss
+	for i in int(feel.finale.motes):
+		var at = f.b+Vector2(fx.rng.randf_range(-0.6,0.6)*g.cfg.width,-fx.rng.randf()*minf(46,g.cfg.height*0.5))
+		fx.spray(at,Vector2.UP,1,2.4,0.5,aura(),"ember",34)
+
+# The cut itself, drawn over the darkened scene while everything holds.
+func finale_front():
+	if not finale: return
+	var k = 1-float(finale)/feel.finale.hold
+	var open = 1-pow(1-minf(1,k*4),3)
+	var thin = 1-smoothstep(0.35,1,k)
+	var tone = f.weapon.tint
+	var at = heart()
+	if f.weapon.config.get("id","katana") in ["katana","dual","great","sickle"]:
+		for i in 2 if f.weapon.config.get("id")=="dual" else 1:
+			var dir = Vector2(f.face,-0.42 if i==0 else 0.42).normalized()*300
+			art.streak(self,at-dir*open,at+dir*open,11*thin,tone,minf(1,thin*1.6))
+	else:
+		art.star(self,at,14,14,210*open,14*thin,tone,minf(1,thin*1.4))
+	lights.append(["soft",at,90*(0.7+0.3*thin),Color(tone,0.35*thin)])
 
 func burst(kind,at,life=16):
 	effects.append({"kind":kind,"at":at,"life":life,"duration":life})
@@ -480,8 +629,18 @@ func age_effects():
 	fx.step(self)
 	art.step(self)
 	hit_age += 1
-	if hit_age>4:
+	if hit_age>feel.recoil.ticks:
 		nudge = 0
+	if not finale and result=="":
+		glint = 0.0 if glint<0.08 else glint*feel.glint.fade
+		dim = move_toward(dim,0.0,feel.dim.fade)
+	# The frame of the screen breathes in and out instead of switching.
+	var pain = pow(float(hurt)/HURT,1.5)
+	var want = maxf(pain,minf(1,slow/8.0)*0.8)
+	if pain>0: edge_tint = Color("ae2334")
+	elif slow: edge_tint = INK
+	edge = want if want>edge else move_toward(edge,want,feel.edge_fade)
+	cool = move_toward(cool,feel.cool if slow and f.time-f.roll_at<90 and not f.boss.stun else 0.0,0.12)
 	drain_hp = maxf(f.hp,move_toward(drain_hp,f.hp,0 if hurt else 0.7))
 	drain_boss = maxf(f.boss.hp,move_toward(drain_boss,f.boss.hp,0 if hit_age<24 else f.boss.cfg.hp*0.004))
 	hurt = maxi(0,hurt-1)
@@ -496,8 +655,10 @@ func _draw():
 	overlay.queue_redraw()
 	var flip = invert>0 and Hints.flash==0
 	glow.modulate = Color.WHITE*art.light()
-	filter.visible = flip or split>0 or wave>0 or result=="패배"
-	filter.material.set_shader_parameter("mono",result=="패배")
+	var gray = smoothstep(0,36,dead) if result=="패배" else 0.0
+	filter.visible = flip or split>0 or wave>0 or gray>0 or cool>0
+	filter.material.set_shader_parameter("mono",gray)
+	filter.material.set_shader_parameter("cool",cool)
 	filter.material.set_shader_parameter("invert",flip)
 	filter.material.set_shader_parameter("split",ceilf(split/4.0) if result=="" else 0.0)
 	var g = f.boss
@@ -506,7 +667,7 @@ func _draw():
 		hero = w.create_rig()
 		hero.wear = look()
 		knight = g.create_rig()
-	var zoom = (1+0.13*sin(PI*g.roar/g.cfg.roar))*(1+feel.zoom*sin(PI*punch/feel.zoom_ticks))
+	var zoom = (1+0.13*sin(PI*g.roar/g.cfg.roar))*(1+feel.zoom*push(1-punch/float(feel.zoom_ticks)))*(1+feel.finale.zoom*close)
 	scale = Vector2.ONE*zoom
 	position = (-f.b*(zoom-1)).round()+shake_offset()-Vector2(cam,0)
 	var center = wave_at*zoom+position
@@ -515,6 +676,7 @@ func _draw():
 		layer.scale = Vector2.ONE/zoom
 		layer.position = -position/zoom
 	g.scenery(self,f)
+	if dim>0.01: draw_rect(Rect2(cam-40,-20,560,320),Color(Color("12131f"),dim))
 	if dead<60: art.back(self,f)
 	var stage = mini(8,1+floori(dead/7.5))
 	var spin = 0.0
@@ -555,7 +717,13 @@ func _draw():
 			body.tail += boss_sway.y*1.6
 	knight.bake(blend("boss",body,[g.id,g.index,body is Dictionary and g.warn>0,g.stun>0,g.reel>0,g.roar>0,g.intro>0,g.winded and g.gap>8,marching],0.4 if striking else 0.76),f.time-g.intro,0,false,false)
 	fx.back(self)
-	var jitter = Vector2(nudge+(shake%2 if not freeze else freeze%2)*signf(nudge),0)
+	# Knocked back at once, eased home.
+	var home = pow(1-minf(1,hit_age/float(feel.recoil.ticks)),2)
+	var jitter = Vector2(roundf(nudge*home)+(freeze%2)*signf(nudge),0)
+	# In slow motion both glide between two ticks.
+	var glide = 1-fraction if slow and not freeze else 0.0
+	var hero_at = f.p+(came[0]-f.p).limit_length(24)*glide
+	var boss_at_ = f.b+(came[1]-f.b).limit_length(24)*glide
 	if training:
 		draw_dummy()
 	else:
@@ -566,7 +734,8 @@ func _draw():
 		if w.config.get("id")=="charge" and not w.lift_offset and f.time-w.lifted<w.config.airtime:
 			jitter.y -= roundi(w.config.lift*sin(PI*(f.time-w.lifted)/w.config.airtime))
 		fury(g)
-		knight.paint(self,f.b+jitter,g.face,Color(10,10,10) if blink else lit(f.b)*Color(gloom,gloom,gloom))
+		open_rim(boss_at_+jitter,g.face)
+		knight.paint(self,boss_at_+jitter,g.face,struck_tint(lit(f.b)*Color(gloom,gloom,gloom)))
 		if not dead: g.decoration(self,f)
 		for spot in g.get("decoys") if g.get("decoys")!=null else []:
 			knight.paint(self,spot,1 if f.p.x>=spot.x else -1,lit(spot))
@@ -586,10 +755,11 @@ func _draw():
 	if w.config.get("id")!="charge": w.paint_extra(self,f)
 	if w.move!="shadow" or w.age>w.stats.wind:
 		var lift = Vector2(roundf(go[0]*f.face),-roundf(go[1]))
-		if not g.get("belly"): hero.paint(self,f.p+lift,face*fx.facing(go[2]),Color(3,0.32,0.32) if hurt and (hurt-1)%6>=3 else lit(f.p)*Color(1+0.22*hero.rim,1+0.22*hero.rim,1+0.22*hero.rim),f.dodge_grade()>0)
+		if not g.get("belly"): hero.paint(self,hero_at+lift,face*fx.facing(go[2]),worn_tint(lit(f.p)*Color(1+0.22*hero.rim,1+0.22*hero.rim,1+0.22*hero.rim)),f.dodge_grade()>0)
 	if w.config.get("id")=="charge": w.paint_extra(self,f)
 	if dead<60:
 		fx.front(self)
+		finale_front()
 	if (w.charging or w.stance_until>f.time) and not result and not w.config.has("id"):
 		var at = hero.world(f.p,face,hero.grip if w.charging else hero.tip)
 		var size = 3+f.time%5
@@ -598,6 +768,21 @@ func _draw():
 		halo(at,SILVER,size*2)
 		T.star(self,at,SILVER,size)
 	feedback()
+
+# In fast, out slow.
+static func push(u):
+	return smoothstep(0,0.18,u)*pow(1-clampf((u-0.18)/0.82,0,1),2)
+
+# Heavy hits turn the boss white for a moment, light ones only brighten it. The finishing blow holds the white.
+func struck_tint(base):
+	var k = 1.0 if finale>feel.finale.hold*0.55 else glint
+	return base*(1+9*k*k) if k>0 else base
+
+# One red pulse that fades, then a soft shimmer for as long as nothing can hurt.
+func worn_tint(base):
+	if hurt: return base.lerp(Color(3,0.32,0.32),smoothstep(0,1,float(hurt)/HURT))
+	if f.hits and f.immune_until>f.time and not result: base.a = 0.78+0.22*cos(f.time*0.5)
+	return base
 
 # In a frenzy the boss drags its own shadow behind and sheds embers; awakened, it burns.
 func fury(g):
@@ -747,17 +932,15 @@ func caption(at,word,c,size=12):
 
 func feedback():
 	if dead<60 and hero: art.front(self,f)
-	if slow or hurt:
+	if edge>0.02 and not result:
 		for i in 16:
-			draw_rect(Rect2(cam+i,i,480-2*i,270-2*i),Color(Color("ae2334") if hurt else INK,(16-i)*0.049),false,1)
+			draw_rect(Rect2(cam+i,i,480-2*i,270-2*i),Color(edge_tint,(16-i)*0.049*edge),false,1)
 	if pulse and not dead:
 		T.star(self,f.p-Vector2(5,26),SILVER,3)
 	if f.boss.stun and not dead:
 		for i in 3:
 			var orbit = Vector2.RIGHT.rotated(f.time*0.12+i*TAU/3)
 			T.star(self,(f.b-Vector2(0,72)+orbit*Vector2(14,5)).round(),GOLD,3)
-	if result=="승리" and dead<12:
-		tile(0,0,480,270,Color(SILVER,(12-dead)*0.065))
 	for fx in effects:
 		var at = fx.at
 		var age = fx.get("duration",25)-fx.life
@@ -812,7 +995,7 @@ func feedback():
 				var perfect = fx.kind=="perfect"
 				var c = GOLD if perfect else SILVER
 				if perfect and age<6:
-					tile(cam,0,480,270,Color(SILVER,0.22))
+					tile(cam,0,480,270,Color(SILVER,[0.22,0.1,0.0][Hints.flash]*(1-age/6.0)))
 				if age<16:
 					particles(at,age,16 if perfect else 5,c,"spark")
 					var r = (16+age*3) if perfect else (5+age)
@@ -847,6 +1030,8 @@ func foreground():
 	if debug:
 		diagnostics()
 	if f.boss.roar and result=="": act_card()
+	if finale or result=="승리" and close>0.05: bars(20*close)
+	if f.boss.intro and not training: entrance()
 	hud()
 	combo_hud()
 
@@ -862,7 +1047,17 @@ func act_card():
 	var g = f.boss
 	var t = 1-float(g.roar)/g.cfg.roar
 	var k = smoothstep(0,0.18,t)*(1-smoothstep(0.82,1,t))
-	for y in [36,270-roundi(20*k)]: overlay.draw_rect(Rect2(0,y,480,roundi(20*k)),INK)
+	bars(20*k)
+
+func bars(high):
+	for y in [36,270-roundi(high)]: overlay.draw_rect(Rect2(0,y,480,roundi(high)),INK)
+
+# The arena opens out of the dark while both salute.
+func entrance():
+	var t = 1-float(f.boss.intro)/f.boss.cfg.salute
+	bars(20*(1-smoothstep(0.55,1,t)))
+	var dark = 1-smoothstep(0,0.3,t)
+	if dark>0: overlay.draw_rect(Rect2(0,36,480,234),Color(INK,dark))
 
 func combo_hud():
 	if result or paused:

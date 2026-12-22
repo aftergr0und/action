@@ -300,6 +300,7 @@ func results():
 			if arena.result != "":
 				break
 		check(arena.result == ("승리" if win else "패배"),"result")
+		arena.finale = 0
 		arena.dead = 60
 		Input.action_press("potion")
 		arena._physics_process(0)

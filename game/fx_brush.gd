@@ -61,11 +61,15 @@ func arc(c,o,r,start,turn,head,tail,width,tone,alpha=1.0,tilt=0.0):
 	if head-tail<0.03 or alpha<0.02: return
 	var path = PackedVector2Array()
 	var steps = maxi(12,ceili(absf(turn)*(head-tail)*9))
+	# A cut swung by someone above the ground scrapes along it and never shows below.
+	var low = c.f.cfg.floor+1 if "f" in c and o.y<c.f.cfg.floor else INF
 	for i in steps+1:
 		var a = start+turn*lerpf(tail,head,float(i)/steps)
-		path.append(o+(Vector2(cos(a),sin(a))*r).rotated(tilt))
+		var p = o+(Vector2(cos(a),sin(a))*r).rotated(tilt)
+		if p.y<=low: path.append(p)
+	if path.size()<4: return
 	ribbon(c,path,minf(width,absf(r.y)*0.8),tone,WHITE,alpha)
-	c.draw_polyline(path.slice(steps/3,steps),Color(WHITE,alpha*0.76),1)
+	c.draw_polyline(path.slice(path.size()/3),Color(WHITE,alpha*0.76),1)
 
 func flame(c,foot,high,wide,t,alpha):
 	if high<1: return

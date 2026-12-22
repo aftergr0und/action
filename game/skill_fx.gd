@@ -60,12 +60,12 @@ func blow(a,id,at,last):
 	a.fx.spray(at,Vector2(f.face,-0.5).normalized(),18 if last else 6,10 if last else 6,1.15,c,"spark",24)
 	if not last:
 		a.jolt("weak",Vector2(f.face,0))
-		a.freeze = maxi(a.freeze,3)
+		a.freeze = maxi(a.freeze,a.brief(3))
 		return
 	a.punch = int(a.feel.zoom_ticks)
 	if id:	# Flash Strike keeps its own stop per level of energy.
 		a.freeze = maxi(a.freeze,int(a.feel.climax))
-		a.invert = maxi(a.invert,2)
+		a.accent(true)
 	a.split = int(a.feel.split)
 	a.jolt("skill")
 	a.shockwave(at)
