@@ -2,6 +2,8 @@ config_version=5
 
 [application]
 config/name="THE BOSS"
+config/use_custom_user_dir.web=true
+config/custom_user_dir_name.web="the-boss-pixel-boss-rush"
 run/main_scene="res://title.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 

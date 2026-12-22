@@ -28,6 +28,11 @@ static var streams := {}
 # The worker that fills `streams`: -2 not started, -1 done.
 static var job := -2
 
+# Browsers have one thread, so the web build carries its sounds ready made (web/bake.gd). Null elsewhere.
+static func baked(id):
+	var file = "res://web/%s.res" % id
+	return load(file) if OS.has_feature("web") and ResourceLoader.exists(file) else null
+
 static func build(data):
 	var bytes = PackedByteArray()
 	var count = int(data[0]*RATE)
@@ -54,6 +59,9 @@ func _ready():
 	stream = AudioStreamPolyphonic.new()
 	stream.polyphony = 16
 	level()
+	if job==-2 and baked("sfx_swing"):
+		for cue in CUES: streams[cue] = baked("sfx_"+cue)
+		job = -1
 	if job==-2:
 		# Reserve every key here: the worker only fills them, it never resizes the dictionary.
 		for cue in CUES: streams[cue] = null

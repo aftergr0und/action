@@ -65,6 +65,11 @@ static func add(mix,start,length,note,gain,decay):
 # Built on a worker thread; a scene never waits for its music.
 func tune(id):
 	wanted = id
+	if not jobs.has(id):
+		var ready_made = preload("res://sfx.gd").baked("music_"+id)
+		if ready_made:
+			streams[id] = ready_made
+			jobs[id] = -1
 	if DisplayServer.get_name()!="headless" and not jobs.has(id):
 		# Reserve the key here: workers only fill it, they never resize the dictionary.
 		streams[id] = null

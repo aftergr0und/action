@@ -55,6 +55,7 @@ func more():
 
 # The tune runs with the fight: hurried in a frenzy, hushed while the boss gets its breath back.
 func _process(_delta):
+	if S.web: watch_size()
 	var g = f.boss
 	music.pitch_scale = move_toward(music.pitch_scale,[1.0,1.08,0.94,1.16][g.stage()] if not result else 1.0,0.004)
 	hush = move_toward(hush,7.0 if (g.winded or g.stun) and not result else 0.0,0.35)
@@ -66,7 +67,17 @@ func look():
 
 func _notification(what):
 	# Looking away from the window must not cost a fight.
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and is_physics_processing() and result=="": paused = true
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or (S.web and what==NOTIFICATION_WM_WINDOW_FOCUS_OUT): hold()
+
+func hold():
+	if is_inside_tree() and is_physics_processing() and result=="": paused = true
+
+# The browser swallows the Esc that leaves full screen; the picture shrinking is the only sign of it.
+var room := Vector2i.ZERO
+func watch_size():
+	var now = DisplayServer.window_get_size()
+	if now.x<room.x and now.y<room.y: hold()
+	room = now
 
 func _unhandled_key_input(event):
 	if not event.pressed: return
