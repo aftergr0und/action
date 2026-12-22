@@ -11,7 +11,8 @@ var cast = preload("res://cast.gd").new()
 var gear := {"attack":1.0,"defense":1.0,"health":0,"breaks":1.0,"reflect":1.0,"cooldown":1.0,"speed":1.0,
 	"crit":0.0,"counter":0.0,"double":0.0,"air":0.0,"vow":0.0,"guard":0.0,"heal":0,"ember":0,"lantern":0,
 	"storm":0,"guard_energy":0,"skill_lanterns":0,"crush":0.0,"plate":0.0,"echo":0,"moon":0.0,"spike":0,"thread":0,
-	"chill":0,"shatter":0.0,"leech":0,"meteor":0,"arcane":0.0,"twin":0.0,"critical":0.0}
+	"chill":0,"shatter":0.0,"leech":0,"meteor":0,"arcane":0.0,"twin":0.0,"critical":0.0,
+	"phoenix":0.0,"thorns":0,"flask":0,"salve":0.0,"candle":0.0,"crown":0.0}
 const SKILLS = ["flash","quake","flurry"]
 var riposte_until := 0
 var leap_until := 0
@@ -22,12 +23,14 @@ var plate_until := 0
 var moon_until := 0
 var echo_at := -1
 var echo_ready := 0
-const OWN = ["reflect","rune","storm","echo","spike","thread","meteor","twin"]
+const OWN = ["thorns","reflect","rune","storm","echo","spike","thread","meteor","twin"]
 var spike_at := 0
 var chill_at := 0
 # Damage given since the last sip of life, and hits since the shadow last repeated one.
 var drawn := 0.0
 var landed_hits := 0
+var reborn := false
+var last_hit := 0
 var weapon
 var p := Vector2(cfg.spawn, cfg.floor)
 var b: Vector2:
@@ -92,6 +95,7 @@ func outfit(totals):
 	gear.merge(totals, true)
 	max_hp = cfg.hp + gear.health
 	hp = max_hp
+	potions = int(cfg.potions) + int(gear.flask)
 
 func bound(x: float, width: float):
 	return clampf(x, width / 2, cfg.arena - width / 2)
@@ -189,7 +193,7 @@ func strike(amount, buildup):
 	var place = boss.worth(self)
 	if place[0] > 1:
 		events.append("core")
-	amount *= place[0]*boss.armor(self,amount)
+	amount *= place[0]*boss.armor(self,amount)*boss.Curses.armor(boss,self)
 	var give = 1.0 if weapon.hit_kind in OWN and not boss.winded else boss.give()
 	buildup *= place[1]*minf(1,give)
 	if combo_tier():
@@ -257,6 +261,10 @@ func conditional():
 		bonus += gear.vow
 	if time < moon_until:
 		bonus += gear.moon
+	if hp < max_hp*0.4:
+		bonus += gear.candle
+	if time - last_hit >= 600:
+		bonus += gear.crown
 	return minf(bonus, 0.6)
 
 # A perfect dodge or parry leaves a moonlit double that cuts a moment later.
@@ -296,7 +304,7 @@ func receive(data):
 	if boss.sheltered(self,data) or boss.swallow(self,data): return
 	var automatic = weapon.stance_until > time
 	var grade = 2 if automatic and data.color == "red" else parry_grade()
-	var damage = data.damage * boss.mod.damage / gear.defense * weapon.config.get("frail",1.0)
+	var damage = data.damage * boss.mod.damage * boss.Curses.force(boss) / gear.defense * weapon.config.get("frail",1.0)
 	var direction = 1 if p.x >= b.x else -1
 	if grade and data.parry:
 		guard = -1
@@ -345,16 +353,25 @@ func receive(data):
 	if automatic or grade:
 		miss(weapon.config.failure if automatic else cfg.miss)
 	hits += 1
+	last_hit = time
 	combo = 0
 	last_hurt = damage
 	for key in boss.cfg.beats:
 		if boss.cfg.beats[key] == data:
 			taken[key] = taken.get(key, 0.0) + damage
 	hp = maxf(0, hp - damage)
+	if boss.curses: boss.Curses.wound(boss, self)
 	drink_until = 0
 	roll_at = -1000
 	weapon.hurt()
 	immune_until = time + int(cfg.immune)
+	if gear.thorns:
+		var kind = weapon.hit_kind
+		weapon.hit_kind = "thorns"
+		strike(gear.thorns, 4)
+		weapon.hit_kind = kind
+		combo = 0
+		events.append("thorns")
 	if not armored:
 		locked = maxi(locked, time + int(cfg.hurt))
 		p.x = bound(p.x + direction * cfg.knock, cfg.width)
@@ -451,7 +468,7 @@ func step(keys := {}):
 	if weapon.stance_until and time >= weapon.stance_until:
 		miss(weapon.config.failure)
 	if drink_until and time >= drink_until:
-		hp = minf(max_hp, hp + cfg.heal)
+		hp = minf(max_hp, hp + cfg.heal * (1 + gear.salve))
 		drink_until = 0
 	keys = buffer(keys)
 	var before = weapon.move
@@ -500,6 +517,12 @@ func step(keys := {}):
 	if build: cast.tick(self,keys)
 	if boss.hp>0 and (time>=hush_until or time%5<2) and (time>=boss.slow_until or boss.warn or time%3):
 		boss.tick(self)
+	if hp<=0 and gear.phoenix and not reborn:
+		reborn = true
+		hp = roundf(max_hp*gear.phoenix)
+		immune_until = time + 90
+		poisoned = -100
+		events.append("phoenix")
 	if build and hp<=0 and build.has("holy") and not build.saved:
 		hp = 1
 		build.saved = true

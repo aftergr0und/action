@@ -126,6 +126,12 @@ static func zone(canvas,item,tick):
 			preload("res://astra_fx.gd").beam(canvas,r,c,8-age)
 			return
 		"echo": return
+		"bolt" when item.data.color=="red":
+			# The same cut once more, thinner than the first.
+			for i in 3:
+				var y = r.position.y+r.size.y*(0.3+0.2*i)
+				brush.streak(canvas,Vector2(r.position.x,y+8),Vector2(r.end.x,y-8),12-i*3,c.lerp(Color.WHITE,i*0.4),0.9)
+			return
 		"blade":
 			var up = 1-0.5*float(maxi(0,4-age))/4
 			for i in 3:

@@ -5,6 +5,7 @@ const Build = preload("res://build.gd")
 const K = Build.K
 const E = Build.E
 static var G: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/growth.json"))
+const R = preload("res://data/relics.json").data
 static var path := ""
 static var data: Dictionary = fresh()
 
@@ -15,7 +16,8 @@ static func fresh():
 	var mastery = {}
 	for type in G.weapons:
 		mastery[type] = {"level":1,"xp":0,"ranks":[0,0,0,0,0,0,0,0],"active":-1}
-	return {"version":2,"veteran":false,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{},"mastery":mastery,"elements":{},"worn":["",""],"new":[]}
+	return {"version":2,"veteran":false,"materials":{},"items":items,"equipped":{"weapon":"katana","helm":"","armor":"","charm":""},"runes":{},"records":{},"mastery":mastery,"elements":{},"worn":["",""],"new":[],
+		"tower":{"best":0},"relics":{},"charmed":[],"tally":{},"claimed":[],"contracts":[]}
 
 # --- Items. A weapon is "katana" or "katana_garon", armour is "garon_helm".
 static func info(id):
@@ -289,7 +291,8 @@ static func grown(level):
 static func ceiling(key,over):
 	return G.caps[key]+G.beyond.get(key,0.0)*over/((G.upgrade.max-G.upgrade.plain)*4.0)
 
-static func totals(equipped=data.equipped,items=data.items):
+# Relics count only for the real kit, never for one made up to compare or to balance.
+static func totals(equipped=data.equipped,items=data.items,relics=null):
 	var sum = {}
 	var add = func(key,value):
 		sum[key] = maxf(sum.get(key,0.0),value) if key in G.largest else sum.get(key,0.0)+value
@@ -310,6 +313,9 @@ static func totals(equipped=data.equipped,items=data.items):
 		for rune in items[id].runes:
 			var r = rune_info(rune)
 			add.call(r.key,r.value)
+	if relics==null: relics = data.charmed if is_same(items,data.items) else []
+	for id in relics:
+		for key in R.kinds[id].gear: add.call(key,R.kinds[id].gear[key][int(data.relics.get(id,1))-1])
 	var sets = pieces(equipped)
 	for kind in sets:
 		for bonus in [["two",2],["three",3]]:
@@ -384,6 +390,131 @@ static func recommended(level,type="katana"):
 		order += 1
 	return totals(equipped,items)
 
+# --- Relics of the tower: owned once found, raised with seals, a few worn at a time.
+static func relic_slots():
+	return R.slots.filter(func(n): return data.tower.best>=n).size() if data.relics or data.tower.best else 0
+
+static func relic_cost(id):
+	var level = int(data.relics.get(id,0))
+	return {} if not level or level>=R.max else {"seal":int(R.cost[level-1])}
+
+static func relic_text(id,level=int(data.relics.get(id,1))):
+	var one = R.kinds[id]
+	var value = one.gear[one.shows][clampi(level,1,int(R.max))-1]
+	return one.text % {"percent":"%d%%" % roundi(value*100),"ticks":"%.1f" % (value/60.0),"number":str(int(value))}[one.unit]
+
+static func raise_relic(id):
+	var cost = relic_cost(id)
+	if not cost or not pay(cost): return false
+	data.relics[id] = int(data.relics[id])+1
+	store()
+	return true
+
+# Puts a relic on or takes it off; when every place is taken the one worn longest makes room.
+static func charm(id):
+	if not data.relics.has(id): return false
+	if id in data.charmed: data.charmed.erase(id)
+	else:
+		if data.charmed.size()>=relic_slots(): data.charmed.pop_front()
+		data.charmed.append(id)
+	store()
+	return true
+
+# --- Conveniences.
+# The strongest kit from what is owned, for the weapon type in hand: climbs from the worn kit and from every full set.
+static func best_kit():
+	var type = info(data.equipped.weapon).type
+	var mine = {}
+	for slot in data.equipped: mine[slot] = data.items.keys().filter(func(id): return info(id).slot==slot and (slot!="weapon" or info(id).type==type))
+	var starts = [data.equipped.duplicate()]
+	for kind in G.sets:
+		if G.parts.keys().all(func(part): return owned(kind+"_"+part)):
+			var kit = data.equipped.duplicate()
+			for part in G.parts: kit[part] = kind+"_"+part
+			starts.append(kit)
+	var top = starts[0]
+	var most = strength(totals(top))
+	for kit in starts:
+		var now = strength(totals(kit))
+		var better = true
+		while better:
+			better = false
+			for slot in kit:
+				for id in mine[slot]:
+					var other = kit.duplicate()
+					other[slot] = id
+					var then = strength(totals(other))
+					if then>now+0.01:
+						kit = other
+						now = then
+						better = true
+		if now>most+0.01:
+			most = now
+			top = kit
+	return top
+
+# Wears it and fills empty sockets from the bag. Returns the power gained.
+static func dress_up():
+	var before = power()
+	data.equipped = best_kit()
+	for id in data.equipped.values():
+		while id and data.items[id].runes.size()<slots(id):
+			var now = strength(totals())
+			var pick = ""
+			for rune in data.runes:
+				if data.runes[rune]<1 or data.items[id].runes.any(func(x): return x.left(-1)==rune.left(-1)): continue
+				data.items[id].runes.append(rune)
+				var then = strength(totals())
+				data.items[id].runes.pop_back()
+				if then>now+0.01:
+					now = then
+					pick = rune
+			if not pick: break
+			data.items[id].runes.append(pick)
+			data.runes[pick] -= 1
+	store()
+	return power()-before
+
+# The camp grows with the hunter: a place appears once there is something to do in it.
+static func unlocked(place):
+	var beat = func(id): return not data.records.get(id,{}).is_empty()
+	match place:
+		"anvil": return beat.call("garon") or data.items.size()>G.weapons.size()
+		"altar": return data.items.values().any(func(x): return x.level>=G.upgrade.slots[0]) or not data.runes.is_empty()
+		"mage": return beat.call("iella") or not data.elements.is_empty()
+		"board": return beat.call("garon")
+		"tower": return not record("orgon","normal").is_empty() or data.tower.best>0
+	return true
+
+# One line on what helps most right now, and where: [words, place].
+static func advice():
+	var B = load("res://board.gd")
+	if unlocked("board") and B.ready(): return ["의뢰 보상 %d개 받기" % B.ready().size(),"board"]
+	if unlocked("rack"):
+		var gain = roundi(strength(totals(best_kit())))-power()
+		if gain>=3: return ["더 강한 장비 착용하기 (전투력 +%d)" % gain,"rack"]
+	var type = info(data.equipped.weapon).type
+	var ranks = data.mastery[type].ranks
+	if range(8).any(func(i): return ranks[i]<K.mastery.rank and Build.available(ranks,i) and points(type)>=K.mastery.cost[ranks[i]]):
+		return ["숙련 점수로 무기 기술 익히기","dojo"]
+	if unlocked("anvil"):
+		for id in data.equipped.values():
+			if id and data.items[id].level<G.upgrade.max and affordable(upgrade_cost(id)): return ["착용 장비 강화하기","anvil"]
+	for id in catalogue():
+		if "_" in id and not owned(id) and affordable(craft_cost(id)) and (info(id).slot!="weapon" or info(id).type==type) and power_with(id)>=power()+3:
+			return [info(id).name+" 만들기","forge"]
+	if unlocked("mage") and data.elements.size()<2 and grantable(): return ["새로운 속성 부여받기","mage"]
+	var names = load("res://loadout.gd")
+	var next = next_goal()
+	if unlocked("tower"):
+		var T = load("res://tower.gd")
+		var n = T.best()+1
+		if not next or T.want(n)<goal(next[0],next[1]): return ["탑 %d층 오르기 (권장 %d)" % [n,T.want(n)],"tower"]
+	# A first meeting well above one's strength starts on easy.
+	if next and next[1]=="normal" and record(next[0],"easy").is_empty() and power()<goal(next[0],"normal")*0.9: next = [next[0],"easy"]
+	if next: return ["%s %s 도전 (권장 %d)" % [names.BOSS_NAMES[G.bosses.find(next[0])].split(" ")[-1],names.LEVEL_NAMES[G.levels.find(next[1])],goal(next[0],next[1])],"door"]
+	return ["모든 것을 이뤘습니다","door"]
+
 # --- Progress.
 static func record(boss,level):
 	return data.records.get(boss,{}).get(level,{})
@@ -416,11 +547,14 @@ static func loot(boss,level,rank):
 		cost.append(G.loot[level][i]*scale+(G.bonus[rank][i] if i<4 else 0))
 	return bill(cost,boss)
 
+const PLACES = {"anvil":"강화 모루","rack":"장비 거치대","mage":"떠돌이 마법사","board":"의뢰 게시판","tower":"심연의 탑"}
+
 static func win(boss,level,seconds,hits,skills,combo,achieved=0):
 	seconds = snappedf(seconds,0.1)
 	var rank = grade(boss,seconds,hits,skills,combo)
 	var before = G.bosses.filter(func(x): return open(x))
 	var ways = G.levels.filter(func(x): return open(boss,x))
+	var places = PLACES.keys().filter(unlocked)
 	var prize = {"grade":rank,"loot":loot(boss,level,rank),"first":record(boss,level).is_empty(),"news":[]}
 	if achieved: prize.loot[boss+"1"] = prize.loot.get(boss+"1",0)+clampi(achieved,0,2)
 	give(prize.loot)
@@ -432,10 +566,12 @@ static func win(boss,level,seconds,hits,skills,combo,achieved=0):
 	data.records[boss][level] = {"clears":int(old.get("clears",0))+1,"time":seconds if prize.best else old.time,"grade":rank if old.is_empty() or ranks.find(rank)<ranks.find(old.grade) else old.grade}
 	for x in G.bosses:
 		if open(x) and not x in before:
-			prize.news.append(load("res://loadout.gd").BOSS_NAMES[G.bosses.find(x)]+" 도전 가능")
+			prize.news.append(load("res://loadout.gd").BOSS_NAMES[G.bosses.find(x)].split(" ")[-1]+" 도전 가능")
 	for x in G.levels.slice(2):
 		if open(boss,x) and not x in ways:
 			prize.news.append(load("res://loadout.gd").LEVEL_NAMES[G.levels.find(x)]+" 난이도 도전 가능")
+	for x in PLACES:
+		if unlocked(x) and not x in places: prize.news.append("캠프: %s 등장" % PLACES[x])
 	store()
 	return prize
 
@@ -509,6 +645,20 @@ static func checked(raw):
 				var r = raw.records[boss][level]
 				if level in G.levels and r is Dictionary and r.get("time") is float and G.bonus.has(r.get("grade")):
 					out.records[boss][level] = {"clears":maxi(1,whole(r.get("clears"))),"time":r.time,"grade":r.grade}
+	if raw.get("tower") is Dictionary: out.tower.best = mini(whole(raw.tower.get("best")),999)
+	for id in part.call("relics"):
+		if R.kinds.has(id) and whole(raw.relics[id])>0: out.relics[id] = mini(whole(raw.relics[id]),int(R.max))
+	if raw.get("charmed") is Array:
+		for id in raw.charmed:
+			if id is String and out.relics.has(id) and id not in out.charmed and out.charmed.size()<R.slots.filter(func(n): return out.tower.best>=n).size(): out.charmed.append(id)
+	for key in part.call("tally"):
+		if key in ["wins","parries","dodges","gimmicks","flawless","contracts"]: out.tally[key] = whole(raw.tally[key])
+	if raw.get("claimed") is Array: out.claimed = raw.claimed.filter(func(x): return x is String)
+	if raw.get("contracts") is Array:
+		var kinds = preload("res://data/bounties.json").data.contracts
+		for one in raw.contracts.slice(0,3):
+			if one is Dictionary and one.get("boss") in G.bosses and one.get("level") in G.levels and one.get("kind") is String and kinds.has(one.kind) and (one.kind!="weapon" or one.get("arm") is String and G.weapons.has(one.arm)):
+				out.contracts.append({"boss":one.boss,"level":one.level,"kind":one.kind,"count":whole(one.get("count")),"arm":one.get("arm","") if one.get("arm") is String else ""})
 	# Who beat Orgon before the desert and the theatre existed had Serin open: all doors stay open.
 	out.veteran = raw.get("veteran") is bool and raw.veteran or whole(raw.get("version"))<2 and not out.records.get("orgon",{}).is_empty()
 	for type in part.call("mastery"):

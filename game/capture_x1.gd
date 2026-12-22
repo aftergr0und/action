@@ -22,6 +22,11 @@ func rich():
 	P.data.elements = {"fire":7,"bolt":5,"water":3,"holy":1}
 	P.data.worn = ["fire","bolt"]
 	P.data.new.clear()
+	P.data.tower.best = 12
+	P.data.relics = {"flask":2,"giant":3,"boots":1,"grail":1,"eye":2,"hourglass":1}
+	P.data.charmed = ["giant","eye"]
+	P.data.tally = {"wins":23,"parries":120,"dodges":88,"gimmicks":4,"flawless":1}
+	seed(5)
 
 func capture():
 	path = ProjectSettings.globalize_path("res://../docs/reports/media/X1/")
@@ -38,7 +43,10 @@ func menus():
 	current_scene.f.p.x = 268
 	for i in 30: current_scene.walk({})
 	await shot("hub")
-	for s in [["door",6,4],["door",2,3],["forge",0,3],["anvil",0,0],["altar",4,0],["rack",1,0],["dojo",0,0],["mage",1,0],["bag",0,0],["pause",0,1]]:
+	current_scene.f.p.x = 540
+	for i in 30: current_scene.walk({})
+	await shot("hub_east")
+	for s in [["door",6,4],["door",2,3],["forge",0,3],["anvil",0,0],["altar",4,0],["rack",1,0],["dojo",0,0],["mage",1,0],["bag",0,0],["pause",0,1],["tower",0,11],["tower",0,29],["board",0,0],["board",1,0],["rack",5,0],["door",9,4]]:
 		open(s[0],s[1],s[2])
 		await shot("%s_%d_%d" % s)
 	open("anvil",1,0).confirm()

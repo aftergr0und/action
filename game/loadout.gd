@@ -165,12 +165,29 @@ static var go := false
 static var slot := 0
 static var boss := 0
 static var level := 1
+# Floor of the tower being climbed (0: an ordinary hunt), which of its bosses, and what is carried over from the first.
+static var climb := 0
+static var stage := 0
+static var carry := {}
 
 static func equipped():
 	return TYPES[slot].new()
 
 static func enemy():
+	if climb: return Tower().enemy(climb,stage)
 	return BOSSES[boss].new(BOSSES[boss].LEVELS[level])
+
+static func Tower(): return load("res://tower.gd")
+
+# Points boss and level at the floor's present opponent, so that names, music and mastery follow.
+static func enter(n,which=0):
+	climb = n
+	stage = which
+	if not which: carry = {}
+	if n:
+		var data = Tower().floor_of(n)
+		boss = Profile.G.bosses.find(data.bosses[which])
+		level = Profile.G.levels.find(data.level)
 
 const Profile = preload("res://profile.gd")
 

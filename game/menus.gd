@@ -17,11 +17,13 @@ const ROWS = 8
 const DOORS = 7
 const LEVEL_TONE = [Color("8fd68a"),Color("8fc1d8"),Color("f0a050"),Color("c07ae0"),Color("58d0b0")]
 const FAMILY = {"steel":Color("b9c6cf"),"garon":Color("e29a68"),"iella":Color("b79ae0"),"volkar":Color("86cfdd"),"orgon":Color("e6b25e"),"karsha":Color("e8a06a"),"marionetta":Color("e58a9c"),"serin":Color("b9c8ff"),"nidgran":Color("9fe3f2"),"astra":Color("d9b6ff"),"shade":Color("c9ccd6"),"night":Color("c07ae0"),"abyss":Color("58d0b0"),"seal":Color("f0cf7a")}
+const Tower = preload("res://tower.gd")
+const Board = preload("res://board.gd")
 const GOLD = Color("fbb954")
 const UP = Color("8fd68a")
 const DOWN = Color("ef7a6d")
-const TITLES = {"door":"보스의 문","forge":"대장간","anvil":"강화 모루","altar":"룬 제단","rack":"장비 거치대","dojo":"수련장","mage":"떠돌이 마법사","settings":"설정","pause":"잠시 쉬기","ground":"훈련장","weapons":"무기 거치대","moves":"기술표","bag":"소지품"}
-const TABS = {"forge":["무기","투구","갑옷","장신구"],"anvil":["강화","룬 장착"],"altar":["하급","중급","상급","특급","전설"],"rack":["무기","투구","갑옷","장신구","룬"],"dojo":["카타나","망치","쌍검","장궁","대검","사슬낫","너클","곤봉","건틀릿"],"mage":["부여","장착"]}
+const TITLES = {"door":"보스의 문","forge":"대장간","anvil":"강화 모루","altar":"룬 제단","rack":"장비 거치대","dojo":"수련장","mage":"떠돌이 마법사","settings":"설정","pause":"잠시 쉬기","ground":"훈련장","weapons":"무기 거치대","moves":"기술표","bag":"소지품","tower":"심연의 탑","board":"의뢰 게시판"}
+const TABS = {"forge":["무기","투구","갑옷","장신구"],"anvil":["강화","룬 장착"],"altar":["하급","중급","상급","특급","전설"],"rack":["무기","투구","갑옷","장신구","룬","유물"],"board":["계약","의뢰"],"dojo":["카타나","망치","쌍검","장궁","대검","사슬낫","너클","곤봉","건틀릿"],"mage":["부여","장착"]}
 const STATS = [["attack","공격력",1.0],["defense","방어력",1.0],["health","체력",0.0],["breaks","그로기",1.0],["cooldown","스킬 대기",1.0],["speed","이동",1.0],["crit","치명타",0.0]]
 const SORTS = {"rack":["전투력순","강화순","보스순"],"forge":["보스순","제작 가능순","전투력순"]}
 const SLOTS = ["weapon","helm","armor","charm"]
@@ -62,6 +64,8 @@ func open(what):
 	if kind=="door":
 		tab = L.boss
 		row = L.level
+	elif kind=="tower":
+		row = Tower.best()
 	elif kind=="dojo":
 		tab = L.slot
 	elif kind=="title":
@@ -94,9 +98,15 @@ func arranged(all):
 	all.sort_custom(func(a,b): return keys[a]<keys[b])
 	return all
 
+# The last page of the rack holds what the tower gave.
+func relics(): return kind=="rack" and tab==5
+
 func rows():
 	if item or (kind=="rack" and tab==4): return runes_for()
+	if relics(): return P.R.kinds.keys()
 	match kind:
+		"tower": return range(1,maxi(30,Tower.best()+3)+1)
+		"board": return range(3) if tab==0 else Board.quests()
 		"title": return ["이어하기","새 게임","설정","종료"]
 		"pause": return ["계속","소지품","기술표","설정","타이틀로"]
 		"ground": return ["계속"]+c.D.options.map(func(x): return x[1]+("   켬" if c.opts[x[0]] else "   끔"))+["기록 초기화","기술표","설정","캠프로"]
@@ -151,6 +161,7 @@ func press(act,value):
 		"order": return key(KEY_F)
 		"only": return key(KEY_Q)
 		"runes": return key(KEY_R)
+		"best": return key(KEY_G)
 		"tab": if value!=tab: side(value-tab)
 		"row":
 			if row!=value: move(value-row,rows().size())
@@ -194,7 +205,22 @@ func key(code):
 				var all = [""]+P.G.weapons.keys()
 				only = all[(all.find(only)+1)%all.size()]
 				again()
+		KEY_G:
+			if kind=="rack" and not item:
+				var gain = P.dress_up()
+				say("가장 강한 장비로 갖췄습니다  전투력 +%d" % gain if gain>0 else "이미 가장 강한 조합입니다",true)
+				c.refit()
 		KEY_R:
+			if relics() and current():
+				if P.raise_relic(current()):
+					say("유물이 %d단계가 되었습니다" % P.data.relics[current()])
+					c.refit()
+				else: say("아직 얻지 못한 유물입니다" if not P.data.relics.has(current()) else "최고 단계입니다" if not P.relic_cost(current()) else "탑의 인장이 부족합니다",false)
+				return ""
+			if kind=="board" and tab==0:
+				Board.swap(row)
+				say("다른 계약으로 바꿨습니다")
+				return ""
 			if kind=="rack" and tab<4 and not item and current():
 				if P.slots(current()): dress(current())
 				else: say("+3 강화부터 룬 칸이 열립니다",false)
@@ -273,7 +299,29 @@ func side(step):
 func confirm():
 	var id = current()
 	if item or (kind=="rack" and tab==4): return rune_deed(id)
+	if relics():
+		if not P.charm(id): say("탑 %d층에서 얻습니다" % P.R.kinds[id].floor,false)
+		else:
+			say("몸에 지녔습니다" if id in P.data.charmed else "내려놓았습니다")
+			c.refit()
+		return ""
 	match kind:
+		"tower":
+			if id<=Tower.best()+1:
+				L.enter(id)
+				return "battle"
+			say("아래층을 먼저 넘으세요",false)
+		"board":
+			if tab==0:
+				L.climb = 0
+				L.boss = P.G.bosses.find(P.data.contracts[row].boss)
+				L.level = P.G.levels.find(P.data.contracts[row].level)
+				return "battle"
+			var sum = Board.collect()
+			if sum:
+				say("보상을 받았습니다:  "+",  ".join(sum.keys().map(func(x): return "%s %d" % [P.G.materials[x].name,sum[x]])))
+				c.sound_requested.emit("loot")
+			else: say("아직 끝낸 의뢰가 없습니다",false)
 		"title":
 			match row:
 				0:
@@ -320,6 +368,7 @@ func confirm():
 			return "close"
 		"door":
 			if P.open(P.G.bosses[tab],id):
+				L.climb = 0
 				L.boss = tab
 				L.level = row
 				return "battle"
@@ -480,6 +529,11 @@ func picture(id):
 	if kind=="altar" or item or (kind=="rack" and tab==4):
 		var rune = P.rune_info(rune_of(id))
 		return [Glyph.RUNE[rune.kind],FAMILY[rune.boss]]
+	if relics(): return [P.R.kinds[id].glyph,Color(P.R.kinds[id].color)]
+	if kind=="tower": return ["crescent" if id%10==0 else "sword",FAMILY[Tower.floor_of(id).bosses[-1]]]
+	if kind=="board":
+		if tab==0: return [{"weapon":Glyph.WEAPON.get(P.data.contracts[id].arm,"sword"),"careful":"shield","dry":"drop","swift":"haste","clever":"focus","parry":"counter","nimble":"dash"}[P.data.contracts[id].kind],FAMILY[P.data.contracts[id].boss]]
+		return ["sun" if Board.paid(id) else "mark",GOLD if Board.done(id) and not Board.paid(id) else SKY]
 	if kind=="mage":
 		return [Glyph.ELEMENT[id],Color(P.E.kinds[id].color)]
 	if kind=="dojo":
@@ -538,6 +592,9 @@ func button(o,rect,keys,word,on,act,value=0):
 func name_row(id):
 	if kind=="altar" or item or (kind=="rack" and tab==4):
 		return P.rune_info(rune_of(id)).name
+	if relics(): return P.R.kinds[id].name
+	if kind=="tower": return "%d층  %s" % [id,", ".join(Tower.floor_of(id).bosses.map(short_name))]
+	if kind=="board": return short_name(P.data.contracts[id].boss)+"  "+L.LEVEL_NAMES[P.G.levels.find(P.data.contracts[id].level)] if tab==0 else id.name
 	if kind=="dojo":
 		return node(id)[0]
 	if kind=="mage":
@@ -555,7 +612,15 @@ func tag(id):
 		if id.begins_with("+"): return ["보관 x%d" % P.data.runes[id.substr(1)],PALE,false]
 		if "|" in id: return [brief(id.get_slice("|",0)),SKY,false]
 		return ["장착 중",UP,false]
+	if relics():
+		if not P.data.relics.has(id): return ["탑 %d층" % P.R.kinds[id].floor,DIM,false]
+		return [("착용  " if id in P.data.charmed else "")+"%d단계" % P.data.relics[id],GOLD if id in P.data.charmed else PALE,P.relic_cost(id)!={} and P.affordable(P.relic_cost(id))]
 	match kind:
+		"tower": return ["완료",DIM,false] if id<=Tower.best() else ["%d" % Tower.want(id),(UP if P.power()>=Tower.want(id) else Color("f0a050")) if id==Tower.best()+1 else DIM,id==Tower.best()+1]
+		"board":
+			if tab==0: return ["",DIM,false]
+			if Board.paid(id): return ["완료",DIM,false]
+			return ["보상",GOLD,true] if Board.done(id) else ["%d/%d" % [Board.progress(id),id.count],DIM,false]
 		"forge":
 			if P.owned(id): return ["보유",DIM,false]
 			return [str(P.item_power(id)),PALE,P.affordable(P.craft_cost(id))]
@@ -585,7 +650,14 @@ func action():
 		if not item: return ["룬 빼서 보관",true] if "|" in id else ["착용 장비에 끼우기",true]
 		if "|" in id: return ["옮겨 끼우기",true]
 		return ["룬 끼우기",true] if id.begins_with("+") else ["룬 빼기",true]
+	if relics():
+		if not P.data.relics.has(id): return ["탑에서 얻는 유물",false]
+		return ["내려놓기" if id in P.data.charmed else "지니기",true]
 	match kind:
+		"tower": return ["오르기",true] if id<=Tower.best()+1 else ["잠김",false]
+		"board":
+			if tab==0: return ["바로 도전",true]
+			return ["모두 받기  %d개" % Board.ready().size(),true] if Board.ready() else ["받을 보상 없음",false]
 		"door":
 			return ["입장",true] if P.open(P.G.bosses[tab],P.G.levels[row]) else ["잠김",false]
 		"forge":
@@ -640,7 +712,7 @@ func draw():
 	var x = 32+wide(name_)
 	if not item:
 		var all = L.BOSS_NAMES.map(func(n): return n.split(" ")[-1]) if kind=="door" else TABS.get(kind,[])
-		var pad = 10 if kind=="door" else 8 if all.size()>8 else 16
+		var pad = 10 if kind=="door" else 8 if all.size()>8 else 11 if kind=="rack" else 16
 		for i in (range(first_door(),first_door()+DOORS) if kind=="door" else range(all.size())):
 			var w = wide(all[i])+pad
 			var rect = Rect2(x,8,w,22)
@@ -656,7 +728,7 @@ func draw():
 		var mine = P.power()
 		var word = "권장 %d" % P.goal(next[0],next[1]) if next else ""
 		var edge = 440
-		if next:
+		if next and edge-wide(word)-wide("전투력 %d" % mine)-16>x:
 			right(edge,22,word,DIM)
 			edge -= wide(word)+5
 			var face = L.BOSS_NAMES[P.G.bosses.find(next[0])].split(" ")[-1]
@@ -680,6 +752,9 @@ func draw():
 			var id = current()
 			if item or (kind=="rack" and tab==4):
 				rune_detail(o,id)
+			elif relics(): relic_detail(o,id)
+			elif kind=="tower": tower_detail(o,id)
+			elif kind=="board": board_detail(o,id)
 			elif id:
 				match kind:
 					"forge","rack": gear_detail(o,id)
@@ -693,9 +768,14 @@ func draw():
 			button(o,Rect2(208+i*130,226,128,18),S.name_of("element"+str(i+1)),"키에 장착" if P.data.worn[i]!=current() else "빼기",P.data.elements.has(current()),"wear",i)
 	elif not kind in ["settings","bag"]:
 		var deed = action()
-		button(o,Rect2(312,226,156,18),"E",deed[0],deed[1],"ok")
+		var gear_page = kind=="rack" and tab<4 and not item
+		button(o,Rect2(376,226,92,18) if gear_page else Rect2(312,226,156,18),"E",deed[0],deed[1],"ok")
+		# One press for the strongest kit there is.
+		if gear_page: button(o,Rect2(292,226,80,18),"G","추천 장착",true,"best")
+		if relics() and P.data.relics.has(current()): button(o,Rect2(208,226,100,18),"R","강화 인장 %d" % P.relic_cost(current()).seal if P.relic_cost(current()) else "최고 단계",P.relic_cost(current())!={} and P.affordable(P.relic_cost(current())),"runes")
+		if kind=="board" and tab==0: button(o,Rect2(208,226,100,18),"R","다른 계약",true,"runes")
 		if kind=="rack" and tab<4 and not item and current():
-			button(o,Rect2(208,226,100,18),"R","룬 바꾸기",P.slots(current())>0,"runes")
+			button(o,Rect2(208,226,80,18),"R","룬 바꾸기",P.slots(current())>0,"runes")
 	var bill_ = {}
 	if not item and current():
 		if kind=="forge" and not P.owned(current()): bill_ = P.craft_cost(current())
@@ -708,10 +788,14 @@ func draw():
 	elif not note and kind in ["forge","anvil","altar"] and not item and not (kind=="anvil" and tab==1):
 		o.draw_circle(Vector2(21,236),2.5,UP)
 		text(29,240,"재료가 충분한 항목",DIM)
+	if kind=="door" and not note:
+		var curses = preload("res://curses.gd").of(P.G.bosses[tab],P.G.levels[row])
+		if curses: curse_lines(o,curses,18,233,12,280)
 	if note:
 		text(18,240,note,UP if good else DOWN)
 	o.draw_rect(Rect2(7,249,466,16),Color("22213a"))
-	var hint = {"door":"A D 보스    W S 난이도    E 입장","bag":"보스 재료는 그 보스의 장비와 룬에 쓰입니다","settings":"W S 고르기    A D 조절    E 키 바꾸기","dojo":"A D 무기    W S 고르기    E 해금, 장착","mage":"A D 전환    W S 고르기","rack":"A D 분류   W S 고르기   E 장착   R 룬   F 정렬"+("   Q 무기 종류" if tab==0 else ""),"forge":"A D 분류   W S 고르기   E 제작   F 정렬"+("   Q 무기 종류" if tab==0 else "")}.get(kind,"A D 분류    W S 고르기    E 확인")
+	var hint = {"tower":"W S 층 고르기    E 오르기","board":"A D 분류    W S 고르기    E "+("도전" if tab==0 else "모두 받기"),"door":"A D 보스    W S 난이도    E 입장","bag":"보스 재료는 그 보스의 장비와 룬에 쓰입니다","settings":"W S 고르기    A D 조절    E 키 바꾸기","dojo":"A D 무기    W S 고르기    E 해금, 장착","mage":"A D 전환    W S 고르기","rack":"A D 분류   W S 고르기   E 장착   R 룬   F 정렬"+("   Q 무기 종류" if tab==0 else ""),"forge":"A D 분류   W S 고르기   E 제작   F 정렬"+("   Q 무기 종류" if tab==0 else "")}.get(kind,"A D 분류    W S 고르기    E 확인")
+	if relics(): hint = "A D 분류    W S 고르기    E 지니기, 내려놓기    R 올리기"
 	if kind=="rack" and tab==4: hint = "A D 분류    W S 고르기    E 끼우기, 빼기"
 	if item: hint = "W S 고르기    E 끼우기, 빼기"+("    A D 바꿀 칸" if P.slots(item)>1 else "")
 	text(18,261,hint+"    Esc "+("뒤로" if item or back_to else "닫기"),DIM)
@@ -768,6 +852,111 @@ func listing(o):
 		var long = count*23-2
 		o.draw_rect(Rect2(201,top,3,long),INK)
 		o.draw_rect(Rect2(201,top+long*first/all.size(),3,long*count/all.size()),DIM)
+
+static func short_name(boss): return L.BOSS_NAMES[P.G.bosses.find(boss)].split(" ")[-1]
+
+# Each curse on one line: picture, name, what it does.
+func curse_lines(o,list,x,y,step,width):
+	for i in list.size():
+		var one = preload("res://curses.gd").K[list[i]]
+		Glyph.paint(o,one.glyph,Vector2(x+4,y-4+i*step),Color(one.color))
+		text(x+12,y+i*step,one.name,Color(one.color))
+		var said = one.text
+		if wide(said)<=width-20-wide(one.name): text(x+18+wide(one.name),y+i*step,said,DIM)
+
+# A row of rewards, wrapping at the right edge.
+func gains(o,loot,x,y,width,step=15):
+	var at = x
+	for id in loot:
+		var word = P.G.materials[id].name
+		var long = 24+wide(word)+wide(str(int(loot[id])))
+		if at+long>x+width and at>x:
+			at = x
+			y += step
+		icon(o,id,Vector2(at+5,y-4),4)
+		text(at+12,y,word)
+		text(at+15+wide(word),y,str(int(loot[id])),GOLD)
+		at += long+4
+	return y+15
+
+func tower_detail(o,n):
+	var floor_ = Tower.floor_of(n)
+	var open_ = n<=Tower.best()+1
+	for i in floor_.bosses.size():
+		var place_ = P.G.bosses.find(floor_.bosses[i])
+		var frame = Rect2(218+i*62,45,58,72)
+		o.draw_rect(frame,FAMILY[floor_.bosses[i]].darkened(0.3))
+		o.draw_rect(frame.grow(-2),Color("6b7c8c") if open_ else Color("3b3a50"))
+		c.portrait(place_,Vector2(frame.get_center().x,115),not open_,54,68)
+	var x = 226+floor_.bosses.size()*62
+	text(x,58,"%d층" % n,GOLD)
+	text(x+wide("%d층" % n)+8,58,L.LEVEL_NAMES[P.G.levels.find(floor_.level)]+" 단계",LEVEL_TONE[P.G.levels.find(floor_.level)])
+	text(x,76,"권장 전투력 %d" % floor_.want,UP if P.power()>=floor_.want else Color("f0a050"))
+	if floor_.bosses.size()>1: para(x,94,"둘을 잇달아 상대한다",458-x,PALE)
+	elif not floor_.curses: text(x,94,"저주 없음",DIM)
+	var y = 131
+	for id in floor_.curses:
+		var one = preload("res://curses.gd").K[id]
+		Glyph.paint(o,one.glyph,Vector2(222,y-4),Color(one.color))
+		text(231,y,one.name,Color(one.color))
+		text(237+wide(one.name),y,one.text,DIM)
+		y += 12
+	y = maxf(y+3,154)
+	text(218,y,"첫 돌파 보상" if n>Tower.best() else "다시 오르기 보상",DIM)
+	var relic = Tower.relic(n)
+	if relic and n>Tower.best(): right(458,y,"유물  "+P.R.kinds[relic].name,GOLD)
+	gains(o,Tower.loot(n),218,y+14,242,13)
+
+func relic_detail(o,id):
+	var one = P.R.kinds[id]
+	var level = int(P.data.relics.get(id,0))
+	var tone = Color(one.color)
+	Glyph.tile(o,one.glyph,Vector2(236,62),tone,3,level>0)
+	text(258,60,one.name,tone if level else DIM)
+	for i in int(P.R.max): o.draw_rect(Rect2(258+i*11,67,8,6),tone if i<level else INK)
+	var y = para(218,98,P.relic_text(id,maxi(1,level)),240)
+	if level and level<P.R.max:
+		text(218,y+6,"다음 단계",DIM)
+		para(218,y+22,P.relic_text(id,level+1),240,UP)
+	elif not level: text(218,y+6,"심연의 탑 %d층을 넘으면 얻습니다" % one.floor,DIM)
+	text(218,178,"지닌 유물",DIM)
+	for i in P.R.slots.size():
+		var at = Vector2(228+i*80,198)
+		if i<P.relic_slots():
+			if i<P.data.charmed.size():
+				var worn = P.R.kinds[P.data.charmed[i]]
+				Glyph.tile(o,worn.glyph,at,Color(worn.color))
+			else:
+				Glyph.tile(o,"empty",at,DIM)
+				text(at.x+13,202,"빈 칸",DIM)
+		else:
+			Glyph.tile(o,"lock",at,DIM,1,false)
+			text(at.x+13,202,"탑 %d층" % P.R.slots[i],DIM)
+
+func board_detail(o,id):
+	if tab==0:
+		var deal_ = P.data.contracts[id]
+		var place_ = P.G.bosses.find(deal_.boss)
+		var frame = Rect2(218,45,62,78)
+		o.draw_rect(frame,FAMILY[deal_.boss].darkened(0.3))
+		o.draw_rect(frame.grow(-2),Color("6b7c8c"))
+		c.portrait(place_,Vector2(249,121),false,58,74)
+		var at = P.G.levels.find(deal_.level)
+		text(290,58,short_name(deal_.boss),GOLD)
+		text(290,76,L.LEVEL_NAMES[at]+(" 이상" if at<P.G.levels.size()-1 else ""),LEVEL_TONE[at])
+		para(290,96,Board.terms(deal_),168)
+		if deal_.kind=="weapon" and P.info(P.data.equipped.weapon).type!=deal_.arm: text(290,120,"지금은 다른 무기를 들고 있습니다",Color("f0a050"))
+		text(218,146,"보상 (전리품에 더해 받습니다)",DIM)
+		gains(o,Board.pay(deal_),218,163,242)
+		return
+	text(218,60,id.name,GOLD)
+	para(218,80,id.text,240)
+	var now = mini(Board.progress(id),id.count)
+	o.draw_rect(Rect2(218,102,240,10),INK)
+	o.draw_rect(Rect2(219,103,238.0*now/id.count,8),UP if Board.done(id) else SKY)
+	right(458,128,"%d / %d" % [now,id.count])
+	text(218,150,"보상" if not Board.paid(id) else "보상을 받았습니다",DIM)
+	gains(o,id.reward,218,167,242)
 
 # Short name of a piece: boss and kind.
 func brief(id):

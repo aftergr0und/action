@@ -5,7 +5,7 @@ const L = preload("res://loadout.gd")
 const P = preload("res://profile.gd")
 const S = preload("res://settings.gd")
 const Menus = preload("res://menus.gd")
-const PLACES = [[122,"훈련장","ground"],[150,"수련장","dojo"],[190,"룬 제단","altar"],[234,"대장간","forge"],[300,"떠돌이 마법사","mage"],[338,"강화 모루","anvil"],[380,"장비 거치대","rack"],[440,"보스의 문","door"]]
+const PLACES = [[122,"훈련장","ground"],[150,"수련장","dojo"],[190,"룬 제단","altar"],[234,"대장간","forge"],[300,"떠돌이 마법사","mage"],[338,"강화 모루","anvil"],[380,"장비 거치대","rack"],[440,"보스의 문","door"],[508,"의뢰 게시판","board"],[588,"심연의 탑","tower"]]
 const ZONE = 106
 const NIGHT = [Color("1d2136"),Color("2a3049"),Color("3a4159"),Color("525a6e")]
 var menu = null
@@ -16,6 +16,10 @@ var portraits := []
 # Room to fight everywhere, so the combo counter shows.
 var roomy := false
 static var spot := 264.0
+const WIDE = 640.0
+const Board = preload("res://board.gd")
+# What to do next, looked up again whenever something was bought or a menu closed.
+var tip_ := []
 
 class Straw extends "res://training.gd".Dummy:
 	func scenery(canvas,fight):
@@ -31,12 +35,19 @@ func fresh_fight():
 	f = Fight.new(L.equipped())
 	f.boss = Straw.new()
 	f.cfg.ledges = []
+	f.cfg.arena = width_()
 	f.b = Vector2(52,f.cfg.floor)
 	f.boss.face = 1
 	L.suit_up(f)
 
+# The camp is a little wider than the screen; the training ground has its own width.
+func width_(): return WIDE
+
 func _ready():
 	super()
+	L.enter(0)
+	if P.unlocked("board"): Board.deal()
+	tip_ = P.advice()
 	music = preload("res://music.gd").new()
 	add_child(music)
 	music.tune(theme())
@@ -81,6 +92,7 @@ func near():
 	if loose(): return []
 	var best = []
 	for place in PLACES:
+		if not P.unlocked(place[2]): continue
 		var away = absf(f.p.x-place[0])
 		if away<24 and (not best or away<absf(f.p.x-best[0])):
 			best = place
@@ -96,12 +108,23 @@ func _unhandled_input(event):
 	if menu and event is InputEventMouseButton:
 		get_viewport().set_input_as_handled()
 		go(menu.mouse(event))
+	elif not menu and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT: visit(event.position+Vector2(cam,0))
+
+# A click on a place in the camp goes straight there.
+func visit(at):
+	if roomy: return
+	for place in PLACES:
+		if P.unlocked(place[2]) and absf(at.x-place[0])<17 and at.y>150 and at.y<236:
+			f.p.x = place[0]
+			use(place)
+			return
 
 func go(answer):
 	match answer:
 		"close":
 			menu = null
 			quiet = 2
+			tip_ = P.advice()
 		"battle":
 			L.go = true
 			leave("arena")
@@ -157,46 +180,90 @@ func walk(held):
 			if not action in ["left","right"]:
 				held.erase(action)
 	advance_frame(held)
+	if not roomy: cam = roundf(clampf(f.p.x-240,0,WIDE-480))
 
 func camp(_f):
 	var t = f.time
 	var pan = f.p.x-240
 	for i in 14:
-		tile(-10,i*20,500,20,NIGHT[0].lerp(NIGHT[2],i/13.0))
+		tile(cam-10,i*20,500,20,NIGHT[0].lerp(NIGHT[2],i/13.0))
 	for i in 60:
-		tile(roundf((i*113)%480-pan*0.01),8+(i*67)%110,1,1,Color("dfe5ea",0.35+0.35*sin(t*0.03+i*1.7)))
-	draw_circle(Vector2(96-pan*0.015,52),17,Color("d6d9cf"))
-	draw_circle(Vector2(103-pan*0.015,48),15,NIGHT[0].lerp(NIGHT[2],0.2))
-	for i in 16:
-		var x = roundf(i*36-40-pan*0.04)
+		tile(cam+roundf((i*113)%480-pan*0.01),8+(i*67)%110,1,1,Color("dfe5ea",0.35+0.35*sin(t*0.03+i*1.7)))
+	draw_circle(Vector2(cam+96-pan*0.015,52),17,Color("d6d9cf"))
+	draw_circle(Vector2(cam+103-pan*0.015,48),15,NIGHT[0].lerp(NIGHT[2],0.2))
+	for i in 21:
+		var x = roundf(i*36-40-pan*0.04+cam*0.3)
 		var h = 26+(i*29)%40
 		tile(x,186-h,22,h+20,NIGHT[2])
 		tile(x+3,180-h,5,7,NIGHT[2])
 		tile(x+14,180-h,5,7,NIGHT[2])
-	for i in 19:
-		var x = roundf(i*29-30-pan*0.09)
+	for i in 25:
+		var x = roundf(i*29-30-pan*0.09+cam*0.1)
 		var h = 44+(i*17)%30
 		for j in 5:
 			var w = 6+j*5
 			draw_colored_polygon(PackedVector2Array([Vector2(x,204-h+j*9),Vector2(x+w,218-h+j*11),Vector2(x-w,218-h+j*11)]),NIGHT[1])
 		tile(x-1,200,3,32,NIGHT[1])
-	tile(-10,206,500,30,NIGHT[1])
-	tile(-10,231,500,50,Color("26222f"))
-	for i in 40:
+	tile(-10,206,660,30,NIGHT[1])
+	tile(-10,231,660,50,Color("26222f"))
+	for i in 52:
 		tile(i*13-5,231+(i%2),12,3,Color("5a5260"))
-		tile((i*31)%480,240+(i*7)%28,4+i%5,2,Color("38323f"))
+		tile((i*31)%640,240+(i*7)%28,4+i%5,2,Color("38323f"))
 	for i in 4:
 		tile(4+i*25,229,19,3,Color("75604e"))
+	if P.unlocked("tower"): spire(Vector2(588,231),t)
 	arch(Vector2(122,231),"")
 	dojo(Vector2(150,231),t)
 	fire(Vector2(268,231),t)
-	altar(Vector2(190,231),t)
+	if P.unlocked("altar"): altar(Vector2(190,231),t)
 	smithy(Vector2(234,231),t)
-	anvil(Vector2(338,231))
-	rack(Vector2(380,231))
+	if P.unlocked("anvil"): anvil(Vector2(338,231))
+	if P.unlocked("rack"): rack(Vector2(380,231))
 	gate(Vector2(440,231),t)
-	mage(Vector2(300,231),t)
+	if P.unlocked("mage"): mage(Vector2(300,231),t)
+	if P.unlocked("board"): notices(Vector2(508,231),t)
 	tile(f.p.x-13,231,26,2,Color(NIGHT[0],0.7))
+
+# Slips of paper on a roofed board; a red seal on whatever is ready to be paid.
+func notices(at,t):
+	for x in [-20,17]:
+		tile(at.x+x,at.y-46,4,46,INK)
+		tile(at.x+x+1,at.y-46,2,46,Color("8c6450"))
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-29,-44),at+Vector2(0,-60),at+Vector2(29,-44)]),INK)
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-26,-45),at+Vector2(0,-58),at+Vector2(26,-45)]),Color("7a4b41"))
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-26,-45),at+Vector2(0,-58),at+Vector2(-4,-45)]),Color("94604e"))
+	tile(at.x-19,at.y-43,38,27,INK)
+	tile(at.x-18,at.y-42,36,25,Color("5b443c"))
+	for i in 5:
+		var slip = at+Vector2(-15+i%3*11,-39+i/3*12)
+		var stir = roundf(0.8*sin(t*0.05+i*1.7))
+		tile(slip.x+stir,slip.y,9,10,Color("d9cba4") if i%2 else Color("c9b48a"))
+		for k in 3: tile(slip.x+stir+1,slip.y+2+k*2,6-k,1,Color("7a6a55"))
+		tile(slip.x+3+stir,slip.y-1,2,2,Color("d8504a") if waiting("board") else Color("8f9bb0"))
+
+# A leaning tower whose top is lost above; every ten floors climbed light another window row.
+func spire(at,t):
+	var tall = 214
+	for r in [70,48]: draw_circle(at-Vector2(0,150),r+3*sin(t*0.02),Color("8a5ad0",0.05))
+	for part in [[INK,2],[Color("2c2f49"),0]]:
+		draw_colored_polygon(PackedVector2Array([at+Vector2(-25-part[1],0),at+Vector2(-15-part[1],-tall),at+Vector2(15+part[1],-tall),at+Vector2(25+part[1],0)]),part[0])
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-25,0),at+Vector2(-15,-tall),at+Vector2(-8,-tall),at+Vector2(-13,0)]),Color("454a6c"))
+	for i in 9:
+		var y = -20-i*23
+		var half = 25+y*10.0/tall
+		tile(at.x-half,at.y+y,half*2,2,Color("20233a"))
+		if i and i%2:
+			for s in [-9,5]:
+				var lit = int(P.data.tower.best)>=(i/2+1)*5
+				tile(at.x+s,at.y+y+7,4,8,Color("c79bff") if lit else Color("171a2c"))
+				if lit: halo(Vector2(at.x+s+2,at.y+y+11),Color("a070f0"),9)
+	for side in [-1,1]:
+		draw_colored_polygon(PackedVector2Array([at+Vector2(side*25,0),at+Vector2(side*25,-34),at+Vector2(side*33,-20),at+Vector2(side*35,0)]),Color("363b59"))
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-11,0),at+Vector2(-11,-22),at+Vector2(0,-33),at+Vector2(11,-22),at+Vector2(11,0)]),INK)
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-8,0),at+Vector2(-8,-21),at+Vector2(0,-29),at+Vector2(8,-21),at+Vector2(8,0)]),Color("3b2560"))
+	for i in 5:
+		var age = fposmod(t*0.012+i*0.2,1.0)
+		tile(at.x+sin(i*3.0+t*0.02)*6,at.y-2-age*24,2,2,Color("c79bff",1-age))
 
 func fire(at,t):
 	for r in [90,62,38]:
@@ -303,7 +370,8 @@ func mage(at,t):
 func waiting(kind):
 	match kind:
 		"dojo": return P.points(P.G.weapons.keys()[L.slot])>0 and P.data.mastery[P.G.weapons.keys()[L.slot]].ranks.any(func(x): return x<1)
-		"mage": return P.grantable()
+		"mage": return P.unlocked("mage") and P.grantable()
+		"board": return P.unlocked("board") and not Board.ready().is_empty()
 	return false
 
 func anvil(at):
@@ -365,7 +433,7 @@ func gate(at,t):
 		draw_arc(at-Vector2(0,38),3+fposmod(i*4+t*0.06,16),0,TAU,20,Color("8a93a8",0.25),1)
 
 # Boss pictures come from the same rigs the fights use.
-func portrait(i,at,shut,width=68):
+func portrait(i,at,shut,width=68,tall=200):
 	if portraits.is_empty():
 		for type in L.BOSSES:
 			var g = type.new("normal")
@@ -373,7 +441,8 @@ func portrait(i,at,shut,width=68):
 			var rig = g.create_rig()
 			rig.bake(g.pose(f,false,0),0,0,false,false)
 			portraits.append(ImageTexture.create_from_image(rig.page))
-	var source = [Rect2(94,66,68,92),Rect2(98,66,68,92),Rect2(148,76,68,84),Rect2(94,66,68,92),Rect2(94,50,68,108),Rect2(94,50,68,110),Rect2(98,80,68,84),Rect2(118,40,68,118),Rect2(94,56,68,102),Rect2(94,84,68,76)][i].grow_individual((width-68)/2.0,0,(width-68)/2.0,0)
+	var source = [Rect2(94,66,68,92),Rect2(98,66,68,92),Rect2(148,76,68,84),Rect2(94,66,68,92),Rect2(94,50,68,108),Rect2(94,50,68,110),Rect2(98,80,68,84),Rect2(150,48,68,104),Rect2(94,56,68,102),Rect2(94,84,68,76)][i].grow_individual((width-68)/2.0,0,(width-68)/2.0,0)
+	source.size.y = minf(source.size.y,tall)
 	overlay.draw_texture_rect_region(portraits[i],Rect2((at-Vector2(width/2.0,source.size.y)).round(),source.size),source,Color(0.08,0.08,0.12) if shut else Color(0.42,0.38,0.62) if P.G.bosses[i]=="shade" else Color.WHITE)
 
 func hud():
@@ -411,12 +480,24 @@ func hud():
 	elif near():
 		var place = near()
 		var bob = roundf(1.5*sin(f.time*0.1))
-		sign_over(Vector2(place[0],112+bob if place[2]=="door" else 154+bob),place[1]+"   ["+S.name_of("interact")+"]")
+		sign_over(Vector2(place[0]-cam,112+bob if place[2] in ["door","tower"] else 154+bob),place[1]+"   ["+S.name_of("interact")+"]")
 	if f.p.x>=ZONE:
 		for place in PLACES:
-			if waiting(place[2]) and near()!=place:
-				label(place[0]-2,(166 if place[2]=="dojo" else 168)+roundf(1.5*sin(f.time*0.1)),"!",12,GOLD)
-	label(8,266,S.text("{left} {right} 걷기      {interact} 사용      Esc 메뉴"),12,SKY)
+			if waiting(place[2]) and near()!=place and (not tip_ or tip_[1]!=place[2]):
+				label(place[0]-cam-2,(166 if place[2]=="dojo" else 168)+roundf(1.5*sin(f.time*0.1)),"!",12,GOLD)
+	label(8,266,S.text("{left} {right} 걷기      {interact} 또는 클릭: 사용      Esc 메뉴"),12,SKY)
+	if tip_ and f.p.x>=ZONE:
+		# The next step, and an arrow over where it is taken.
+		var word = "다음 할 일   "+tip_[0]
+		var wide = TEXT.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+		overlay.draw_rect(Rect2(472-wide-8,42,wide+12,17),Color(NIGHT[0],0.8))
+		overlay.draw_rect(Rect2(472-wide-8,42,2,17),GOLD)
+		label(472-wide,55,word,12,GOLD)
+		for place in PLACES:
+			if place[2]==tip_[1] and near()!=place:
+				var at = Vector2(clampf(place[0]-cam,10,470),{"door":118,"tower":180,"dojo":160,"mage":160,"forge":156,"board":160}.get(tip_[1],176)+roundf(2*sin(f.time*0.12)))
+				overlay.draw_colored_polygon(PackedVector2Array([at+Vector2(-6,-5),at+Vector2(6,-5),at+Vector2(0,3)]),INK)
+				overlay.draw_colored_polygon(PackedVector2Array([at+Vector2(-4,-4),at+Vector2(4,-4),at+Vector2(0,1)]),GOLD)
 
 func sign_over(at,word):
 	var width = TEXT.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x

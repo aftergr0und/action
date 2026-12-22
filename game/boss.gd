@@ -16,7 +16,7 @@ var pos := Vector2.ZERO
 var burn := 0
 var wet := 0
 var slow_until := 0
-var venom := 0
+var toxin := 0
 var hp := 0.0
 var phase := 1
 var phases := []
@@ -73,6 +73,12 @@ var parrying := 0.0
 var dodging := 0.0
 var ring := 0.0
 
+# Rules laid on top (see curses.gd), their clock, and the poison left to run.
+const Curses = preload("res://curses.gd")
+var curses := []
+var haunt := 0
+var venom := 0
+
 func data_file():
 	return "res://data/garon.json"
 
@@ -100,6 +106,16 @@ func _init(difficulty := "normal"):
 	intro = int(cfg.salute)
 	phases = [cfg.phase]+([cfg.awaken.at] if cfg.has("awaken") else scale.phases)
 	calm = mod.duplicate()
+	curses = Curses.of(data_file().get_file().get_basename(),level)
+	settle_pace()
+
+# The tower sets its own strength and its own curses.
+func temper(life,force,list):
+	cfg.hp = roundf(cfg.hp*life)
+	hp = cfg.hp
+	calm.damage *= force
+	curses = list
+	pace = -1
 	settle_pace()
 
 func stage():
@@ -117,6 +133,9 @@ func settle_pace():
 	mod.bout = ceili(calm.bout*now.bout)
 	mod.open = roundi(calm.open*now.open*60)
 	mod.link = roundi(calm.link*now.link*60)
+	if "haste" in curses:
+		mod.link = roundi(mod.link*Curses.K.haste.link)
+		mod.open = roundi(mod.open*Curses.K.haste.open)
 
 # The assault ends here and the long opening begins.
 func open_up(ticks):
@@ -473,6 +492,7 @@ func tick(f):
 		return
 	update_shots(f)
 	update_zones(f)
+	if curses: Curses.tick(self,f)
 	if stun or hp<=0:
 		return
 	if reel:
@@ -539,6 +559,7 @@ func tick(f):
 			return
 	if done:
 		finish = f.time
+		if curses: Curses.after(self,f,beat,area)
 		last = id
 		index += 1
 		run += 1

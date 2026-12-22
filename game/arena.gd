@@ -284,6 +284,16 @@ func advance_frame(held := {}):
 			"meteor":
 				sound_requested.emit("bolt")
 				effects.append({"kind":"meteor","at":f.b-Vector2(0,minf(40,f.boss.cfg.height*0.5)),"life":14,"duration":14})
+			"thorns":
+				sound_requested.emit("snap")
+				for i in 10: fx.spray(f.p-Vector2(0,20),Vector2.RIGHT.rotated(i*TAU/10),2,7,0.2,Color("c9b48a"),"chip",20)
+			"phoenix":
+				sound_requested.emit("combo_milestone")
+				jolt("strong")
+				slow = 24
+				fx.flare(f.p-Vector2(0,24),150,Color("ffd08a"),16)
+				for k in 3: fx.ring(f.p-Vector2(0,24),60+k*34,Color("ff9a4a"),18+k*5,1.0,5)
+				fx.spray(f.p,Vector2.UP,40,8,1.2,Color("ffb45e"),"ember",50)
 			"twin":
 				effects.append({"kind":"twin","at":f.b-Vector2(0,minf(40,f.boss.cfg.height*0.5)),"life":12,"duration":12,"dir":-f.face})
 			"thread":
@@ -895,6 +905,12 @@ func hud():
 	bar(280,15,194,6,boss.hp/boss.cfg.hp,RUST,drain_boss/boss.cfg.hp)
 	for mark in boss.phases:
 		overlay.draw_rect(Rect2(280+roundf(194*mark),15,1,6),INK)
+	# The curses it fights under, as small tiles.
+	for i in boss.curses.size() if not result else 0:
+		var curse = boss.Curses.K[boss.curses[i]]
+		Glyph.tile(overlay,curse.glyph,Vector2(466-i*21,46),Color(curse.color))
+		if f.time<f.cfg.hint_ticks or paused:
+			label(452-(boss.curses.size()-1)*21-TEXT.get_string_size(curse.name,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,50+i*14,curse.name,12,Color(curse.color))
 	bar(280,25,194,5,boss.meter/boss.limit,Color.WHITE if boss.stun and f.time%10 < 5 else GOLD)
 	if not f.build and not w.config.has("id") and w.ready_at > f.time:
 		label(134,31,"KQ %.1f" % ((w.ready_at-f.time)/60.0))
