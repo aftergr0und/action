@@ -540,22 +540,14 @@ func kick_up(stood,faced):
 	elif f.grounded and walking and f.face!=faced and not f.weapon.move:
 		fx.spray(foot,Vector2(-f.face,-0.4),int(feel.steps.dust),3,0.3,fx.DUST,"smoke",16)
 
-# The two moments worth striking back: a guard broken by a perfect answer, and health won back by hitting.
+# The moment worth striking back: a guard broken by a perfect answer.
 func turning_points():
-	var open = ticks_left(f.boss,"bared")
+	var open = f.boss.bared if "bared" in f.boss else 0
 	if open>bared:
 		var at = heart()
 		fx.ring(at,feel.bared.ring,GOLD,14,1.0,4)
 		fx.spray(at,Vector2(-f.boss.face,-0.5),int(feel.bared.shards),6,1.2,GOLD,"chip",26)
 	bared = open
-	if "rally" in f.events:
-		fx.ring(f.p-Vector2(0,22),34,Color("8fe0b0"),14,1.0,3)
-		fx.flare(f.p-Vector2(0,22),46,Color("8fe0b0"),9)
-	elif ticks_left(f,"rally")>0 and f.time%int(feel.rally_every)==0:
-		fx.spray(f.p+Vector2(fx.rng.randf_range(-7,7),-8),Vector2.UP,1,1.8,0.2,Color("8fe0b0"),"ember",22)
-
-func ticks_left(who,key):
-	return who.get(key) if who.get(key)!=null else 0
 
 # A gold rim, fading as the guard closes again.
 func open_rim(at,face):
